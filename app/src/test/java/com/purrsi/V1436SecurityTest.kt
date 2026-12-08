@@ -98,7 +98,7 @@ class V1436SecurityTest {
         }.toString()
         val capped = PurrsiPreferences.capChatHistoryJson(input, maxLength = 520)
         val result = org.json.JSONArray(capped)
-        assertTrue(capped.length() <= 520)
+        assertTrue(capped.length <= 520)
         assertTrue(result.length() in 1..12)
         assertEquals(11, result.getJSONObject(result.length() - 1).getInt("id"))
         assertTrue(result.getJSONObject(0).getInt("id") < 11)
