@@ -1,6 +1,6 @@
 package com.purrsi.widget
 
-import android.app.AppWidgetManager
+import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
@@ -26,7 +26,7 @@ class DexFocusWidgetProvider : AppWidgetProvider() {
 
     companion object {
         fun refreshAll(context: Context) = runCatching {
-            val mgr = AppWidgetManager.getInstance(context) ?: return
+            val mgr = AppWidgetManager.getInstance(context) ?: return@runCatching
             val ids = mgr.getAppWidgetIds(ComponentName(context, DexFocusWidgetProvider::class.java))
             if (ids != null && ids.isNotEmpty()) {
                 val v = build(context)

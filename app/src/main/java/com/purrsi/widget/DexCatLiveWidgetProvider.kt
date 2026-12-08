@@ -53,7 +53,7 @@ class DexCatLiveWidgetProvider : AppWidgetProvider() {
     }
 
     private fun onFrame(context: Context) {
-        val mgr = AppWidgetManager.getInstance(context) ?: return
+        val mgr = AppWidgetManager.getInstance(context) ?: return@runCatching
         val ids = mgr.getAppWidgetIds(ComponentName(context, DexCatLiveWidgetProvider::class.java))
         if (ids.isEmpty()) {
             cancelFrame(context)
@@ -69,7 +69,7 @@ class DexCatLiveWidgetProvider : AppWidgetProvider() {
         runCatching {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val whenMs = SystemClock.elapsedRealtime() + FRAME_INTERVAL_MS
-            am.setInexact(AlarmManager.ELAPSED_REALTIME, whenMs, frameIntent(context))
+            am.set(AlarmManager.ELAPSED_REALTIME, whenMs, frameIntent(context))
         }.onFailure { DexDiagLog.record("WIDGET", "catlive schedule failed: ${it.javaClass.simpleName}") }
     }
 
@@ -84,7 +84,7 @@ class DexCatLiveWidgetProvider : AppWidgetProvider() {
         private val FRAME_INDEX = AtomicInteger(0)
 
         fun refreshAll(context: Context) = runCatching {
-            val mgr = AppWidgetManager.getInstance(context) ?: return
+            val mgr = AppWidgetManager.getInstance(context) ?: return@runCatching
             val ids = mgr.getAppWidgetIds(ComponentName(context, DexCatLiveWidgetProvider::class.java))
             if (ids != null && ids.isNotEmpty()) {
                 val v = build(context, FRAME_INDEX.get())

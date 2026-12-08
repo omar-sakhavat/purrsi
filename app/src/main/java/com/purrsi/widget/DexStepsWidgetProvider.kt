@@ -1,6 +1,6 @@
 package com.purrsi.widget
 
-import android.app.AppWidgetManager
+import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
@@ -30,7 +30,7 @@ class DexStepsWidgetProvider : AppWidgetProvider() {
         private const val DEFAULT_GOAL = 6000
 
         fun refreshAll(context: Context) = runCatching {
-            val mgr = AppWidgetManager.getInstance(context) ?: return
+            val mgr = AppWidgetManager.getInstance(context) ?: return@runCatching
             val ids = mgr.getAppWidgetIds(ComponentName(context, DexStepsWidgetProvider::class.java))
             if (ids != null && ids.isNotEmpty()) {
                 val v = build(context)
