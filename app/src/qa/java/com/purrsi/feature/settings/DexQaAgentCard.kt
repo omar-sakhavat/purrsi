@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.purrsi.diag.DexQaAgent
-import com.purrsi.github.DexGitHubBridge
+import com.purrsi.diag.DexReportShare
 import com.purrsi.ui.DexBorder
 import com.purrsi.ui.DexCard
 import com.purrsi.ui.DexPurple
@@ -86,7 +86,7 @@ internal fun DexQaAgentCard(isFa: Boolean) {
                     label = if (isFa) "کپی / اشتراک نتیجه" else "Copy / share result",
                     bgColor = DexCard,
                     textColor = Color.White,
-                    onClick = { DexGitHubBridge.copyAndShareReport(context, report) }
+                    onClick = { report?.let { DexReportShare.share(context, it) } }
                 )
             }
         }

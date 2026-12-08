@@ -40,17 +40,12 @@ class PurrsiVaultPortabilityTest {
     fun exportVault_neverContainsSecrets() {
         wipeVaultState()
         PurrsiPreferences.setApiKey(context, "sk-SECRET-DO-NOT-EXPORT")
-        PurrsiPreferences.setGitHubToken(context, "ghp_SECRET_TOKEN_DO_NOT_EXPORT")
 
         val exported = PurrsiPreferences.exportVaultJson(context)
 
         assertFalse(
             "API key must never appear in an exported vault",
             exported.contains("SECRET-DO-NOT-EXPORT")
-        )
-        assertFalse(
-            "GitHub token must never appear in an exported vault",
-            exported.contains("SECRET_TOKEN_DO_NOT_EXPORT")
         )
         assertFalse("Exported vault must not carry the api key field", exported.contains("apiKey"))
         assertFalse(
@@ -60,7 +55,6 @@ class PurrsiVaultPortabilityTest {
 
         // Secrets must still be readable in-app after export.
         assertEquals("sk-SECRET-DO-NOT-EXPORT", PurrsiPreferences.getApiKey(context))
-        assertEquals("ghp_SECRET_TOKEN_DO_NOT_EXPORT", PurrsiPreferences.getGitHubToken(context))
     }
 
     @Test

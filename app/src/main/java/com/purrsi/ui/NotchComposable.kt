@@ -893,6 +893,9 @@ fun FloatingPurrsiPetOverlay(
     onPortalExit: () -> Unit,
     gaitFps: Int = 0,
     warpScale: () -> Float = { 1f },
+    /** Purrsi 1.1: body stretch (+ taller/thinner, − squashed) and a little body flick (degrees). */
+    stretch: () -> Float = { 0f },
+    wiggle: () -> Float = { 0f },
     bubbleBias: Float = 0f,
     bubbleBelow: Boolean = false,
     onSpriteAnchor: (Int, Int) -> Unit = { _, _ -> }
@@ -956,12 +959,15 @@ fun FloatingPurrsiPetOverlay(
                 }
                 .graphicsLayer {
                     translationX = petSizeDp.toPx() * peekOffsetFraction
-                    rotationZ = peekTilt
+                    rotationZ = peekTilt + wiggle()
                     val w = warpScale()
-                    scaleX = w
-                    scaleY = w
+                    val st = stretch()
+                    scaleX = w * (1f - st * 0.30f)
+                    scaleY = w * (1f + st)
                     alpha = w.coerceIn(0f, 1f)
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.15f)
+                    // a stretch grows up from the feet; the portal warp shrinks toward the head
+                    transformOrigin = if (st != 0f) androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.92f)
+                    else androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.15f)
                 }
                 .alpha(if (isEdgePeekedLeft || isEdgePeekedRight) 0.88f else 1f)
                 .pointerInput(Unit) {

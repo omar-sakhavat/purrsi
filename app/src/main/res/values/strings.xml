@@ -21,4 +21,6 @@
     <string name="dex_a11y_summary">Control the phone with your voice: back, home, lock, screenshot, tap, scroll.</string>
     <string name="dex_a11y_desc">Purrsi uses this ONLY when you give a voice or typed command: to press back / home / recent apps, lock the screen, take a screenshot, open notifications or quick settings, tap a button you name, scroll, type into a text box, or read the text on the screen when you ask «what is on my screen?». Nothing is collected or sent in the background. You can switch it off any time. — پرسی فقط وقتی شما فرمان بدهید از این دسترسی استفاده می‌کند (برگشت، صفحهٔ اصلی، قفل، اسکرین‌شات، زدن دکمه، اسکرول، نوشتن، خواندن صفحه). هیچ چیزی در پس‌زمینه جمع یا فرستاده نمی‌شود.</string>
     <string name="permission_description">Allow Purrsi to float over your apps as a live AI pet.</string>
+    <string name="dex_cat_widget_label">Purrsi (live cat)</string>
+    <string name="dex_cat_widget_desc">Purrsi on your home screen: his mood changes with the time of day, battery and play. Tap to pet him.</string>
 </resources>

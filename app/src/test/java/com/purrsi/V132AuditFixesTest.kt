@@ -89,9 +89,7 @@ class V132AuditFixesTest {
     @Test
     fun secrets_roundTrip() {
         PurrsiPreferences.setApiKey(context, "  AIzaSyRoundTrip_123456789  ")
-        PurrsiPreferences.setGitHubToken(context, "github_pat_RoundTrip_abc")
         assertEquals("AIzaSyRoundTrip_123456789", PurrsiPreferences.getApiKey(context))
-        assertEquals("github_pat_RoundTrip_abc", PurrsiPreferences.getGitHubToken(context))
     }
 
     @Test

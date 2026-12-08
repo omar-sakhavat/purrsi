@@ -1,6 +1,5 @@
 package com.purrsi
 
-import com.purrsi.diag.DexQaAgent
 import com.purrsi.feature.vision.DexCameraOcr
 import com.purrsi.ui.Purrsi3DAtlasEngine
 import org.junit.Assert.assertEquals
@@ -35,10 +34,4 @@ class V1403FixesTest {
         assertFalse(DexCameraOcr.looksLikeLatinText("OK"))
     }
 
-    @Test
-    fun relayPathNeverShown() {
-        val shown = DexQaAgent.maskUrl("https://purrsi-relay.example.workers.dev/abcdef0123456789secret")
-        assertEquals("https://purrsi-relay.example.workers.dev/<22 chars>", shown)
-        assertEquals("https://generativelanguage.googleapis.com", DexQaAgent.maskUrl("https://generativelanguage.googleapis.com"))
-    }
 }

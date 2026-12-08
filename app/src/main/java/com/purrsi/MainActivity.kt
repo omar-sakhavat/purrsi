@@ -125,7 +125,6 @@ import com.purrsi.data.GeminiChatModel
 import com.purrsi.data.GeminiVoiceOption
 import com.purrsi.data.UiLanguage
 import com.purrsi.diag.DexDiagLog
-import com.purrsi.github.DexGitHubBridge
 import com.purrsi.feature.settings.PurrsiSettingsSheet
 import com.purrsi.feature.settings.SmallActionPill
 import com.purrsi.live.ChatMessage
@@ -247,6 +246,8 @@ class MainActivity : ComponentActivity() {
             onSpecialEffect = { effect -> triggerStageEffect(effect) }
         )
         consumeLaunchIntent(intent)
+        // Purrsi 1.1 (s1): first-run guide (once; skipped for anyone who already has a key)
+        if (savedInstanceState == null) runCatching { com.purrsi.feature.onboarding.DexOnboardingActivity.maybeShow(this) }
 
         setContent {
             // v13.7: light skins need dark status/navigation bar icons.
@@ -354,6 +355,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         com.purrsi.ui.skin.DexSkinState.poke()
+        runCatching { com.purrsi.feature.cat.DexCatMood.noteSeen(this) } // 1.1 daily rhythm: you came by
         calmTicker?.cancel()
         calmTicker = lifecycleScope.launch {
             while (true) {
@@ -375,7 +377,7 @@ class MainActivity : ComponentActivity() {
             isPetActiveState.value = PurrsiPreferences.isServiceEnabled(this) && canDraw
         }
         runCatching { com.purrsi.feature.control.DexLockScreen.sync(this) } // v14.1
-        DexGitHubBridge.resumePendingInstallIfAllowed(this)
+        com.purrsi.update.DexUpdater.resumePendingInstall(this)
     }
 
     override fun onDestroy() {

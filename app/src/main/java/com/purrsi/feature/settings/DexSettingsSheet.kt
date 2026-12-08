@@ -76,7 +76,6 @@ import com.purrsi.data.PurrsiAccessory
 import com.purrsi.data.PurrsiPose
 import com.purrsi.data.GeminiChatModel
 import com.purrsi.data.GeminiVoiceOption
-import com.purrsi.github.DexGitHubBridge
 import com.purrsi.ui.DexBgBlack
 import com.purrsi.ui.DexBidi
 import com.purrsi.ui.DexBorder
@@ -189,30 +188,15 @@ fun PurrsiSettingsSheet(
 
     var showAdvancedNetwork by rememberSaveable { mutableStateOf(false) }
     var showPosePreview by rememberSaveable { mutableStateOf(false) }
-    var showDiagnosticsTools by rememberSaveable { mutableStateOf(false) }
 
     var isTestingConn by rememberSaveable { mutableStateOf(false) }
     var connTestOk by rememberSaveable { mutableStateOf(false) }
     var connTestMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var ghTokenDraft by rememberSaveable { mutableStateOf(PurrsiPreferences.getGitHubToken(context)) }
-    var ghRepoDraft by rememberSaveable { mutableStateOf(PurrsiPreferences.getGitHubRepo(context)) }
-    var showGhTokenPlain by rememberSaveable { mutableStateOf(false) }
-    var isBusyOta by rememberSaveable { mutableStateOf(false) }
-    var otaProgressPct by rememberSaveable { mutableIntStateOf(-1) }
-    var otaStatusMsg by rememberSaveable { mutableStateOf<String?>(null) }
-    var otaStatusOk by rememberSaveable { mutableStateOf(true) }
-    var cachedReadyApkPath by remember { mutableStateOf<String?>(null) }
 
-    var telemetryNoteDraft by rememberSaveable { mutableStateOf("") }
-    var isSendingIssue by remember { mutableStateOf(false) }
-    var issueResultMsg by remember { mutableStateOf<String?>(null) }
-    var issueResultOk by remember { mutableStateOf(false) }
-    var lastBuiltReportMd by remember { mutableStateOf<String?>(null) }
 
     val pasteTxt = if (isFa) "چسباندن" else "Paste"
     val saveTxt = if (isFa) "ذخیره" else "Save"
-    val installedVer = remember { DexGitHubBridge.getInstalledVersionName(context) }
 
     Box(
         modifier = Modifier
@@ -537,22 +521,52 @@ fun PurrsiSettingsSheet(
                 ) {
                     GeminiVoiceOption.entries.forEach { v ->
                         val sel = v == voiceOption
-                        Box(
+                        val isLoading = DexVoicePreview.loading.value == v.voiceName
+                        val isPlaying = DexVoicePreview.playing.value == v.voiceName
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(dexShape(9.dp))
                                 .background(if (sel) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
                                 .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(9.dp))
-                                .clickable { onSelectVoice(v) }
-                                .padding(horizontal = 11.dp, vertical = 7.dp)
                         ) {
-                            Text(
-                                text = if (isFa) v.titleFa else v.titleEn,
-                                color = if (sel) com.purrsi.ui.dexInk() else DexTextMuted,
-                                fontSize = 12.sp
-                            )
+                            // ▶ = hear a sample (made once, then kept offline); the name = pick it
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .clickable {
+                                        if (isPlaying || isLoading) DexVoicePreview.stop() else DexVoicePreview.play(context, v.voiceName, isFa)
+                                    }
+                                    .padding(start = 9.dp, end = 4.dp, top = 7.dp, bottom = 7.dp)
+                            ) {
+                                Text(
+                                    text = when { isLoading -> "…"; isPlaying -> "■"; else -> "▶" },
+                                    color = if (isPlaying || isLoading) DexTealDot else DexPurpleGlow,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clickable { onSelectVoice(v); DexVoicePreview.play(context, v.voiceName, isFa) }
+                                    .padding(start = 3.dp, end = 11.dp, top = 7.dp, bottom = 7.dp)
+                            ) {
+                                Text(
+                                    text = if (isFa) v.titleFa else v.titleEn,
+                                    color = if (sel) com.purrsi.ui.dexInk() else DexTextMuted,
+                                    fontSize = 12.sp
+                                )
+                            }
                         }
                     }
                 }
+                DexVoicePreview.error.value?.let { err ->
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = err, color = Color(0xFFF87171), fontSize = 10.sp)
+                }
+                Text(
+                    text = if (isFa) "▶ = شنیدن نمونه (یک بار ساخته می‌شود و بعد آفلاین می‌ماند)" else "▶ = hear a sample (made once, then kept offline)",
+                    color = DexTextMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -787,34 +801,12 @@ fun PurrsiSettingsSheet(
                 )
 
                 Text(
-                    text = if (isFa) "ظاهر و آیتم" else "Accessory",
+                    text = if (isFa) "کمد لباس پرسی" else "Purrsi's wardrobe",
                     color = DexTextMuted,
                     fontSize = 11.sp
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    PurrsiAccessory.entries.forEach { acc ->
-                        val sel = acc == accessory
-                        Box(
-                            modifier = Modifier
-                                .clip(dexShape(9.dp))
-                                .background(if (sel) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
-                                .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(9.dp))
-                                .clickable { onSelectAccessory(acc) }
-                                .padding(horizontal = 11.dp, vertical = 7.dp)
-                        ) {
-                            Text(
-                                text = acc.localized(isFa),
-                                color = if (sel) com.purrsi.ui.dexInk() else DexTextPrimary,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
+                DexWardrobe(isFa = isFa, current = accessory, onSelect = onSelectAccessory)
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -1173,291 +1165,14 @@ fun PurrsiSettingsSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // ================= 4) نسخه و به‌روزرسانی =================
-            SectionLabel(
-                if (isFa) "نسخه برنامه و به‌روزرسانی (${DexBidi.ltr("v$installedVer")})"
-                else "UPDATES & DIAGNOSTICS (v$installedVer)"
-            )
+            // ================= 4) نسخه، به‌روزرسانی و گزارش مشکل (Purrsi 1.1: own update server, no GitHub) =================
+            SectionLabel(if (isFa) "نسخه و به‌روزرسانی" else "VERSION & UPDATES")
             Spacer(modifier = Modifier.height(8.dp))
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(dexShape(14.dp))
-                    .background(DexSurface)
-                    .border(dexStroke(), DexBorder, dexShape(14.dp))
-                    .padding(14.dp)
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(dexShape(10.dp))
-                        .background(if (isBusyOta) DexCard else DexPurple)
-                        .clickable(enabled = !isBusyOta) {
-                            if (ghTokenDraft.isNotBlank()) {
-                                PurrsiPreferences.setGitHubToken(context, ghTokenDraft)
-                            }
-                            isBusyOta = true
-                            otaProgressPct = 0
-                            otaStatusMsg = if (isFa) "در حال بررسی آخرین نسخه..." else "Checking for updates..."
-                            DexGitHubBridge.otaScope.launch {
-                                val checkRes = DexGitHubBridge.checkLatestRelease(context)
-                                checkRes.fold(
-                                    onSuccess = { rel ->
-                                        if (!rel.isNewerThanInstalled) {
-                                            otaStatusOk = true
-                                            otaStatusMsg = if (isFa) {
-                                                "آخرین نسخه (${DexBidi.ltr(rel.tagName)}) روی گوشی شما نصب است."
-                                            } else {
-                                                "You are on the latest version (${rel.tagName})."
-                                            }
-                                            isBusyOta = false
-                                            otaProgressPct = -1
-                                            return@fold
-                                        }
-                                        otaStatusMsg = if (isFa) {
-                                            "در حال دانلود نسخه ${DexBidi.ltr(rel.tagName)}..."
-                                        } else {
-                                            "Downloading ${rel.tagName}..."
-                                        }
-                                        val installRes = DexGitHubBridge.downloadAndInstallReleaseApk(
-                                            context = context.applicationContext,
-                                            release = rel,
-                                            onProgressPercent = { pct -> otaProgressPct = pct }
-                                        )
-                                        otaStatusOk = installRes.ok
-                                        otaStatusMsg = installRes.message
-                                        cachedReadyApkPath = if (installRes.needsInstallPermissionGrant) {
-                                            installRes.cachedApkPath
-                                        } else null
-                                        isBusyOta = false
-                                    },
-                                    onFailure = { err ->
-                                        otaStatusOk = false
-                                        otaStatusMsg = err.message ?: (if (isFa) "خطا در بررسی نسخه جدید" else "Update check failed")
-                                        isBusyOta = false
-                                        otaProgressPct = -1
-                                    }
-                                )
-                            }
-                        }
-                        .padding(vertical = 10.dp, horizontal = 12.dp)
-                ) {
-                    Text(
-                        text = when {
-                            isBusyOta && otaProgressPct in 1..99 ->
-                                if (isFa) "در حال دانلود... ${DexBidi.num(otaProgressPct, true)}٪"
-                                else "Downloading... $otaProgressPct%"
-                            isBusyOta ->
-                                if (isFa) "در حال بررسی..." else "Checking..."
-                            else ->
-                                if (isFa) "بررسی و دریافت نسخه جدید" else "Check for Updates"
-                        },
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                if (cachedReadyApkPath != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    SmallActionPill(
-                        label = if (isFa) "نصب فایل دانلودشده" else "Install Downloaded Update",
-                        bgColor = Color(0xFF10B981),
-                        textColor = Color.White,
-                        onClick = {
-                            // Evaluated at click time — state may have been cleared since composition
-                            cachedReadyApkPath?.let { path ->
-                                val res = DexGitHubBridge.triggerApkInstall(context, File(path), "OTA")
-                                otaStatusOk = res.ok
-                                otaStatusMsg = res.message
-                            }
-                        }
-                    )
-                }
-
-                if (!otaStatusMsg.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = otaStatusMsg.orEmpty(),
-                        color = if (otaStatusOk) DexTealDot else Color(0xFFF87171),
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = if (showDiagnosticsTools) {
-                        if (isFa) "بستن ابزارهای توسعه‌دهنده و گزارش خطا" else "Hide developer & diagnostic tools"
-                    } else {
-                        if (isFa) "ارسال گزارش فنی و تنظیمات مخزن" else "Diagnostics & repository settings"
-                    },
-                    color = DexPurpleGlow,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .clip(dexShape(6.dp))
-                        .clickable { showDiagnosticsTools = !showDiagnosticsTools }
-                        .padding(vertical = 4.dp)
-                )
-
-                AnimatedVisibility(visible = showDiagnosticsTools) {
-                    Column(modifier = Modifier.padding(top = 10.dp)) {
-                        Text(
-                            text = if (isFa) "توکن گیت‌هاب (مخصوص مخزن خصوصی)" else "GitHub Token (for private repo)",
-                            color = DexTextMuted,
-                            fontSize = 11.sp
-                        )
-                        Spacer(modifier = Modifier.height(5.dp))
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(dexShape(9.dp))
-                                    .background(DexBgBlack)
-                                    .border(dexStroke(), DexBorder, dexShape(9.dp))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                            ) {
-                                Box(modifier = Modifier.weight(1f)) {
-                                    if (ghTokenDraft.isEmpty()) {
-                                        Text("github_pat_...", color = DexTextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                                    }
-                                    BasicTextField(
-                                        value = ghTokenDraft,
-                                        onValueChange = { ghTokenDraft = it },
-                                        singleLine = true,
-                                        visualTransformation = if (showGhTokenPlain) VisualTransformation.None else PasswordVisualTransformation(),
-                                        textStyle = TextStyle(color = DexTextPrimary, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
-                                        cursorBrush = SolidColor(DexTealDot),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .padding(horizontal = 6.dp)
-                                        .clickable { showGhTokenPlain = !showGhTokenPlain }
-                                ) {
-                                    DexIconEye(size = 14.dp, off = showGhTokenPlain, tint = DexTextMuted)
-                                }
-                                SmallActionPill(pasteTxt, DexCard, DexTextMuted) {
-                                    clipboard.getText()?.let { ghTokenDraft = it.trim() }
-                                }
-                                Spacer(modifier = Modifier.width(5.dp))
-                                SmallActionPill(saveTxt, DexPurple, Color.White) {
-                                    PurrsiPreferences.setGitHubToken(context, ghTokenDraft)
-                                    PurrsiPreferences.setGitHubRepo(context, ghRepoDraft)
-                                    Toast.makeText(
-                                        context,
-                                        if (isFa) "توکن گیت‌هاب ذخیره شد" else "GitHub token saved",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(dexShape(9.dp))
-                                .background(DexBgBlack)
-                                .border(dexStroke(), DexBorder, dexShape(9.dp))
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) {
-                            if (telemetryNoteDraft.isEmpty()) {
-                                Text(
-                                    text = if (isFa) "توضیح کوتاه درباره مشکل یا پیشنهاد (اختیاری)..."
-                                    else "Optional note about an issue or feedback...",
-                                    color = DexTextMuted,
-                                    fontSize = 11.sp
-                                )
-                            }
-                            BasicTextField(
-                                value = telemetryNoteDraft,
-                                onValueChange = { telemetryNoteDraft = it },
-                                textStyle = TextStyle(
-                                    color = DexTextPrimary,
-                                    fontSize = 12.sp,
-                                    fontFamily = dexFontFamily(isFa),
-                                    textDirection = TextDirection.Content
-                                ),
-                                cursorBrush = SolidColor(DexTealDot),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(dexShape(9.dp))
-                                    .background(DexCard)
-                                    .border(dexStroke(), DexBorder, dexShape(9.dp))
-                                    .clickable(enabled = !isSendingIssue) {
-                                        if (ghTokenDraft.isNotBlank()) {
-                                            PurrsiPreferences.setGitHubToken(context, ghTokenDraft)
-                                        }
-                                        isSendingIssue = true
-                                        issueResultMsg = null
-                                        scope.launch {
-                                            val res = DexGitHubBridge.submitPhoneTelemetryIssue(
-                                                context = context,
-                                                userNote = telemetryNoteDraft.trim()
-                                            )
-                                            isSendingIssue = false
-                                            issueResultOk = res.ok
-                                            issueResultMsg = res.message
-                                            lastBuiltReportMd = res.fallbackReportMarkdown
-                                            if (res.ok) telemetryNoteDraft = ""
-                                        }
-                                    }
-                                    .padding(vertical = 9.dp, horizontal = 10.dp)
-                            ) {
-                                Text(
-                                    text = if (isSendingIssue) {
-                                        if (isFa) "در حال ارسال..." else "Sending..."
-                                    } else {
-                                        if (isFa) "ارسال گزارش فنی" else "Submit Report"
-                                    },
-                                    color = DexTextPrimary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-
-                            if (!lastBuiltReportMd.isNullOrBlank()) {
-                                SmallActionPill(
-                                    label = if (isFa) "کپی / اشتراک" else "Share",
-                                    bgColor = DexPurple,
-                                    textColor = Color.White,
-                                    onClick = {
-                                        lastBuiltReportMd?.let { DexGitHubBridge.copyAndShareReport(context, it) }
-                                    }
-                                )
-                            }
-                        }
-
-                        if (!issueResultMsg.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = issueResultMsg.orEmpty(),
-                                color = if (issueResultOk) DexTealDot else Color(0xFFF87171),
-                                fontSize = 11.sp
-                            )
-                        }
-
-                        DexQaAgentCard(isFa = isFa)
-                    }
-                }
-            }
+            DexUpdateCard(isFa = isFa)
+            Spacer(modifier = Modifier.height(10.dp))
+            DexProblemReportCard(isFa = isFa)
+            // test builds only (src/qa); official builds compile an empty stand-in
+            com.purrsi.diag.DexTestBuild.SettingsCard(isFa = isFa)
 
             Spacer(modifier = Modifier.height(28.dp))
         }

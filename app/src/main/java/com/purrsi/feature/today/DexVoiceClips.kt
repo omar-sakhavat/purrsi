@@ -149,10 +149,10 @@ object DexVoiceClips {
     fun synthesize(c: Context, text: String): File? = synthesizeTo(c, text, fileFor(c, text))
 
     /** v13.15: same, into any file (the morning brief keeps its own daily clip outside the pruned clip folder). */
-    fun synthesizeTo(c: Context, text: String, out: File): File? {
+    fun synthesizeTo(c: Context, text: String, out: File, voiceOverride: String? = null): File? {
         val apiKey = runCatching { PurrsiPreferences.getApiKey(c) }.getOrDefault("")
         if (apiKey.isBlank()) return null
-        val voiceName = voice(c)
+        val voiceName = voiceOverride ?: voice(c)
         val input = ttsInput(text, isFa(c))
         val saved = prefs(c).getString(K_ROUTE, null)
         val order = LinkedHashSet<String>().apply { if (saved != null) add(saved); addAll(ROUTES) }

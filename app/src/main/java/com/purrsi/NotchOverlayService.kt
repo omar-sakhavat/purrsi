@@ -672,6 +672,10 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
     private var motionGeneration = 0L
     private val gaitFpsState = mutableIntStateOf(0)
     private val warpScaleState = mutableFloatStateOf(1f)
+    // Purrsi 1.1: natural motion — body stretch / yawn and a small flick (read only inside graphicsLayer)
+    private val stretchState = mutableFloatStateOf(0f)
+    private val wiggleState = mutableFloatStateOf(0f)
+    private var lastBoredLineMs = 0L
     private val bubbleBiasState = mutableFloatStateOf(0f)
     private val bubbleBelowState = mutableStateOf(false)
     /** Real window params; [petParams] x/y is the *sprite's* on-screen top-left (logical position). */
@@ -2050,6 +2054,8 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                     },
                     gaitFps = gaitFpsState.intValue,
                     warpScale = { warpScaleState.floatValue },
+                    stretch = { stretchState.floatValue },
+                    wiggle = { wiggleState.floatValue },
                     bubbleBias = bubbleBiasState.floatValue,
                     bubbleBelow = bubbleBelowState.value,
                     onSpriteAnchor = { ax, ay -> onSpriteAnchorChanged(ax, ay) }
@@ -2508,6 +2514,10 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
         val fa = isFaState.value
         if (isEdgePeekedLeft.value || isEdgePeekedRight.value) return
 
+        // Purrsi 1.1: he turns toward the side you touched
+        if (currentPose.value == PurrsiPose.IDLE && motionRoutineJob?.isActive != true && abs(nx - 0.5f) > 0.14f) {
+            facingLeftState.value = nx < 0.5f
+        }
         val zone = physicsEngine.classifyTouchZone(nx, ny)
         when (zone) {
             BodyTouchZone.HEAD_PAT -> {
@@ -2574,6 +2584,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
 
     private fun handlePetTap() {
         hapticTick()
+        runCatching { com.purrsi.feature.cat.DexCatMood.notePlay(this); com.purrsi.widget.DexCatWidgetProvider.refreshAll(this) }
         // v14.0 (wave 7): taps count as petting — three within 10 minutes make Purrsi feel loved
         val petCount = com.purrsi.feature.pet.DexPetLife.onPetted()
         if (petCount == com.purrsi.feature.pet.PetMoodRules.PETS_FOR_LOVED &&
@@ -3246,6 +3257,53 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
     }
 
     /** Sit → doze off → wake up with a start. */
+    /** Purrsi 1.1 — tweens a float state (frame-paced), always ends exactly on [to]. */
+    private suspend fun tweenFloat(state: androidx.compose.runtime.MutableFloatState, to: Float, ms: Long, easing: (Float) -> Float) {
+        val from = state.floatValue
+        val start = SystemClock.uptimeMillis()
+        while (true) {
+            val t = ((SystemClock.uptimeMillis() - start).toFloat() / ms).coerceIn(0f, 1f)
+            state.floatValue = from + (to - from) * easing(t)
+            if (t >= 1f) break
+            delay(16L)
+        }
+    }
+
+    /** Purrsi 1.1 — a real cat stretch: rises tall from the feet, holds, yawns, settles with a tiny bounce. */
+    private suspend fun actYawnStretch(hour: Int) {
+        val fa = isFaState.value
+        try {
+            currentPose.value = PurrsiPose.IDLE
+            tweenFloat(stretchState, 0.15f, 620L) { DexMotionMath.easeInOutSine(it) }
+            if (hour >= 21 || hour < 9 || Random.nextFloat() < 0.5f) {
+                showSpeech(lifeLine(fa, listOf("هاااام… 🥱", "اوووم… چه کِشی 🥱", "خمیازه…"), listOf("Yaaawn… 🥱", "Mmm, good stretch 🥱", "*yawn*")), autoHideMs = 1600L)
+            }
+            delay(Random.nextLong(600L, 1_000L))
+            tweenFloat(stretchState, -0.07f, 210L) { DexMotionMath.easeInOutSine(it) }
+            tweenFloat(stretchState, 0f, 300L) { DexMotionMath.easeOutBack(it) }
+            if (hour >= 22 || hour < 6) holdPose(PurrsiPose.SLEEP, Random.nextLong(3_000L, 5_000L)) else holdPose(PurrsiPose.SIT, 1_400L)
+        } finally {
+            stretchState.floatValue = 0f
+        }
+    }
+
+    /** Purrsi 1.1 — quick flick of the body (the sprites have no separate tail), a damped wiggle. */
+    private suspend fun actFlick() {
+        try {
+            val amp = if (Random.nextBoolean()) 4.5f else -4.5f
+            val start = SystemClock.uptimeMillis()
+            val dur = 820L
+            while (true) {
+                val t = ((SystemClock.uptimeMillis() - start).toFloat() / dur).coerceIn(0f, 1f)
+                wiggleState.floatValue = amp * (1f - t) * kotlin.math.sin(t * 3f * 2f * Math.PI.toFloat())
+                if (t >= 1f) break
+                delay(16L)
+            }
+        } finally {
+            wiggleState.floatValue = 0f
+        }
+    }
+
     private suspend fun actStretchNap() {
         holdPose(PurrsiPose.SIT, 1_800L)
         holdPose(PurrsiPose.SLEEP, Random.nextLong(3_800L, 6_000L))
@@ -3321,7 +3379,9 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
             while (isActive) {
                 val calmMode = isDeviceCurrentlyInCalmContext()
                 // v13.6: livelier — something small happens every ~6–12 s, a bigger act every few beats
-                val waitMs = if (calmMode) Random.nextLong(16_000L, 28_000L) else Random.nextLong(6_000L, 12_000L)
+                val baseWaitMs = if (calmMode) Random.nextLong(16_000L, 28_000L) else Random.nextLong(6_000L, 12_000L)
+                // Purrsi 1.1 daily rhythm: slower late at night, livelier in the morning
+                val waitMs = (baseWaitMs / com.purrsi.feature.cat.DexCatMood.energy(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))).toLong()
                 delay(waitMs)
 
                 if (!isScreenInteractive || !autonomousLifeEnabled.value || isUserDragging || catInsideNotch.value) continue
@@ -3342,18 +3402,29 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                     lateNightNotified = false
                 }
 
-                // ~40% of beats are micro-moves (look around / shuffle / hop) when not in a calm context
+                // Purrsi 1.1: bored after hours without anyone playing → asks for attention (at most every 2 h)
+                val mood = com.purrsi.feature.cat.DexCatMood.current(this@NotchOverlayService)
+                val nowMs = SystemClock.uptimeMillis()
+                if (mood == com.purrsi.feature.cat.DexCatMood.Mood.BORED && (lastBoredLineMs == 0L || nowMs - lastBoredLineMs > 2 * 3_600_000L)) {
+                    lastBoredLineMs = nowMs
+                    showSpeech(if (isFaState.value) mood.fa else mood.en, autoHideMs = 3_600L)
+                }
+                val justPlayed = mood == com.purrsi.feature.cat.DexCatMood.Mood.HAPPY
+
+                // ~40% of beats are micro-moves (look around / shuffle / hop / flick) when not in a calm context
                 val micro = !calmMode && Random.nextFloat() < 0.40f
                 val act = if (micro) {
-                    listOf(100, 100, 101, 101, 102)[Random.nextInt(5)]
+                    listOf(100, 100, 101, 101, 102, 103)[Random.nextInt(6)]
                 } else {
                     val pool = when {
                         focusRemainingSecsState.intValue > 0 -> listOf(1, 2, 3, 3, 8, 8, 100)
-                        hour == 23 || hour in 0..5 -> listOf(1, 1, 5, 5, 8, 15)
-                        calmMode -> listOf(1, 2, 3, 5, 7, 8, 9, 15)
+                        hour == 23 || hour in 0..5 -> listOf(1, 1, 5, 5, 8, 15, 19, 19)
+                        calmMode -> listOf(1, 2, 3, 5, 7, 8, 9, 15, 19)
+                        justPlayed -> listOf(6, 12, 12, 13, 16, 16, 103)          // remembers you played with him
                         nowPlayingState.value?.isPlaying == true -> listOf(0, 1, 6, 6, 7, 8, 12, 13, 16)
-                        hour in 6..10 -> listOf(0, 1, 2, 2, 3, 7, 8, 9, 12, 14, 17)
-                        else -> listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)
+                        hour in 6..10 -> listOf(0, 1, 2, 2, 3, 7, 8, 9, 12, 14, 17, 19)
+                        mood == com.purrsi.feature.cat.DexCatMood.Mood.BORED -> listOf(0, 11, 13, 16, 17, 103)
+                        else -> listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
                     }
                     val filtered = pool.filter { it !in recentActs }.ifEmpty { pool }
                     filtered[Random.nextInt(filtered.size)].also {
@@ -3404,6 +3475,8 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
             13 -> actZoomies()
             14 -> actFlip()
             15 -> actStretchNap()
+            19 -> actYawnStretch(hour)
+            103 -> actFlick()
             16 -> actWaveHello()
             17 -> actPatrol()
             18 -> actIslandVisit()

@@ -62,6 +62,10 @@ def fix_cell(cell):
     region[subm] = sub[subm]
     return m, True
 
+# Purrsi 1.1: the shirt carries one symmetric paw in the centre (tools/dark_shirt.py), no lettering at all,
+# so the left-facing copy is a plain horizontal flip. The old letter fixer would treat the paw as text.
+PURE_FLIP = True
+
 fixed = total = 0
 debug = []
 for f in sorted(os.listdir(SRC)):
@@ -77,7 +81,9 @@ for f in sorted(os.listdir(SRC)):
             k += 1
             if cell[..., 3].max() == 0: continue
             total += 1
-            if (name, k) in KEEP_UNMIRRORED:
+            if PURE_FLIP:
+                m, ok = cell[:, ::-1].copy(), False
+            elif (name, k) in KEEP_UNMIRRORED:
                 m, ok = cell.copy(), True
             else:
                 m, ok = fix_cell(cell)

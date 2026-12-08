@@ -16,7 +16,10 @@ class DexApplication : Application() {
         super.onCreate()
         installCrashRecorder(this)
         runCatching { com.purrsi.ui.skin.DexSkinState.load(this) }
-        runCatching { com.purrsi.diag.DexQaAgent.install(this) }
+        runCatching { com.purrsi.diag.DexTestBuild.install(this) } // no-op in official builds
+        runCatching { com.purrsi.data.PurrsiPreferences.clearLegacyGitHub(this) } // 1.1: the app no longer talks to GitHub
+        runCatching { com.purrsi.update.DexUpdater.schedule(this) }
+        runCatching { com.purrsi.core.DexPowerSaver.install(this) } // 1.1 battery saver + widget battery reactions
         runCatching { PurrsiSoundEngine.ensureInitialized(this) }
         // v13.14: offline + free — network watcher, offline packs state, Purrsi's offline voice lines
         runCatching { com.purrsi.net.DexConnectivity.init(this) }

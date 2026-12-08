@@ -330,7 +330,10 @@ object DexSkinState {
     const val CALM_AFTER_MS = 45_000L
     @Volatile private var lastTouchMs = android.os.SystemClock.uptimeMillis()
 
-    val animatedEffects: Boolean get() = userEffects && !calm
+    /** Purrsi 1.1: battery saver (core/DexPowerSaver) — low battery or Android power-saving mode. */
+    var powerSave: Boolean by mutableStateOf(false)
+
+    val animatedEffects: Boolean get() = userEffects && !calm && !powerSave
 
     fun poke() {
         lastTouchMs = android.os.SystemClock.uptimeMillis()

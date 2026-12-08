@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/dex_cat_widget_desc"
+    android:initialLayout="@layout/dex_cat_widget"
+    android:previewLayout="@layout/dex_cat_widget"
+    android:previewImage="@drawable/preview_cat_widget"
+    android:minHeight="100dp"
+    android:minWidth="180dp"
+    android:minResizeHeight="90dp"
+    android:minResizeWidth="150dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="3"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

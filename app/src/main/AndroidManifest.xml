@@ -88,11 +88,6 @@
         </intent>
     </queries>
 
-    <!-- v14.3.6 security: only apps signed with Purrsi's own key (the Purrsi Tester) may use the test channel -->
-    <permission
-        android:name="app.purrsi.permission.QA"
-        android:protectionLevel="signature" />
-
     <application
         android:name=".DexApplication"
         android:allowBackup="false"
@@ -348,7 +343,20 @@
                 android:resource="@xml/dex_home_widget_info" />
         </receiver>
 
-        <!-- v9.1 In-App GitHub OTA APK Installer FileProvider -->
+        <!-- Purrsi 1.1 live cat widget (mood + tap to pet) -->
+        <receiver
+            android:name=".widget.DexCatWidgetProvider"
+            android:exported="true"
+            android:label="@string/dex_cat_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dex_cat_widget_info" />
+        </receiver>
+
+        <!-- in-app update FileProvider (ota/ cache) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -358,13 +366,24 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-        <!-- v14.3.6: test channel for Purrsi Tester — enabled only in test builds, signature permission, call() only -->
-        <provider
-            android:name=".diag.DexQaProvider"
-            android:authorities="app.purrsi.qa"
-            android:enabled="${dexQaEnabled}"
-            android:exported="true"
-            android:permission="app.purrsi.permission.QA" />
+        <!-- Purrsi 1.1: background check of the update server (every ~6 h, network required); the Tester provider
+             lives in src/qa/AndroidManifest.xml and is merged only into test builds -->
+        <service
+            android:name=".update.DexUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity
+            android:name=".feature.onboarding.DexOnboardingActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Purrsi" />
+        <activity
+            android:name=".update.DexUpdateInstallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 
 </manifest>

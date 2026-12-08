@@ -62,6 +62,9 @@ jobs:
           fi
 
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
+        env:
+          # Purrsi 1.1: in-app updates ask this small Cloudflare Worker (tools/update-server); empty -> updates off
+          PURRSI_UPDATE_URL: ${{ secrets.PURRSI_UPDATE_URL }}
         # Public repo: the private relay URL is NEVER baked into a build (anyone can download releases).
         # Each user pastes their own relay in Settings → Advanced network settings (Proxy / Relay); without one the app uses the public proxy nodes.
         run: |
@@ -133,3 +136,10 @@ jobs:
           files: ${{ steps.meta.outputs.apk_name }}
           generate_release_notes: true
           make_latest: true
+
+      - name: Tell the Purrsi update server about this release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          PURRSI_UPDATE_URL: ${{ secrets.PURRSI_UPDATE_URL }}
+          PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
+        run: python3 tools/update-server/publish.py "${{ steps.meta.outputs.apk_name }}" "${{ github.ref_name }}"

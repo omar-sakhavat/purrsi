@@ -6,7 +6,7 @@
     android:minResizeHeight="88dp"
     android:minResizeWidth="180dp"
     android:minWidth="250dp"
-    android:previewImage="@drawable/ic_purrsi_fg"
+    android:previewImage="@drawable/preview_home_widget"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
     android:targetCellWidth="4"

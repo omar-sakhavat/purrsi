@@ -520,18 +520,8 @@ class AppBootAndOverlayVerificationTest {
         assertTrue(mdReport.contains("تست عالی روی گوشی!"))
         assertTrue(mdReport.contains("DisplayCutout"))
 
-        assertTrue(com.purrsi.github.DexGitHubBridge.compareSemanticVersions("v9.2.0", "9.1.0") > 0)
-        assertEquals(0, com.purrsi.github.DexGitHubBridge.compareSemanticVersions("v9.1.0", "9.1.0"))
-        val sampleRel = org.json.JSONObject(
-            """
-            {"tag_name":"v9.2.0","name":"Purrsi v9.2.0","body":"Fast CI","published_at":"2026-12-02T06:00:00Z","html_url":"https://github.com/example/purrsi/releases/tag/v9.2.0",
-             "assets":[{"id":987654,"name":"Purrsi-v9.2.0-Signed.apk","size":3400000,"browser_download_url":"https://github.com/example/purrsi/releases/download/v9.2.0/Purrsi-v9.2.0-Signed.apk"}]}
-            """.trimIndent()
-        )
-        val parsedRel = com.purrsi.github.DexGitHubBridge.parseReleaseJson(sampleRel, "9.1.0")
-        assertNotNull(parsedRel)
-        assertTrue(parsedRel!!.isNewerThanInstalled)
-        assertEquals(987654L, parsedRel.apkAssetId)
+        // Purrsi 1.1: OTA comes from our own update server (validated in V1436SecurityTest)
+        assertTrue(com.purrsi.update.DexUpdater.isTrustedDownloadUrl("https://github.com/example/purrsi/releases/download/v9.2.0/a.apk"))
 
         svcCtrl.destroy()
         assertNullOrBlankCrash(app)

@@ -2,7 +2,6 @@ package com.purrsi
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.purrsi.diag.DexQaAgent
 import com.purrsi.feature.control.DexAgent
 import com.purrsi.feature.control.DexMedia
 import com.purrsi.feature.control.DexMessaging
@@ -26,16 +25,6 @@ import org.robolectric.annotation.Config
 class V1428AgentFastTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
-
-    @Test
-    fun staleActingCommandsAreSkipped() {
-        assertTrue(DexQaAgent.isStaleActing("agent clear the box", 3 * 60_000L))
-        assertTrue(DexQaAgent.isStaleActing("phonedo home", 10 * 60_000L))
-        assertTrue(DexQaAgent.isStaleActing("phonerun replytest", 2 * 60_000L + 1))
-        assertFalse(DexQaAgent.isStaleActing("agent clear the box", 60_000L))
-        assertFalse(DexQaAgent.isStaleActing("info", 30 * 60_000L))
-        assertFalse(DexQaAgent.isStaleActing("selftest", 30 * 60_000L))
-    }
 
     @Test
     fun agentThinkingLevelPerModel() {

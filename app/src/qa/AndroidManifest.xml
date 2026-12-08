@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Purrsi 1.1: merged ONLY into test builds (-PdexQa=true). Official builds contain no test channel at all. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- only apps signed with Purrsi's own key (the Purrsi Tester) may use the test channel -->
+    <permission
+        android:name="app.purrsi.permission.QA"
+        android:protectionLevel="signature" />
+
+    <application>
+        <!-- test channel for Purrsi Tester: signature permission, call() only -->
+        <provider
+            android:name="com.purrsi.diag.DexQaProvider"
+            android:authorities="app.purrsi.qa"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="app.purrsi.permission.QA" />
+    </application>
+</manifest>

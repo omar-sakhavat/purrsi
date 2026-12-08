@@ -1044,13 +1044,20 @@ object PurrsiPreferences {
             .apply()
     }
 
-    // ================= v9.1 GITHUB OTA UPDATER & LIVE PHONE TELEMETRY =================
-    const val DEFAULT_GITHUB_REPO = "omar-sakhavat/purrsi"
-    const val KEY_GITHUB_REPO = "github_repo_slug"
-    const val KEY_GITHUB_TOKEN = "github_pat_token"
+    // ================= device / quiet-mode state (the old GitHub OTA/token settings were removed in Purrsi 1.1) =================
+    private const val LEGACY_KEY_GITHUB_REPO = "github_repo_slug"
+    private const val LEGACY_KEY_GITHUB_TOKEN = "github_pat_token"
     const val KEY_LAST_CUTOUT_INFO = "last_display_cutout_info"
     const val KEY_LAST_SCREEN_OFF_MS = "purr_v10_last_screen_off_ms"
     const val KEY_QUIET_MODE_SMART = "purr_v10_quiet_mode_smart"
+
+    /** Purrsi 1.1: the app no longer talks to GitHub — wipe any token/repo a previous version stored. */
+    fun clearLegacyGitHub(context: Context) {
+        val prefs = getPrefs(context)
+        if (prefs.contains(LEGACY_KEY_GITHUB_TOKEN) || prefs.contains(LEGACY_KEY_GITHUB_REPO)) {
+            prefs.edit().remove(LEGACY_KEY_GITHUB_TOKEN).remove(LEGACY_KEY_GITHUB_REPO).apply()
+        }
+    }
 
     fun getLastScreenOffMs(context: Context): Long {
         return getPrefs(context).getLong(KEY_LAST_SCREEN_OFF_MS, 0L)
@@ -1066,35 +1073,6 @@ object PurrsiPreferences {
 
     fun setSmartQuietModeEnabled(context: Context, enabled: Boolean) {
         getPrefs(context).edit().putBoolean(KEY_QUIET_MODE_SMART, enabled).apply()
-    }
-
-    fun getGitHubRepo(context: Context): String {
-        val raw = getPrefs(context).getString(KEY_GITHUB_REPO, DEFAULT_GITHUB_REPO)?.trim().orEmpty()
-        if (raw.isBlank()) return DEFAULT_GITHUB_REPO
-        val cleaned = raw
-            .removePrefix("https://github.com/")
-            .removePrefix("http://github.com/")
-            .removeSuffix(".git")
-            .trim('/')
-        return if (cleaned.count { it == '/' } == 1) cleaned else DEFAULT_GITHUB_REPO
-    }
-
-    fun setGitHubRepo(context: Context, repoSlugOrUrl: String) {
-        val cleaned = repoSlugOrUrl.trim()
-            .removePrefix("https://github.com/")
-            .removePrefix("http://github.com/")
-            .removeSuffix(".git")
-            .trim('/')
-            .ifBlank { DEFAULT_GITHUB_REPO }
-        getPrefs(context).edit().putString(KEY_GITHUB_REPO, cleaned).apply()
-    }
-
-    fun getGitHubToken(context: Context): String {
-        return DexKeyGuard.cleanStored(readSecret(context, KEY_GITHUB_TOKEN))
-    }
-
-    fun setGitHubToken(context: Context, token: String) {
-        getPrefs(context).edit().putString(KEY_GITHUB_TOKEN, sealForStorage(DexKeyGuard.cleanStored(token))).apply()
     }
 
     fun getLastCutoutInfo(context: Context): String {

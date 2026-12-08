@@ -19,4 +19,6 @@
     <string name="start_service">فراخوانی پرسی</string>
     <string name="stop_service">بستن پرسی</string>
     <string name="permission_description">اجازه نمایش پرسی روی سایر برنامه‌ها به عنوان دستیار هوشمند.</string>
+    <string name="dex_cat_widget_label">پرسیِ زنده</string>
+    <string name="dex_cat_widget_desc">پرسی روی صفحهٔ اصلی: حالش با ساعت روز، باتری و بازی عوض می‌شود. برای نوازش رویش بزن.</string>
 </resources>

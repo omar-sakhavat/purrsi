@@ -3,8 +3,6 @@ package com.purrsi
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.actions.PurrsiActionExecutor
-import com.purrsi.diag.DexQaAgent
-import com.purrsi.diag.DexQaPhone
 import com.purrsi.feature.control.DexControlIntents
 import com.purrsi.feature.control.DexLockScreen
 import com.purrsi.feature.control.DexPhoneControl
@@ -164,10 +162,5 @@ class V141PhoneAccessTest {
         val xml = listOf(File("src/main/res/xml/dex_accessibility.xml"), File("app/src/main/res/xml/dex_accessibility.xml")).first { it.isFile }.readText()
         assertTrue(xml.contains("canTakeScreenshot=\"true\"") && xml.contains("canPerformGestures=\"true\""))
 
-        assertTrue(DexQaAgent.HELP.contains("/dex phone "))
-        val test = DexQaPhone.cmdPhoneTest(null)
-        assertTrue(test.lines().size == DexQaPhone.PHRASES.size)
-        val status = DexQaPhone.cmdPhone(ctx)
-        assertTrue(status, status.contains("group VOICE") && status.contains("lock card"))
     }
 }

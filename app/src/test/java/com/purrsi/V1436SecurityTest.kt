@@ -5,7 +5,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.core.DexLaunchGuard
 import com.purrsi.data.PurrsiPreferences
-import com.purrsi.github.DexGitHubBridge
+import com.purrsi.update.DexUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,11 +39,31 @@ class V1436SecurityTest {
     }
 
     @Test fun updatesOnlyFromGitHubHttps() {
-        assertTrue(DexGitHubBridge.isTrustedDownloadUrl("https://github.com/o/r/releases/download/v1/a.apk"))
-        assertTrue(DexGitHubBridge.isTrustedDownloadUrl("https://objects.githubusercontent.com/x"))
-        assertFalse(DexGitHubBridge.isTrustedDownloadUrl("http://github.com/o/r/a.apk"))
-        assertFalse(DexGitHubBridge.isTrustedDownloadUrl("https://evil.example/github.com/a.apk"))
-        assertFalse(DexGitHubBridge.isTrustedDownloadUrl("https://github.com.evil.example/a.apk"))
+        assertTrue(DexUpdater.isTrustedDownloadUrl("https://github.com/o/r/releases/download/v1/a.apk"))
+        assertTrue(DexUpdater.isTrustedDownloadUrl("https://objects.githubusercontent.com/x"))
+        assertFalse(DexUpdater.isTrustedDownloadUrl("http://github.com/o/r/a.apk"))
+        assertFalse(DexUpdater.isTrustedDownloadUrl("https://evil.example/github.com/a.apk"))
+        assertFalse(DexUpdater.isTrustedDownloadUrl("https://github.com.evil.example/a.apk"))
+    }
+
+    @Test fun updateServerAnswerIsStrictlyValidated() {
+        fun j(url: String = "https://github.com/omar-sakhavat/purrsi/releases/download/v1.1.0/Purrsi-v1.1.0.apk",
+              sha: String = "a".repeat(64), size: Long = 40_000_000L, vc: Long = 3) =
+            org.json.JSONObject().put("versionCode", vc).put("versionName", "1.1.0").put("url", url)
+                .put("sha256", sha).put("size", size).put("notes_fa", "تازه").put("notes_en", "new")
+        val ok = DexUpdater.parseRelease(j())
+        assertTrue(ok != null && ok.versionCode == 3L && ok.notesFa == "تازه")
+        assertTrue(DexUpdater.parseRelease(j(url = "https://evil.example/a.apk")) == null)
+        assertTrue(DexUpdater.parseRelease(j(sha = "xyz")) == null)
+        assertTrue(DexUpdater.parseRelease(j(size = 10)) == null)
+        assertTrue(DexUpdater.parseRelease(j(vc = 0)) == null)
+    }
+
+    @Test fun legacyGitHubTokenIsWiped() {
+        PurrsiPreferences.getPrefs(ctx).edit().putString("github_pat_token", "x").putString("github_repo_slug", "a/b").commit()
+        PurrsiPreferences.clearLegacyGitHub(ctx)
+        assertFalse(PurrsiPreferences.getPrefs(ctx).contains("github_pat_token"))
+        assertFalse(PurrsiPreferences.getPrefs(ctx).contains("github_repo_slug"))
     }
 
     @Test fun relayNeverPlainHttp() {
@@ -68,12 +88,11 @@ class V1436SecurityTest {
         assertFalse(pc.aiOrigin.get() == true)
     }
 
-    @Test fun testerChannelIsLockedDown() {
-        val prov = org.robolectric.Robolectric.buildContentProvider(com.purrsi.diag.DexQaProvider::class.java).create().get()
-        val out = prov.call("dex", "info", null).getString("out").orEmpty()
-        // official build: no channel at all; test build: an unsigned/unknown caller is refused — never runs the command
-        if (!BuildConfig.DEX_QA_ENABLED) assertEquals("not a test build", out) else assertEquals("refused", out)
-        // the 3-hour switch is off → even a trusted tester gets nothing
-        assertTrue(com.purrsi.diag.DexQaAgent.runForTester(ctx, "info").startsWith("test mode is off"))
+    @Test fun testCodeOnlyInTestBuilds() {
+        // Purrsi 1.1: the tester channel / QA agent are compiled only into test builds (src/qa)
+        assertEquals(BuildConfig.DEX_QA_ENABLED, com.purrsi.diag.DexTestBuild.PRESENT)
+        val m = listOf(java.io.File("src/main/AndroidManifest.xml"), java.io.File("app/src/main/AndroidManifest.xml")).first { it.isFile }.readText()
+        assertFalse(m.contains("DexQaProvider"))
+        assertFalse(m.contains("permission.QA"))
     }
 }

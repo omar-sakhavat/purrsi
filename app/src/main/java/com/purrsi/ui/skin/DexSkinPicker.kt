@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,7 +145,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
             Spacer(Modifier.height(8.dp))
             SectionTitle(if (isFa) "کارایی" else "PERFORMANCE", p)
             Spacer(Modifier.height(8.dp))
-            val fx = DexSkinState.animatedEffects
+            val fx = DexSkinState.userEffects
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
@@ -161,6 +162,30 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 }
                 Spacer(Modifier.width(10.dp))
                 MiniSwitch(fx, p)
+            }
+            // Purrsi 1.1 (s2): battery saver
+            Spacer(Modifier.height(8.dp))
+            var saverAuto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.purrsi.core.DexPowerSaver.isAuto(context)) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
+                    .border(1.dp, p.border, RoundedCornerShape(14.dp))
+                    .clickable { saverAuto = !saverAuto; com.purrsi.core.DexPowerSaver.setAuto(context, saverAuto) }
+                    .padding(14.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (isFa) "صرفه‌جویی باتری" else "Battery saver", color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (isFa) "زیر ۲۰٪ یا وقتی «صرفه‌جویی انرژی» گوشی روشن است، افکت‌ها ساکن می‌شوند. روی شارژر برمی‌گردند."
+                        else "Below 20% or in the phone's power-saving mode, effects stand still. They come back on the charger.",
+                        color = p.muted, fontSize = 11.sp
+                    )
+                    if (DexSkinState.powerSave) {
+                        Text(if (isFa) "الان فعال است 🔋" else "Active now 🔋", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                MiniSwitch(saverAuto, p)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -202,7 +227,8 @@ private fun SkinCard(skin: DexSkin, selected: Boolean, isFa: Boolean, modifier: 
             .clickable(onClick = onClick)
             .padding(8.dp)
     ) {
-        SkinMiniPreview(skin, Modifier.fillMaxWidth().height(150.dp))
+        // Purrsi 1.1: the selected theme's preview is live (moving effects), the others stay still to save battery
+        SkinMiniPreview(skin, Modifier.fillMaxWidth().height(150.dp), animate = selected && DexSkinState.animatedEffects)
         Spacer(Modifier.height(7.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -231,7 +257,7 @@ private fun SkinCard(skin: DexSkin, selected: Boolean, isFa: Boolean, modifier: 
 
 /** A tiny, static rendering of the skin's home screen. */
 @Composable
-fun SkinMiniPreview(skin: DexSkin, modifier: Modifier) {
+fun SkinMiniPreview(skin: DexSkin, modifier: Modifier, animate: Boolean = false) {
     val context = LocalContext.current
     val p = skin.palette
     Box(modifier.clip(RoundedCornerShape(14.dp))) {
@@ -243,7 +269,7 @@ fun SkinMiniPreview(skin: DexSkin, modifier: Modifier) {
                 drawCircle(Color(0xFFB469E6).copy(alpha = 0.6f), radius = size.width * 0.26f, center = Offset(size.width / 2, size.height * 0.42f), style = Stroke(1.5f * density))
             }
         } else {
-            DexSkinBackdrop(skin, animate = false)
+            DexSkinBackdrop(skin, animate = animate)
         }
         Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(56.dp).height(10.dp).skinSurface(skin, SkinRole.CHIP))

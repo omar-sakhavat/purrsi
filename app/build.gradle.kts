@@ -32,8 +32,8 @@ android {
         // v13.2: targetSdk 36 (Android 16). App already uses enableEdgeToEdge + OnBackInvokedCallback,
         // so the enforced edge-to-edge / predictive-back behaviour changes are handled.
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -44,7 +44,10 @@ android {
         // v14.3.6 security: only the emulator QA build (-PdexQaX86=true) lets adb's «prefill_prompt» auto-send
         buildConfigField("boolean", "DEX_QA_TRUST_EXTERNAL", if (qaX86) "true" else "false")
         buildConfigField("boolean", "DEX_QA_ENABLED", if (dexQa) "true" else "false")
-        manifestPlaceholders["dexQaEnabled"] = if (dexQa) "true" else "false"
+        // Purrsi 1.1: the update server (tools/update-server). Injected from the PURRSI_UPDATE_URL CI secret;
+        // empty -> the in-app updater shows "updates unavailable in this build".
+        val updateUrl = (System.getenv("PURRSI_UPDATE_URL") ?: "").trim().trimEnd('/').replace("\"", "")
+        buildConfigField("String", "PURRSI_UPDATE_URL", "\"$updateUrl\"")
 
         // v13.14: offline speech (Vosk) + offline translation (ML Kit) ship native code — phones only (ARM), which
         // keeps the APK small. Emulators / x86 Chromebooks are not targets for this app.
@@ -65,6 +68,18 @@ android {
                 include("arm64-v8a", "armeabi-v7a", "x86_64")
                 isUniversalApk = false
             }
+        }
+    }
+
+    // Purrsi 1.1: test tools are a separate source set. Official builds compile src/pub (empty stand-ins) and never
+    // contain the QA agent, the Tester provider or its permission; test builds (-PdexQa=true) compile src/qa and merge
+    // src/qa/AndroidManifest.xml. Their unit tests live in src/testQa.
+    sourceSets {
+        getByName("main").java.srcDir(if (dexQa) "src/qa/java" else "src/pub/java")
+        if (dexQa) {
+            getByName("test").java.srcDir("src/testQa/java")
+            getByName("release").manifest.srcFile("src/qa/AndroidManifest.xml")
+            getByName("debug").manifest.srcFile("src/qa/AndroidManifest.xml")
         }
     }
 
