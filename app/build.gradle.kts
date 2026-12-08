@@ -32,8 +32,8 @@ android {
         // v13.2: targetSdk 36 (Android 16). App already uses enableEdgeToEdge + OnBackInvokedCallback,
         // so the enforced edge-to-edge / predictive-back behaviour changes are handled.
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -49,10 +49,8 @@ android {
         val updateUrl = (System.getenv("PURRSI_UPDATE_URL") ?: "").trim().trimEnd('/').replace("\"", "")
         buildConfigField("String", "PURRSI_UPDATE_URL", "\"$updateUrl\"")
 
-        // v13.14: offline speech (Vosk) + offline translation (ML Kit) ship native code — phones only (ARM), which
-        // keeps the APK small. Emulators / x86 Chromebooks are not targets for this app.
-        // v14.3.5 fast QA: -PdexQaX86=true (emulator workflow only) builds per-ABI APKs incl. x86_64 for the light ATD
-        // emulator; the shipped build (no property) stays one universal ARM APK, exactly as before.
+        // Offline speech (Vosk) and translation native libraries target ARM phones only.
+        // The public release is split into one APK per supported phone ABI; x86_64 is QA-only.
         if (!qaX86) {
             ndk {
                 abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -60,14 +58,13 @@ android {
         }
     }
 
-    if (qaX86) {
-        splits {
-            abi {
-                isEnable = true
-                reset()
-                include("arm64-v8a", "armeabi-v7a", "x86_64")
-                isUniversalApk = false
-            }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            if (qaX86) include("arm64-v8a", "armeabi-v7a", "x86_64")
+            else include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
