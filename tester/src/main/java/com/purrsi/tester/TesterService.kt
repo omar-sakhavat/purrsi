@@ -11,7 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 
-/** Foreground loop: polls the owner's private issue, forwards /dex commands to Purrsi, posts the results. */
+/** Foreground loop: long-polls the owner's Cloudflare channel (or the private GitHub issue), forwards /dex commands to Purrsi, posts the results. */
 class TesterService : Service() {
 
     @Volatile private var worker: Thread? = null
@@ -34,6 +34,7 @@ class TesterService : Service() {
     private fun loop() {
         val c = applicationContext
         try {
+            if (TesterStore.hasCf(c)) { cloudflareLoop(c); return }
             val token = TesterStore.token(c)
             if (token.isBlank()) { status(c, "save a GitHub token first"); return }
             val ch = GitHubChannel(token, TesterStore.repo(c))
@@ -73,6 +74,45 @@ class TesterService : Service() {
             TesterStore.setRunningUntil(c, 0L)
             stopSelf()
         }
+    }
+
+    /** Cloudflare channel: long-poll the owner's Worker, run each command on Purrsi, send the result back. */
+    private fun cloudflareLoop(c: Context) {
+        val ch = CloudflareChannel(TesterStore.cfBase(c), TesterStore.cfKey(c))
+        runCatching { ch.reply(0, "🤖 tester online — Purrsi: " + PurrsiLink.ping(c)) }
+        status(c, "on — Cloudflare channel")
+        var fails = 0
+        while (!Thread.currentThread().isInterrupted && System.currentTimeMillis() < TesterStore.runningUntil(c)) {
+            val poll = try {
+                ch.poll(TesterStore.cfLast(c), 20).also { fails = 0 }
+            } catch (e: SecurityException) {
+                status(c, "refused by the channel — pair again"); return
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: Exception) {
+                fails++
+                status(c, "network: ${e.javaClass.simpleName} — retrying")
+                Thread.sleep(minOf(30_000L, 2_000L * fails))
+                continue
+            }
+            for (cm in poll.cmds) {
+                if (cm.id <= TesterStore.cfLast(c)) continue
+                TesterStore.setCfLast(c, cm.id)
+                val cmd = cm.cmd.trim().removePrefix("/dex").trim()
+                if (cmd.isEmpty()) continue
+                val age = poll.now - cm.ts // both clocks are the Worker's
+                if (age > 30 * 60_000L || GitHubChannel.isStaleActing(cmd, age)) {
+                    runCatching { ch.reply(cm.id, "skipped: waited too long — send it again") }
+                    continue
+                }
+                status(c, "running: ${cmd.take(40)}")
+                val out = PurrsiLink.run(c, cmd)
+                runCatching { ch.reply(cm.id, out) }
+                if (cmd.lowercase().startsWith("stop")) { stopSession(c); return }
+                status(c, "on — Cloudflare channel")
+            }
+        }
+        status(c, "off (session ended)")
     }
 
     private fun startFg(text: String) {

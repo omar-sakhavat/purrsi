@@ -14,7 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** One plain screen: token (sealed), private repo, Ping Purrsi, Start / Stop, status. */
+/** One plain screen: Cloudflare pairing (or GitHub token + private repo), Ping Purrsi, Start / Stop, status. */
 class TesterActivity : Activity() {
 
     private val ui = Handler(Looper.getMainLooper())
@@ -27,9 +27,31 @@ class TesterActivity : Activity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
         fun label(t: String) = TextView(this).apply { text = t; textSize = 14f }.also { col.addView(it) }
 
-        label("Purrsi Tester — runs /dex test commands from YOUR private GitHub issue on the Purrsi test build.\n" +
-            "Only comments by the repo owner are run. Works only with a Purrsi test build signed with the same key.")
-        label("\nGitHub token (Issues read/write):")
+        label("Purrsi Tester — runs the owner's test commands on the Purrsi test build.\n" +
+            "Works only with a Purrsi test build signed with the same key.")
+        fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }.also { col.addView(it) }
+
+        label("\n① Cloudflare channel (fast) — paste the pairing line (host#CODE):")
+        val pairing = EditText(this).apply {
+            hint = if (TesterStore.hasCf(this@TesterActivity)) "paired ✓ (paste a new line to re-pair)" else "xxxx.workers.dev#ABCDE12345"
+        }.also { col.addView(it) }
+        button("Pair") {
+            val parsed = CloudflareChannel.parsePairing(pairing.text.toString())
+            if (parsed == null) { show("pairing line looks wrong — expected host#CODE (10 letters)"); return@button }
+            show("pairing…")
+            Thread {
+                val r = runCatching { CloudflareChannel.pair(parsed.first, parsed.second) }
+                ui.post {
+                    r.onSuccess { k ->
+                        TesterStore.setCf(this, parsed.first, k)
+                        pairing.setText(""); pairing.hint = "paired ✓ (paste a new line to re-pair)"
+                        show("paired ✓ — now tap Start")
+                    }.onFailure { show("pairing failed: ${it.message?.take(80)}") }
+                }
+            }.start()
+        }
+
+        label("\n② or GitHub (slower) — token (Issues read/write):")
         val token = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             hint = if (TesterStore.hasToken(this@TesterActivity)) "saved ✓ (type to replace)" else "github_pat_…"
@@ -37,8 +59,7 @@ class TesterActivity : Activity() {
         label("Private repo (owner/name):")
         val repo = EditText(this).apply { setText(TesterStore.repo(this@TesterActivity)); hint = "owner/repo" }.also { col.addView(it) }
 
-        fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }.also { col.addView(it) }
-        button("Save") {
+        button("Save GitHub") {
             if (token.text.isNotBlank()) TesterStore.setToken(this, token.text.toString())
             token.setText(""); token.hint = "saved ✓ (type to replace)"
             TesterStore.setRepo(this, repo.text.toString())
@@ -46,7 +67,9 @@ class TesterActivity : Activity() {
         }
         button("Ping Purrsi") { Thread { val r = PurrsiLink.ping(this); TesterService.status(this, "Purrsi: $r"); ui.post { show("Purrsi: $r") } }.start() }
         button("Start (3 h)") {
-            if (!GitHubChannel.validRepo(TesterStore.repo(this)) || !TesterStore.hasToken(this)) { show("save the token and repo first"); return@button }
+            if (!TesterStore.hasCf(this) && (!GitHubChannel.validRepo(TesterStore.repo(this)) || !TesterStore.hasToken(this))) {
+                show("pair the Cloudflare channel (or save a GitHub token + repo) first"); return@button
+            }
             TesterService.status(this, "starting…"); TesterService.start(this); show("starting…")
         }
         button("Stop") { TesterService.stopSession(this); stopService(Intent(this, TesterService::class.java)); show("off") }

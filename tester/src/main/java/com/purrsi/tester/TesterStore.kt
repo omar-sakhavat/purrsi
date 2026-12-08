@@ -10,7 +10,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Settings of the Tester. The GitHub token is sealed with an AndroidKeyStore AES-GCM key (never stored in plain text). */
+/** Settings of the Tester. The GitHub token and the Cloudflare device key are sealed with an AndroidKeyStore AES-GCM key (never stored in plain text). */
 object TesterStore {
     private const val PREF = "tester"
     private const val ALIAS = "purrsi_tester_token_key"
@@ -24,6 +24,16 @@ object TesterStore {
     fun hasToken(c: Context) = p(c).getString("token", "").orEmpty().isNotBlank()
     fun token(c: Context): String = runCatching { open(p(c).getString("token", "").orEmpty()) }.getOrDefault("")
     fun setToken(c: Context, v: String) = p(c).edit().putString("token", if (v.isBlank()) "" else seal(v.trim())).apply()
+
+    // Cloudflare channel (preferred): Worker base URL + device key (sealed like the token) + last command id
+    fun cfBase(c: Context): String = p(c).getString("cf_base", "").orEmpty()
+    fun hasCf(c: Context) = cfBase(c).isNotBlank() && p(c).getString("cf_key", "").orEmpty().isNotBlank()
+    fun cfKey(c: Context): String = runCatching { open(p(c).getString("cf_key", "").orEmpty()) }.getOrDefault("")
+    fun setCf(c: Context, base: String, key: String) =
+        p(c).edit().putString("cf_base", base).putString("cf_key", if (key.isBlank()) "" else seal(key)).putLong("cf_last", 0L).apply()
+    fun clearCf(c: Context) = p(c).edit().remove("cf_base").remove("cf_key").remove("cf_last").apply()
+    fun cfLast(c: Context) = p(c).getLong("cf_last", 0L)
+    fun setCfLast(c: Context, id: Long) = p(c).edit().putLong("cf_last", id).commit()
 
     fun lastHandled(c: Context) = p(c).getLong("last_id", 0L)
     fun setLastHandled(c: Context, id: Long) = p(c).edit().putLong("last_id", id).commit()
