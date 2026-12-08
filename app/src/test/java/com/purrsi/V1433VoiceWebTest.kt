@@ -56,6 +56,18 @@ class V1433VoiceWebTest {
         assertFalse(e.has("results"))
     }
 
+    @Test fun invalidTavilyKeyIsActionableAndDoesNotSpendQuota() {
+        val failed = DexWebSearch.Result(emptyList(), error = "invalid key")
+        assertTrue(DexWebSearch.toolResponse(failed, false).getString("error").contains("replace it in Purrsi Settings"))
+        assertTrue(DexWebSearch.statusLine(failed, true).contains("تنظیمات"))
+        assertTrue(DexWebSearch.countsTowardMonthlyUsage(200))
+        assertTrue(DexWebSearch.countsTowardMonthlyUsage(204))
+        assertFalse(DexWebSearch.countsTowardMonthlyUsage(401))
+        assertFalse(DexWebSearch.countsTowardMonthlyUsage(403))
+        assertFalse(DexWebSearch.countsTowardMonthlyUsage(429))
+        assertFalse(DexWebSearch.countsTowardMonthlyUsage(503))
+    }
+
     @Test fun shareReasons() {
         assertNull(DexShareWhy.reason(ok, true))
         assertTrue(DexShareWhy.reason(ok.copy(contactsPerm = false), false)!!.contains("Contacts"))
