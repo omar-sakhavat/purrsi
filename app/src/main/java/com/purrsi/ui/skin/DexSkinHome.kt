@@ -476,7 +476,9 @@ fun DexSkinTabs(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).tabTrack(skin).selectableGroup().padding(if (brutal) 5.dp else 3.dp)
+            // Keep a bounded track height: fillMaxHeight() on each tab otherwise expands the selected
+            // pill to the parent's full available height (visible as a giant vertical capsule).
+            modifier = Modifier.weight(1f).height(if (brutal) 58.dp else 54.dp).tabTrack(skin).selectableGroup().padding(if (brutal) 5.dp else 3.dp)
         ) {
             labels.forEachIndexed { i, label ->
                 val sel = i == mainTab
