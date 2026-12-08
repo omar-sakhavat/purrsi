@@ -1466,8 +1466,9 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                 else -> null
             }
         } catch (e: Exception) {
-            Log.e("PurrsiActionExecutor", "Action error: $cmd / $payload", e)
-            com.purrsi.diag.DexDiagLog.fail("ACTION", cmd, e) // v14.3.3: visible in the QA log (no payload — may be private)
+            // Keep command arguments and exception messages out of logcat: either can contain private user data.
+            Log.e("PurrsiActionExecutor", "Action failed (${e.javaClass.simpleName})")
+            com.purrsi.diag.DexDiagLog.record("ACTION", "Action failed (${e.javaClass.simpleName})")
             null
         }
     }

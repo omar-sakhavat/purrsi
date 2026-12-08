@@ -10,7 +10,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * v13.2 (audit M6): at-rest encryption for secrets (Gemini API key, GitHub token) using a
+ * At-rest encryption for secrets (Gemini API key, alternate AI key, relay URL, GitHub token) using a
  * non-exportable AES-256-GCM key held in the Android Keystore (hardware-backed where available).
  *
  * Stored format: `purrenc1:` + Base64(IV[12] || ciphertext+tag) (`dexenc1:` before the rename).
@@ -87,7 +87,7 @@ object DexSecretBox {
     }
 
     private fun remember(sealed: String, plain: String) {
-        // Two slots: API key + GitHub token are read alternately on some paths.
+        // Keep a tiny cache for secrets repeatedly read on hot paths.
         memo2 = memo
         memo = sealed to plain
     }

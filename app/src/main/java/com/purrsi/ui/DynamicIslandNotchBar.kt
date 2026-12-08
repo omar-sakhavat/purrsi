@@ -105,8 +105,8 @@ private val IslandAmber: Color get() = IslandSpec.amber
 private val IslandBlue: Color get() = IslandSpec.blue
 private val IslandRed: Color get() = IslandSpec.red
 private val IslandMuted: Color get() = IslandSpec.muted
-/** v13.9: adhan countdown accent (teal reads well on every island skin body). */
-private val IslandTeal: Color get() = Color(0xFF2DD4BF)
+/** Prayer / captions accent follows the selected island skin (and the app palette in Match App mode). */
+private val IslandTeal: Color get() = IslandSpec.accent
 
 private fun islandShape(style: com.purrsi.ui.skin.IslandShapeStyle, cornerDp: Float): androidx.compose.ui.graphics.Shape = when (style) {
     com.purrsi.ui.skin.IslandShapeStyle.ROUND -> RoundedCornerShape(cornerDp.dp)
@@ -647,7 +647,7 @@ private fun CompactIsland(
             IslandMode.CAPTIONS -> Box(
                 modifier = Modifier.size(width = 26.dp, height = 20.dp).clip(RoundedCornerShape(6.dp)).background(IslandTeal),
                 contentAlignment = Alignment.Center
-            ) { Text("CC", color = Color(0xFF04201C), fontSize = 9.sp, fontWeight = FontWeight.Black) }
+            ) { Text("CC", color = com.purrsi.ui.skin.DexContrast.onColor(IslandTeal), fontSize = 9.sp, fontWeight = FontWeight.Black) }
             IslandMode.RECORDING -> Box(
                 modifier = Modifier.size(22.dp).clip(CircleShape).background(IslandRed.copy(alpha = 0.20f)),
                 contentAlignment = Alignment.Center

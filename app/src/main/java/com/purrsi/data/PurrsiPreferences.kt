@@ -475,11 +475,12 @@ object PurrsiPreferences {
     }
 
     fun getNoVpnAltKey(context: Context): String {
-        return DexKeyGuard.cleanStored(getPrefs(context).getString(KEY_NOVPN_ALT_KEY, ""))
+        return DexKeyGuard.cleanStored(readSecret(context, KEY_NOVPN_ALT_KEY))
     }
 
     fun setNoVpnAltKey(context: Context, key: String) {
-        getPrefs(context).edit().putString(KEY_NOVPN_ALT_KEY, DexKeyGuard.cleanStored(key)).apply()
+        val clean = DexKeyGuard.cleanStored(key)
+        getPrefs(context).edit().putString(KEY_NOVPN_ALT_KEY, sealForStorage(clean)).apply()
     }
 
     fun getRelayBaseUrl(context: Context): String {
@@ -601,11 +602,37 @@ object PurrsiPreferences {
     }
 
     fun setSavedChatHistoryJson(context: Context, json: String) {
-        // Cap chat history at 2MB to prevent unbounded SharedPreferences bloat
-        val capped = if (json.length > 2_000_000) {
-            json.substring(json.length - 2_000_000)
-        } else json
-        getPrefs(context).edit().putString(KEY_CHAT_HISTORY_JSON, capped).apply()
+        // Keep the preference bounded without slicing through the middle of a JSON document.
+        getPrefs(context).edit().putString(KEY_CHAT_HISTORY_JSON, capChatHistoryJson(json)).apply()
+    }
+
+    internal fun capChatHistoryJson(json: String, maxLength: Int = 2_000_000): String {
+        if (json.length <= maxLength) return json
+        val source = runCatching { JSONArray(json) }.getOrNull() ?: return "[]"
+        var kept = JSONArray()
+        for (i in source.length() - 1 downTo 0) {
+            val item = source.optJSONObject(i) ?: continue
+            val candidate = JSONArray().apply {
+                put(item)
+                for (j in 0 until kept.length()) put(kept.get(j))
+            }
+            if (candidate.toString().length <= maxLength) {
+                // Prepending older messages after the newest preserves chronological ordering.
+                kept = candidate
+            } else if (kept.length() == 0) {
+                // A single unusually large latest message should not make the whole history unreadable.
+                val compact = org.json.JSONObject(item.toString()).apply {
+                    remove("sources")
+                    val text = optString("text", "")
+                    put("text", text.take((maxLength - 512).coerceAtLeast(0)))
+                }
+                if (compact.toString().length <= maxLength) kept.put(compact)
+                break
+            } else {
+                break
+            }
+        }
+        return kept.toString()
     }
 
     // ================= LONG-TERM MEMORY VAULT =================

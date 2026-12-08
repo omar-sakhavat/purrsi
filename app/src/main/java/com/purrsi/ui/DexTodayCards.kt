@@ -128,26 +128,26 @@ fun DexDayCard(isFa: Boolean) {
             .padding(15.dp)
     ) {
         // ---- header: date + city
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = if (isFa) DexCalendar.fullDate(cal, afghan) else java.text.SimpleDateFormat("EEEE, d MMMM yyyy", java.util.Locale.US).format(cal.time),
-                    color = DexTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
-                )
-                Text(
-                    text = if (isFa) {
-                        "${DexCalendar.weekdays[cal.get(Calendar.DAY_OF_WEEK) - 1]} · ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).format(cal.time)}"
-                    } else {
-                        DexCalendar.fullDate(cal, afghan)
-                    },
-                    color = DexTextMuted, fontSize = 11.sp,
-                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
-                )
-            }
-            SmallChip(text = if (isFa) "🧭 قبله" else "🧭 Qibla", active = showQibla) { showQibla = true }
-            Spacer(Modifier.width(6.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = if (isFa) DexCalendar.fullDate(cal, afghan) else java.text.SimpleDateFormat("EEEE, d MMMM yyyy", java.util.Locale.US).format(cal.time),
+                color = DexTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+            )
+            Text(
+                text = if (isFa) {
+                    "${DexCalendar.weekdays[cal.get(Calendar.DAY_OF_WEEK) - 1]} · ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).format(cal.time)}"
+                } else {
+                    DexCalendar.fullDate(cal, afghan)
+                },
+                color = DexTextMuted, fontSize = 11.sp,
+                style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             SmallChip(text = "📍 " + city.name(isFa), active = showCities) { showCities = !showCities }
+            SmallChip(text = if (isFa) "🧭 قبله" else "🧭 Qibla", active = showQibla) { showQibla = true }
         }
         if (showQibla) DexQiblaDialog(isFa = isFa, city = city, onDismiss = { showQibla = false })
 
@@ -236,15 +236,49 @@ fun DexDayCard(isFa: Boolean) {
         } else {
             if (h > 0) "${h}h ${m}m" else "${m}m"
         }
-        Text(
-            text = if (isFa) {
-                if (nextSlot == PrayerSlot.SUNRISE) "تا طلوع آفتاب: $left" else "تا اذان ${nextSlot.label(true, afghan)}: $left"
-            } else {
-                "${nextSlot.label(false, afghan)} in $left"
-            },
-            color = DexTealDot, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(dexShape(14.dp))
+                .background(DexTealDot.copy(alpha = 0.12f))
+                .border(dexStroke(), DexTealDot.copy(alpha = 0.42f), dexShape(14.dp))
+                .padding(horizontal = 13.dp, vertical = 10.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (nextSlot == PrayerSlot.SUNRISE) {
+                        if (isFa) "رویداد بعدی" else "Next event"
+                    } else {
+                        if (isFa) "نماز بعدی" else "Next prayer"
+                    },
+                    color = DexTextMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium
+                )
+                Text(
+                    nextSlot.label(isFa, afghan),
+                    color = DexTealDot, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+                )
+                Text(
+                    text = if (isFa) {
+                        val dayPrefix = if (nextIsTomorrow) "فردا · " else ""
+                        if (nextSlot == PrayerSlot.SUNRISE) "${dayPrefix}تا طلوع آفتاب $left"
+                        else "${dayPrefix}تا اذان $left"
+                    } else {
+                        val dayPrefix = if (nextIsTomorrow) "Tomorrow · " else ""
+                        if (nextSlot == PrayerSlot.SUNRISE) "${dayPrefix}Sunrise in $left" else "${dayPrefix}in $left"
+                    },
+                    color = DexTextPrimary.copy(alpha = 0.82f), fontSize = 12.sp,
+                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = faTime("%02d:%02d".format(nextMin / 60, nextMin % 60), isFa),
+                color = DexTealDot, fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+            )
+        }
         Spacer(Modifier.height(8.dp))
 
         // ---- prayer times row

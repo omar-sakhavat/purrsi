@@ -4,8 +4,9 @@ import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import com.purrsi.diag.DexDiagLog
 import com.purrsi.diag.DexReportShare
 import com.purrsi.ui.DexBidi
+import com.purrsi.ui.DexBgBlack
+import com.purrsi.ui.rememberDexClipboard
 import com.purrsi.ui.DexBorder
 import com.purrsi.ui.DexCard
 import com.purrsi.ui.DexPurple
@@ -87,7 +90,7 @@ internal fun DexUpdateCard(isFa: Boolean) {
             Text(
                 if (isFa) "به‌روزرسانی داخل برنامه در این نسخه فعال نیست؛ نسخهٔ تازه را از صفحهٔ گیت‌هاب پرسی بگیر."
                 else "In-app updates are not enabled in this build; get new versions from Purrsi's GitHub page.",
-                color = DexTextMuted, fontSize = 11.sp
+                color = DexTextMuted, fontSize = 12.sp
             )
         } else {
             DexUpdateControls(isFa, auto, onAuto = { auto = it; DexUpdater.setAutoCheck(context, it) })
@@ -152,29 +155,32 @@ private fun DexUpdateControls(isFa: Boolean, auto: Boolean, onAuto: (Boolean) ->
         }
         if (msg.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(msg, color = if (phase == DexUpdater.Phase.ERROR) Color(0xFFF87171) else DexTealDot, fontSize = 11.sp)
+            Text(msg, color = if (phase == DexUpdater.Phase.ERROR) Color(0xFFF87171) else DexTealDot, fontSize = 12.sp)
         }
         val notes = rel?.let { if (isFa) it.notesFa.ifBlank { it.notesEn } else it.notesEn.ifBlank { it.notesFa } }.orEmpty()
         if (notes.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text((if (isFa) "تازه‌ها:\n" else "What's new:\n") + notes, color = DexTextPrimary.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = 16.sp)
+            Text((if (isFa) "تازه‌ها:\n" else "What's new:\n") + notes, color = DexTextPrimary.copy(alpha = 0.85f), fontSize = 12.sp, lineHeight = 18.sp)
         }
         val last = DexUpdater.lastCheckMs(context)
         if (last > 0) {
             Spacer(Modifier.height(6.dp))
             val t = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(last))
-            Text((if (isFa) "آخرین بررسی: " else "Last checked: ") + DexBidi.ltr(t), color = DexTextMuted, fontSize = 10.sp)
+            Text((if (isFa) "آخرین بررسی: " else "Last checked: ") + DexBidi.ltr(t), color = DexTextMuted, fontSize = 11.sp)
         }
     }
 }
 
 /** Purrsi 1.1 — private problem report: built on the phone (secrets masked), sent only by the user from an app they pick. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DexProblemReportCard(isFa: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val clipboard = rememberDexClipboard()
     var note by remember { mutableStateOf("") }
     var report by remember { mutableStateOf<String?>(null) }
+    var copiedReport by remember { mutableStateOf(false) }
     var building by remember { mutableStateOf(false) }
 
     CardBox {
@@ -183,14 +189,14 @@ internal fun DexProblemReportCard(isFa: Boolean) {
         Text(
             if (isFa) "پرسی یک گزارش فنی می‌سازد (کلیدها و آدرس‌های خصوصی پنهان می‌شوند). اول خودت می‌بینی‌اش، بعد اگر خواستی با تلگرام یا ایمیل می‌فرستی. خودکار چیزی فرستاده نمی‌شود."
             else "Purrsi builds a technical report (keys and private addresses are masked). You see it first, then send it yourself via Telegram or email. Nothing is sent automatically.",
-            color = DexTextMuted, fontSize = 11.sp, lineHeight = 16.sp
+            color = DexTextMuted, fontSize = 12.sp, lineHeight = 18.sp
         )
         Spacer(Modifier.height(8.dp))
         Box(
             modifier = Modifier.fillMaxWidth().clip(dexShape(9.dp)).background(DexCard)
                 .border(dexStroke(), DexBorder, dexShape(9.dp)).padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
-            if (note.isEmpty()) Text(if (isFa) "چه اتفاقی افتاد؟ (اختیاری)" else "What happened? (optional)", color = DexTextMuted, fontSize = 11.sp)
+            if (note.isEmpty()) Text(if (isFa) "چه اتفاقی افتاد؟ (اختیاری)" else "What happened? (optional)", color = DexTextMuted, fontSize = 12.sp)
             BasicTextField(
                 value = note, onValueChange = { note = it.take(600) },
                 textStyle = TextStyle(color = DexTextPrimary, fontSize = 12.sp, textDirection = TextDirection.Content),
@@ -205,6 +211,7 @@ internal fun DexProblemReportCard(isFa: Boolean) {
                 onClick = {
                     if (!building) {
                         building = true
+                        copiedReport = false
                         scope.launch {
                             report = withContext(Dispatchers.Default) {
                                 runCatching { DexDiagLog.buildFullPhoneReportMarkdown(context, note.trim(), null) }.getOrElse { "report failed: ${it.javaClass.simpleName}" }
@@ -218,18 +225,29 @@ internal fun DexProblemReportCard(isFa: Boolean) {
         report?.let { r ->
             Spacer(Modifier.height(8.dp))
             Text(
-                text = r, color = DexTextPrimary.copy(alpha = 0.85f), fontSize = 9.sp, lineHeight = 12.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(dexShape(9.dp)).background(Color(0xFF07070B))
+                text = r, color = DexTextPrimary.copy(alpha = 0.85f), fontSize = 10.sp, lineHeight = 14.sp, fontFamily = FontFamily.Monospace,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(dexShape(9.dp)).background(DexBgBlack)
                     .border(dexStroke(), DexBorder, dexShape(9.dp)).verticalScroll(rememberScrollState())
-                    .horizontalScroll(rememberScrollState()).padding(8.dp)
+                    .padding(10.dp)
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                SmallActionPill(
+                    label = if (copiedReport) (if (isFa) "کپی شد ✓" else "Copied ✓") else (if (isFa) "کپی گزارش" else "Copy report"),
+                    bgColor = DexCard,
+                    textColor = DexTextPrimary
+                ) {
+                    clipboard.setText(r)
+                    copiedReport = true
+                }
                 if (DexReportShare.hasTelegram(context)) {
                     SmallActionPill(label = if (isFa) "تلگرام" else "Telegram", bgColor = DexPurple, textColor = Color.White) { DexReportShare.shareTelegram(context, r) }
                 }
                 SmallActionPill(label = if (isFa) "ایمیل" else "Email", bgColor = DexCard, textColor = Color.White) { DexReportShare.shareEmail(context, r) }
-                SmallActionPill(label = if (isFa) "بقیه / کپی" else "Other / copy", bgColor = DexCard, textColor = Color.White) { DexReportShare.share(context, r) }
+                SmallActionPill(label = if (isFa) "اشتراک‌گذاری…" else "Share…", bgColor = DexCard, textColor = Color.White) { DexReportShare.share(context, r) }
             }
         }
     }

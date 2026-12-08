@@ -76,12 +76,12 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
                 "همه رایگان و روی خود گوشی. هر بخش کلید جدا دارد؛ اجازه‌های اندروید فقط یک بار پرسیده می‌شوند.",
                 "All free and on the phone. Each group has its own switch; Android permissions are asked once."
             ),
-            color = DexTextMuted, fontSize = 11.sp, lineHeight = 16.sp
+            color = DexTextMuted, fontSize = 12.sp, lineHeight = 18.sp
         )
 
         // ---- (a) voice control
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("🗣 کنترل گوشی با صدا", "🗣 Voice control"),
             subtitle = t(
                 "«برگرد»، «برو صفحه اصلی»، «گوشی رو قفل کن»، «اسکرین‌شات بگیر»، «روی ارسال بزن»، «برو پایین» — بدون اینترنت هم کار می‌کند. «صفحه‌ام را ببین» هم دیگر اجازه نمی‌خواهد.",
@@ -103,7 +103,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- (b) lock screen
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("🔒 پرسی روی صفحهٔ قفل", "🔒 Purrsi on the lock screen"),
             subtitle = t(
                 "کارت زنده: شمارش معکوس اذان بعدی، هوا، ساعت یادآور بعدی (بدون متنش) و دکمهٔ «🎙 با پرسی حرف بزن». هیچ اطلاعات شخصی نشان داده نمی‌شود و قفل باز نمی‌شود.",
@@ -119,7 +119,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
                     "برای صدا زدن با نگه‌داشتن دکمهٔ خانه / کناری: «Purrsi» را «برنامهٔ دستیار دیجیتال» کنید.",
                     "To call Purrsi by long-pressing home / the side key, set \"Purrsi\" as the digital assistant app."
                 ),
-                color = DexTextMuted, fontSize = 11.sp, lineHeight = 16.sp
+                color = DexTextMuted, fontSize = 12.sp, lineHeight = 18.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -132,7 +132,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- (c) settings
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("⚙️ کنترل تنظیمات گوشی", "⚙️ Phone settings control"),
             subtitle = t(
                 "«نور صفحه رو کم کن»، «چرخش خودکار خاموش»، «مزاحم نشوید رو روشن کن»، «گوشی رو سایلنت کن»، «وای‌فای»، «امروز چقدر با گوشی کار کردم؟»",
@@ -158,7 +158,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- (d) communication
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("📞 تماس، پیامک، تقویم و مکان", "📞 Calls, SMS, calendar & location"),
             subtitle = t(
                 "«به علی زنگ بزن»، «به مادر پیامک بده که دیر میام» (قبل از ارسال می‌پرسد)، «پیامک‌های جدید رو بخون»، «برنامهٔ فردام چیه؟»، «من کجام؟»",
@@ -189,7 +189,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- v14.2 (e) messengers & notifications
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("💬 پیام‌رسان‌ها و اعلان‌ها", "💬 Messengers & notifications"),
             subtitle = t(
                 "«به علی در تلگرام بگو دارم میام» (قبل از ارسال می‌پرسد)، «پیام‌های جدید واتساپ رو بخون»، «اعلان‌ها رو پاک کن»، «اینستاگرام رو یک ساعت بی‌صدا کن»، «حالت رانندگی رو روشن کن». پیام‌ها فقط در حافظهٔ گوشی می‌مانند.",
@@ -211,7 +211,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- v14.2 (f) calls & contacts
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("📲 مدیریت تماس و مخاطبین", "📲 Calls & contacts"),
             subtitle = t(
                 "پرسی نام تماس‌گیرنده را می‌گوید؛ «جواب بده»، «رد کن»، «قطع کن»، «تماس‌های بی‌پاسخ»، «شمارهٔ علی چنده؟»، «این شماره رو به اسم رضا ذخیره کن».",
@@ -222,7 +222,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
         )
         if (calls) {
             Spacer(modifier = Modifier.height(6.dp))
-            SettingSwitchRow(
+            PhoneAccessSwitchRow(
                 title = t("🔊 اعلام نام تماس‌گیرنده", "🔊 Announce the caller"),
                 subtitle = t("وقتی گوشی زنگ می‌خورد، پرسی می‌گوید چه کسی زنگ می‌زند (نیاز به دسترسی اعلان‌ها).", "When the phone rings, Purrsi says who's calling (needs notification access)."),
                 checked = announce,
@@ -233,7 +233,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- v14.2 (g) gallery, files, clipboard, camera
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("🖼 گالری، فایل‌ها، کلیپ‌بورد و دوربین", "🖼 Gallery, files, clipboard & camera"),
             subtitle = t(
                 "«آخرین عکسم رو ببین»، «دیروز چند تا عکس گرفتم؟»، «اسکرین‌شات آخر رو برای مریم بفرست»، «متن کپی‌شده رو ترجمه کن»، «آخرین دانلود رو باز کن»، «سلفی بگیر با تایمر ۳ ثانیه».",
@@ -246,7 +246,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- v14.2 (h) calendar, steps, places, status
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("📅 تقویم، قدم‌ها، یادآور مکانی و وضعیت گوشی", "📅 Calendar, steps, place reminders & status"),
             subtitle = t(
                 "«فردا ساعت ۵ جلسه با رضا بذار»، «امروز چند قدم راه رفتم؟»، «اینجا رو خونه ذخیره کن»، «وقتی رسیدم خونه یادم بنداز نون بخرم»، «باتری کی پر میشه؟»، «چقدر جا دارم؟»، «امروز چقدر اینترنت مصرف کردم؟»، «زنگ بعدی کیه؟»",
@@ -259,7 +259,7 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
 
         // ---- v14.2 (i) multi-step agent
         Spacer(modifier = Modifier.height(8.dp))
-        SettingSwitchRow(
+        PhoneAccessSwitchRow(
             title = t("🤖 دستیار چندمرحله‌ای", "🤖 Multi-step agent"),
             subtitle = t(
                 "«توی تلگرام به علی بنویس سلام» — پرسی صفحه را می‌خواند و قدم‌به‌قدم انجام می‌دهد (اینترنت لازم است، رایگان). قبل از ارسال، خرید یا حذف همیشه می‌پرسد و دکمهٔ «توقف» دارد.",
@@ -273,6 +273,23 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
             StatusLine(a11yOn, t("دسترسی‌پذیری روشن است", "Accessibility is on"), t("دسترسی‌پذیری لازم است", "Accessibility is needed"))
         }
     }
+}
+
+
+@Composable
+private fun PhoneAccessSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    SettingSwitchRow(
+        title = title,
+        subtitle = subtitle,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        expandable = true
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -302,6 +319,6 @@ private fun StatusLine(ok: Boolean, okText: String, badText: String) {
     Text(
         text = (if (ok) "✅ " else "⚠️ ") + (if (ok) okText else badText),
         color = if (ok) DexTealDot else Color(0xFFFBBF24),
-        fontSize = 11.sp
+        fontSize = 12.sp
     )
 }

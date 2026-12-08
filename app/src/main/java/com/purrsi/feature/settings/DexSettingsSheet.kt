@@ -1,7 +1,6 @@
 package com.purrsi.feature.settings
 
 import com.purrsi.ui.skin.dexShape
-import com.purrsi.ui.skin.dexPill
 import com.purrsi.ui.skin.dexStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -16,21 +16,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Slider
@@ -50,22 +42,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import com.purrsi.ui.rememberDexClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -80,25 +66,13 @@ import com.purrsi.ui.DexBgBlack
 import com.purrsi.ui.DexBidi
 import com.purrsi.ui.DexBorder
 import com.purrsi.ui.DexCard
-import com.purrsi.ui.DexIconBell
-import com.purrsi.ui.DexIconClock
 import com.purrsi.ui.DexIconClose
-import com.purrsi.ui.DexIconCopy
-import com.purrsi.ui.DexIconCrown
 import com.purrsi.ui.DexIconEye
-import com.purrsi.ui.DexIconGlobe
-import com.purrsi.ui.DexIconMic
-import com.purrsi.ui.DexIconPaw
-import com.purrsi.ui.DexIconSend
-import com.purrsi.ui.DexIconSettings
 import com.purrsi.ui.DexIconShieldBolt
-import com.purrsi.ui.DexIconSparkle
-import com.purrsi.ui.DexIconStop
 import com.purrsi.ui.DexIconTrash
 import com.purrsi.ui.DexPurple
 import com.purrsi.ui.DexPurpleBright
 import com.purrsi.ui.DexPurpleGlow
-import com.purrsi.ui.DexStrings
 import com.purrsi.ui.DexSurface
 import com.purrsi.ui.DexTealDot
 import com.purrsi.ui.DexTextMuted
@@ -107,10 +81,7 @@ import com.purrsi.ui.VazirmatnFontFamily
 import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.fillMaxSize
 import com.purrsi.live.GeminiRegionCloakEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -124,7 +95,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import com.purrsi.DexNotificationListenerService
 import com.purrsi.ui.dexFontFamily
-import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -193,8 +163,6 @@ fun PurrsiSettingsSheet(
     var connTestOk by rememberSaveable { mutableStateOf(false) }
     var connTestMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-
-
     val pasteTxt = if (isFa) "چسباندن" else "Paste"
     val saveTxt = if (isFa) "ذخیره" else "Save"
 
@@ -221,10 +189,10 @@ fun PurrsiSettingsSheet(
                     indication = null,
                     onClick = {}
                 )
-                .padding(horizontal = 18.dp, vertical = 16.dp)
-                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
-            // Sheet Top Bar: Title + Language Switch + Close
+            // Fixed sheet header: remains available while the settings content scrolls.
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
@@ -238,12 +206,14 @@ fun PurrsiSettingsSheet(
                 )
 
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .clip(dexShape(8.dp))
                         .background(DexSurface)
                         .border(dexStroke(), DexBorder, dexShape(8.dp))
                         .clickable(onClick = onToggleLanguage)
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .defaultMinSize(minHeight = 40.dp)
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
                     Text(
                         text = if (isFa) "English" else "فارسی",
@@ -259,7 +229,7 @@ fun PurrsiSettingsSheet(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(30.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(DexSurface)
                         .clickable(onClick = onClose)
@@ -268,7 +238,13 @@ fun PurrsiSettingsSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+            Spacer(modifier = Modifier.height(14.dp))
 
             // ================= 1) هوش مصنوعی و اتصال =================
             SectionLabel(if (isFa) "هوش مصنوعی و اتصال" else "AI & CONNECTION")
@@ -599,9 +575,9 @@ fun PurrsiSettingsSheet(
                 AnimatedVisibility(visible = showAdvancedNetwork) {
                     Column(modifier = Modifier.padding(top = 10.dp)) {
                         SettingSwitchRow(
-                            title = if (isFa) "مسیریابی خودکار بدون فیلترشکن" else "Automatic US Edge Routing",
-                            subtitle = if (isFa) "عبور درخواست‌های جمنای از سرور واسط برای رفع محدودیت منطقه‌ای"
-                            else "Routes Gemini API calls through edge relays when direct access is restricted",
+                            title = if (isFa) "استفاده از رلهٔ شخصی" else "Use Personal Relay",
+                            subtitle = if (isFa) "در صورت تنظیم، اول رلهٔ خودت و بعد اتصال مستقیم گوگل؛ بدون پروکسی عمومی"
+                            else "Try your configured relay, then Google directly. Never uses public proxies.",
                             checked = regionCloak,
                             onCheckedChange = onToggleRegionCloak
                         )
@@ -1175,6 +1151,7 @@ fun PurrsiSettingsSheet(
             com.purrsi.diag.DexTestBuild.SettingsCard(isFa = isFa)
 
             Spacer(modifier = Modifier.height(28.dp))
+            }
         }
     }
 }
@@ -1187,16 +1164,18 @@ internal fun SmallActionPill(
     onClick: () -> Unit
 ) {
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(dexShape(8.dp))
             .background(bgColor)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .defaultMinSize(minHeight = 40.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(
             text = label,
             color = textColor,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -1204,12 +1183,13 @@ internal fun SmallActionPill(
 
 @Composable
 internal fun SectionLabel(text: String) {
+    val hasPersian = text.any { it.code in 0x0600..0x06FF }
     Text(
         text = text,
         color = DexTextMuted,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.3.sp
+        letterSpacing = if (hasPersian) 0.sp else 0.4.sp
     )
 }
 
@@ -1218,32 +1198,63 @@ internal fun SettingSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    expandable: Boolean = false
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    var detailsExpanded by rememberSaveable(title) { mutableStateOf(false) }
+    val isFa = title.any { it.code in 0x0600..0x06FF }
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(dexShape(12.dp))
             .background(DexSurface)
             .border(dexStroke(), DexBorder, dexShape(12.dp))
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 13.dp, vertical = 10.dp)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = DexTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(text = subtitle, color = DexTextMuted, fontSize = 11.sp, lineHeight = 16.sp)
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = DexPurple,
-                uncheckedThumbColor = DexTextMuted,
-                uncheckedTrackColor = DexCard
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onCheckedChange(!checked) }
+                .padding(horizontal = 13.dp, vertical = 10.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, color = DexTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    text = subtitle,
+                    color = DexTextMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    maxLines = if (expandable && !detailsExpanded) 2 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = DexPurple,
+                    uncheckedThumbColor = DexTextMuted,
+                    uncheckedTrackColor = DexCard
+                )
             )
-        )
+        }
+        if (expandable) {
+            Text(
+                text = if (detailsExpanded) {
+                    if (isFa) "نمایش کمتر" else "Show less"
+                } else {
+                    if (isFa) "نمونه‌ها و جزئیات بیشتر" else "Examples & details"
+                },
+                color = DexPurpleGlow,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .clickable { detailsExpanded = !detailsExpanded }
+                    .padding(start = 12.dp, end = 14.dp, top = 2.dp, bottom = 10.dp)
+            )
+        }
     }
 }

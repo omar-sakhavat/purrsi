@@ -27,7 +27,7 @@ It runs on a **free Gemini API key** (your own). No account, no server of ours, 
 ## No-VPN relay (optional)
 In regions where Gemini is not available, deploy `cloudflare-no-vpn-worker.js` as your own free Cloudflare Worker
 (set a long random `RELAY_SECRET`), then paste `https://<your-worker>.workers.dev/<RELAY_SECRET>` into
-Settings → Advanced network settings (Proxy / Relay). Without a relay the app tries public proxy nodes.
+Settings → Advanced network settings (Proxy / Relay). Without a personal relay, requests go directly to Google's official API; public proxy nodes are never used.
 
 ## Install
 Download the latest signed APK from **Releases**. Updates install over the previous version without losing data.

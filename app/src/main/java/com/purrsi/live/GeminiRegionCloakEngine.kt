@@ -55,10 +55,10 @@ data class DiscoveredModelCatalog(
 )
 
 /**
- * Multi-Node US Edge Region-Cloaking Router + Dynamic Model Auto-Discovery Engine (v9.0).
+ * Personal-Relay / Google Direct Router + Dynamic Model Auto-Discovery Engine.
  *
- * 1. Routes requests through US Edge IPv4 nodes (Virginia / Oregon) with zero client GeoIP headers
- *    so the user's real Google Gemini API key (`AIza...`) works without VPN and without replacement AI.
+ * 1. Routes requests only through the user's configured relay or Google's official API endpoint.
+ *    Public proxy nodes are deliberately excluded from request routing.
  * 2. Uses official December 2026 Google AI Studio Free-Tier models (`gemini-4-hydrogen`,
  *    `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.8-flash-lite-tts`)
  *    PLUS live `GET /v1beta/models` auto-discovery so retired model `HTTP 404` can NEVER happen again!
@@ -440,36 +440,23 @@ object GeminiRegionCloakEngine {
     }
 
     fun buildOrderedCandidateNodes(context: Context): List<CloakNode> {
-        val list = ArrayList<CloakNode>(6)
-        val customRelay = normalizeNodeBaseUrl(PurrsiPreferences.getRelayBaseUrl(context))
-        // v13.13: a relay that keeps failing (blocked / down) goes behind the public nodes instead of costing a
-        // connect timeout on every request; one success puts it back in front.
-        val relayHealthy = (nodeFailures["custom_relay"] ?: 0) < 2
-        if (customRelay.isNotBlank() && relayHealthy) {
-            list.add(
-                CloakNode(
-                    id = "custom_relay",
-                    regionBadgeEn = "Custom Relay",
-                    regionBadgeFa = "رله اختصاصی",
-                    baseUrl = customRelay
-                )
-            )
-        }
-
+        // Only use the user's configured relay and Google's official endpoint. Never silently send
+        // API keys or prompt contents through an unrelated public proxy, even during failover.
+        val list = ArrayList<CloakNode>(2)
         if (PurrsiPreferences.isRegionCloakEnabled(context)) {
-            val preferredId = PurrsiPreferences.getPreferredCloakNodeId(context)
-            // v13.13: fastest measured node first (last-good node gets a small bonus so we don't flap)
-            loadParked(context)
-            val (parked, live) = builtInUsNodes.partition { isNodeParked(it.id) }
-            list.addAll(rankNodesByLatency(live, preferredId))
-            list.add(directGoogleNode)
-            list.addAll(parked) // v14.2.9: a parked (gone) node is only tried when everything else failed
-        } else {
-            list.add(directGoogleNode)
+            val customRelay = normalizeNodeBaseUrl(PurrsiPreferences.getRelayBaseUrl(context))
+            if (customRelay.isNotBlank()) {
+                list.add(
+                    CloakNode(
+                        id = "custom_relay",
+                        regionBadgeEn = "Custom Relay",
+                        regionBadgeFa = "رله اختصاصی",
+                        baseUrl = customRelay
+                    )
+                )
+            }
         }
-        if (customRelay.isNotBlank() && !relayHealthy) {
-            list.add(0.coerceAtLeast(list.size - 1), CloakNode("custom_relay", "Custom Relay", "رله اختصاصی", customRelay))
-        }
+        list.add(directGoogleNode)
         return list
     }
 
@@ -492,8 +479,8 @@ object GeminiRegionCloakEngine {
 
     /**
      * True ONLY when Google's upstream Generative Language API explicitly reports that a specific
-     * model ID is retired/unavailable (`NOT_FOUND` + `models/`). A misconfigured custom relay 404
-     * returns false here so we seamlessly fail over to the next healthy US Edge node!
+     * model ID is retired/unavailable (`NOT_FOUND` + `models/`). This is an upstream model response,
+     * not a relay-routing failure, so the caller can proceed to its next model candidate.
      */
     fun isUpstreamGoogleModelNotFound(httpCode: Int, body: String): Boolean {
         if (httpCode != 404) return false
@@ -565,7 +552,8 @@ object GeminiRegionCloakEngine {
     }
 
     /**
-     * Queries `GET /v1beta/models?pageSize=100` on Google's API via US Edge Cloak to dynamically
+     * Queries `GET /v1beta/models?pageSize=100` on Google's API via the configured personal relay
+     * or Google's direct endpoint to dynamically
      * discover the exact `generateContent` and `tts` models enabled on the user's API key!
      */
     fun discoverLiveModelsForKey(context: Context, apiKey: String): DiscoveredModelCatalog? {
@@ -604,7 +592,7 @@ object GeminiRegionCloakEngine {
                     }
                 }
             } catch (_: Exception) {
-                // Continue to next US Edge node
+                // Continue to the next allowed route (personal relay or Google's official endpoint).
             }
         }
         return null
@@ -692,8 +680,8 @@ object GeminiRegionCloakEngine {
     }
 
     /**
-     * Executes a POST to `/v1beta/...` across the Region-Cloak US Edge pool with automatic
-     * sub-second failover on geo-blocks, proxy route 404s, gateway errors, or ISP interference.
+     * Executes a POST to `/v1beta/...` using only the configured personal relay and Google's
+     * official endpoint, with automatic failover between those two routes.
      */
     fun executeGeminiPost(
         context: Context,
@@ -770,8 +758,7 @@ object GeminiRegionCloakEngine {
                         return Result.failure(IllegalStateException("INVALID_KEY"))
                     }
 
-                    // Only return 404 to caller if Google's upstream API itself says this model ID is NOT_FOUND.
-                    // If a custom relay / proxy node returned 404, continue failing over to the next US Edge node!
+                    // A confirmed upstream model 404 is a model-selection issue, not a routing issue.
                     if (isUpstreamGoogleModelNotFound(code, bodyStr)) {
                         return Result.success(
                             CloakHttpResponse(
@@ -784,8 +771,8 @@ object GeminiRegionCloakEngine {
                         )
                     }
 
-                    // Quota reached (429), transient overload (503), or upstream Google model permission/schema rejection (400/403 non-geoblock):
-                    // Return immediately to caller so it switches to the next model in 0ms instead of retrying all 4 US Edge nodes!
+                    // Quota reached (429), transient overload (503), or upstream model rejection:
+                    // return promptly so the caller can switch models rather than retrying a route cascade.
                     val isUpstreamModelRejection = !isGeoLocationBlocked(code, bodyStr) &&
                         ((code == 400 && bodyStr.contains("\"INVALID_ARGUMENT\"")) ||
                             (code == 403 && bodyStr.contains("\"PERMISSION_DENIED\"")))
@@ -932,7 +919,7 @@ object GeminiRegionCloakEngine {
 
     /**
      * 1-Tap Live Diagnostic Check inside Settings:
-     * 1. Verifies US Edge tunnel reachability.
+     * 1. Verifies the configured personal relay or direct Google route is reachable.
      * 2. Discovers enabled models on the user's API key AND performs a live 1-token `generateContent`
      *    verification so the user knows 100% that chat & voice work end-to-end!
      */

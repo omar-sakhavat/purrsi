@@ -38,7 +38,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // v13.13: the owner's personal Cloudflare relay (Gemini REST + Live without VPN). Injected from the
-        // DEX_RELAY_URL CI secret so it never sits in the public repo; empty → the public proxy nodes are used.
+        // DEX_RELAY_URL CI secret so it never sits in the public repo; empty → requests use Google's official API directly.
         val relayUrl = (System.getenv("DEX_RELAY_URL") ?: "").trim().replace("\"", "")
         buildConfigField("String", "DEX_RELAY_URL", "\"$relayUrl\"")
         // v14.3.6 security: only the emulator QA build (-PdexQaX86=true) lets adb's «prefill_prompt» auto-send

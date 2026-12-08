@@ -78,8 +78,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 .background(p.bg)
                 .border(1.dp, p.border, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
@@ -95,6 +94,11 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 ) { Text("✕", color = p.text, fontSize = 14.sp) }
             }
 
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(scrollState)
+            ) {
             Spacer(Modifier.height(16.dp))
             SectionTitle(if (isFa) "تم اپ" else "APP THEME", p)
             Spacer(Modifier.height(8.dp))
@@ -188,6 +192,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 MiniSwitch(saverAuto, p)
             }
             Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
