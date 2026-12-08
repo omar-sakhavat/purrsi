@@ -96,7 +96,7 @@ class V1434PatternsTest {
         s.start(java.net.InetAddress.getByName("127.0.0.1"), 0)
         server = s
         PurrsiPreferences.setRelayBaseUrl(ctx, "http://127.0.0.1:${s.port}")
-        PurrsiPreferences.setRegionCloakEnabled(ctx, false)
+        PurrsiPreferences.setRegionCloakEnabled(ctx, true)
         return "http://127.0.0.1:${s.port}"
     }
 

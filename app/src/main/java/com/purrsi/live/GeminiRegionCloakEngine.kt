@@ -440,13 +440,11 @@ object GeminiRegionCloakEngine {
     }
 
     fun buildOrderedCandidateNodes(context: Context): List<CloakNode> {
-        // Only use the user's configured relay and Google's official endpoint. Never silently send
-        // API keys or prompt contents through an unrelated public proxy, even during failover.
+        // Use only the user's configured relay (when enabled) and Google's official endpoint.
+        // Never send keys or prompts through an unrelated public proxy, even during failover.
         val list = ArrayList<CloakNode>(2)
-        // Preserve the user's own configured relay regardless of the legacy region-cloak toggle;
-        // that toggle previously controlled built-in proxy nodes, which are intentionally gone.
         val customRelay = normalizeNodeBaseUrl(PurrsiPreferences.getRelayBaseUrl(context))
-        if (customRelay.isNotBlank()) {
+        if (PurrsiPreferences.isRegionCloakEnabled(context) && customRelay.isNotBlank()) {
             list.add(
                 CloakNode(
                     id = "custom_relay",
