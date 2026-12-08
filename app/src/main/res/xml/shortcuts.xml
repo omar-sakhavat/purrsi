@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="dex_voice_stage"
+        android:enabled="true"
+        android:icon="@drawable/ic_qs_purrsi"
+        android:shortcutShortLabel="@string/shortcut_voice_short"
+        android:shortcutLongLabel="@string/shortcut_voice_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.purrsi"
+            android:targetClass="com.purrsi.MainActivity">
+            <extra android:name="open_tab" android:value="0" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="dex_focus_25"
+        android:enabled="true"
+        android:icon="@drawable/ic_qs_purrsi"
+        android:shortcutShortLabel="@string/shortcut_focus_short"
+        android:shortcutLongLabel="@string/shortcut_focus_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.purrsi"
+            android:targetClass="com.purrsi.MainActivity">
+            <extra android:name="open_tab" android:value="2" />
+            <extra android:name="open_sub_tab" android:value="1" />
+            <extra android:name="quick_action" android:value="focus25" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="dex_daily_brief"
+        android:enabled="true"
+        android:icon="@drawable/ic_qs_purrsi"
+        android:shortcutShortLabel="@string/shortcut_brief_short"
+        android:shortcutLongLabel="@string/shortcut_brief_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.purrsi"
+            android:targetClass="com.purrsi.MainActivity">
+            <extra android:name="open_tab" android:value="2" />
+            <extra android:name="open_sub_tab" android:value="0" />
+            <extra android:name="quick_action" android:value="brief" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="dex_smart_routines"
+        android:enabled="true"
+        android:icon="@drawable/ic_qs_purrsi"
+        android:shortcutShortLabel="@string/shortcut_routines_short"
+        android:shortcutLongLabel="@string/shortcut_routines_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.purrsi"
+            android:targetClass="com.purrsi.MainActivity">
+            <extra android:name="open_tab" android:value="2" />
+            <extra android:name="open_sub_tab" android:value="2" />
+            <extra android:name="quick_action" android:value="routines" />
+        </intent>
+    </shortcut>
+</shortcuts>

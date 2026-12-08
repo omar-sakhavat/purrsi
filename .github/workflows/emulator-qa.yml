@@ -1,0 +1,187 @@
+name: Emulator QA (crash hunt + UI crawl)
+
+on:
+  workflow_dispatch:
+    inputs:
+      soak_secs:
+        description: "Idle soak duration with floating pet (seconds)"
+        default: "240"
+      monkey_events:
+        description: "Monkey random events"
+        default: "2500"
+      apis:
+        description: "Emulator API levels (JSON list) — 30 = Android 11 like the owner's phone"
+        default: "[30]"
+      suites:
+        description: "Parallel suites (JSON list): perf, func, crawl, soak, visual, visualo"
+        default: '["perf","func","crawl","soak"]'
+      target:
+        description: "System image: aosp_atd (light, CI-optimised, no GMS) or google_apis (full)"
+        default: "aosp_atd"
+  push:
+    branches: [ 'qa/**' ]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    name: Build release APK (same as shipped)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false   # v14.3.5 fast mode: the feature branch also writes the Gradle cache
+      - name: Signing keystore
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            mkdir -p signing
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > signing/purrsi-permanent-key.jks
+            printf "storeFile=signing/purrsi-permanent-key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" \
+              "$SIGNING_STORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD" > keystore.properties
+          fi
+      - name: assembleRelease (unit tests run in a parallel job - v14.3.5 fast mode)
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease -PdexQaX86=true -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=4 --stacktrace
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qa-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 1
+
+  unit-tests:
+    name: Unit and Robolectric tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: testReleaseUnitTest
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=4 --stacktrace
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  emulator:
+    name: Emulator API ${{ matrix.api }} · ${{ matrix.suite }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(github.event.inputs.apis || '[30]') }}
+        suite: ${{ fromJSON(github.event.inputs.suites || '["perf","func","crawl","soak"]') }}
+    env:
+      # perf A/B stays on google_apis (ARM translation) so the ARM-only 14.3.2 baseline and the arm64 candidate compare fairly
+      # v14.3.6: visual suites need real rendering (ATD screenshots are black) → google_apis too
+      EMU_TARGET: ${{ (matrix.suite == 'perf' || startsWith(matrix.suite, 'visual')) && 'google_apis' || github.event.inputs.target || 'aosp_atd' }}
+      EMU_OPTS: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: qa-apk
+          path: apk
+      - name: Fetch baseline APK for A/B (v14.3.2 official release build)
+        if: matrix.suite == 'perf'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_ARTIFACT_ID: ${{ vars.QA_BASE_ARTIFACT_ID || '16025453564' }}
+        run: |
+          curl -sSL -H "Authorization: Bearer $GH_TOKEN" -o base.zip \
+            "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$BASE_ARTIFACT_ID/zip" && unzip -q -o base.zip -d base || true
+          B=$(find base -name "*.apk" 2>/dev/null | head -1)
+          echo "baseline: ${B:-none}"
+          [ -n "$B" ] && echo "QA_BASE_APK=$B" >> "$GITHUB_ENV" || true
+      - name: Free runner disk (AVD snapshot needs room)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/lib/android/sdk/ndk /usr/share/swift 2>/dev/null || true
+          df -h / | tail -1
+      - name: Pick APK (x86_64 on ATD, arm64 elsewhere)
+        run: |
+          ls -la apk
+          if [ "${{ matrix.suite }}" = "perf" ]; then A=$(ls apk/*arm64-v8a*.apk | head -1); else A=$(ls apk/*x86_64*.apk | head -1); fi
+          echo "APK for $EMU_TARGET: $A"
+          echo "QA_APK=$A" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: AVD snapshot cache (boot in seconds on later runs)
+        uses: actions/cache@v6
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ matrix.api }}-${{ env.EMU_TARGET }}-pixel6-v2
+      - name: Create AVD + snapshot (first run only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ env.EMU_TARGET }}
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disk-size: 4096M
+          force-avd-creation: false
+          disable-animations: false
+          emulator-boot-timeout: 900
+          emulator-options: ${{ env.EMU_OPTS }}
+          script: echo "AVD snapshot generated"
+      - name: Run QA suite on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QA_OUT: qa_out_api${{ matrix.api }}_${{ matrix.suite }}
+          QA_SUITE: ${{ matrix.suite }}
+          QA_SOAK_SECS: ${{ github.event.inputs.soak_secs || '240' }}
+          QA_MONKEY_EVENTS: ${{ github.event.inputs.monkey_events || '2500' }}
+          QA_CRAWL_SECS: "540"
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ env.EMU_TARGET }}
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disk-size: 4096M
+          force-avd-creation: false
+          disable-animations: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot-save ${{ env.EMU_OPTS }}
+          script: bash tools/emulator_qa.sh "$QA_APK"
+      - name: Upload QA report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-report-api${{ matrix.api }}-${{ matrix.suite }}
+          path: qa_out_api${{ matrix.api }}_${{ matrix.suite }}
+          retention-days: 14

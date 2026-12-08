@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="ota_updates"
+        path="ota/" />
+    <cache-path
+        name="telemetry_reports"
+        path="telemetry/" />
+    <cache-path
+        name="ocr_shots"
+        path="ocr/" />
+</paths>

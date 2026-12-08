@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Purrsi</string>
+    <string name="dex_process_text_label">Purrsi AI</string>
+    <string name="dex_share_label">Ask Purrsi</string>
+    <string name="dex_today_widget_desc">Today: date, weather, live countdown to the next prayer, occasions and exchange rate.</string>
+    <string name="dex_today_widget_label">Purrsi · Today</string>
+    <string name="dex_widget_desc">Quick voice, AI chat, 25m focus, and daily briefing from your home screen.</string>
+
+    <string name="shortcut_voice_short">Live Voice</string>
+    <string name="shortcut_voice_long">Start Live Voice with Purrsi</string>
+    <string name="shortcut_focus_short">25m Focus</string>
+    <string name="shortcut_focus_long">Start 25-Minute Deep Focus</string>
+    <string name="shortcut_brief_short">Daily Brief</string>
+    <string name="shortcut_brief_long">Open Smart Daily Briefing</string>
+    <string name="shortcut_routines_short">Routines</string>
+    <string name="shortcut_routines_long">Smart Modes &amp; Quick Commands</string>
+
+    <string name="grant_permission">Enable Screen Pet</string>
+    <string name="start_service">Summon Purrsi</string>
+    <string name="stop_service">Recall Purrsi</string>
+    <string name="dex_a11y_summary">Control the phone with your voice: back, home, lock, screenshot, tap, scroll.</string>
+    <string name="dex_a11y_desc">Purrsi uses this ONLY when you give a voice or typed command: to press back / home / recent apps, lock the screen, take a screenshot, open notifications or quick settings, tap a button you name, scroll, type into a text box, or read the text on the screen when you ask «what is on my screen?». Nothing is collected or sent in the background. You can switch it off any time. — پرسی فقط وقتی شما فرمان بدهید از این دسترسی استفاده می‌کند (برگشت، صفحهٔ اصلی، قفل، اسکرین‌شات، زدن دکمه، اسکرول، نوشتن، خواندن صفحه). هیچ چیزی در پس‌زمینه جمع یا فرستاده نمی‌شود.</string>
+    <string name="permission_description">Allow Purrsi to float over your apps as a live AI pet.</string>
+</resources>

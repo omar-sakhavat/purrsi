@@ -1,0 +1,108 @@
+package com.purrsi.data
+
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * v13.2 (audit M6): at-rest encryption for secrets (Gemini API key, GitHub token) using a
+ * non-exportable AES-256-GCM key held in the Android Keystore (hardware-backed where available).
+ *
+ * Stored format: `dexenc1:` + Base64(IV[12] || ciphertext+tag).
+ *
+ * Design choices:
+ * - No extra dependency (Tink / deprecated EncryptedSharedPreferences not needed for two strings).
+ * - Graceful degradation: if the Keystore is unavailable (e.g. Robolectric unit tests, broken OEM
+ *   keystore) [seal] returns the plaintext unchanged, so the app keeps working exactly as before.
+ * - Transparent migration: values without the prefix are treated as legacy plaintext by [open].
+ * - Decrypted values are memoised per ciphertext, because getApiKey() is called on hot paths.
+ */
+object DexSecretBox {
+
+    private const val PREFIX = "purrenc1:"
+    private const val KEYSTORE = "AndroidKeyStore"
+    private const val KEY_ALIAS = "purr_secret_box_v1"
+    private const val TRANSFORMATION = "AES/GCM/NoPadding"
+    private const val IV_LEN = 12
+    private const val TAG_BITS = 128
+
+    private val lock = Any()
+
+    @Volatile
+    private var memo: Pair<String, String>? = null
+
+    @Volatile
+    private var memo2: Pair<String, String>? = null
+
+    fun isSealed(stored: String?): Boolean = stored?.startsWith(PREFIX) == true
+
+    /** Encrypts [plain]. Returns [plain] itself when blank or when the Keystore is unavailable. */
+    fun seal(plain: String): String {
+        if (plain.isEmpty()) return plain
+        return runCatching {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+            val iv = cipher.iv
+            val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+            val out = ByteArray(iv.size + ct.size)
+            System.arraycopy(iv, 0, out, 0, iv.size)
+            System.arraycopy(ct, 0, out, iv.size, ct.size)
+            val sealed = PREFIX + Base64.encodeToString(out, Base64.NO_WRAP)
+            remember(sealed, plain)
+            sealed
+        }.getOrElse { plain }
+    }
+
+    /**
+     * Decrypts a value produced by [seal]. Legacy plaintext (no prefix) is returned as-is.
+     * Returns "" if a sealed value can no longer be decrypted (key lost) — the user re-enters it.
+     */
+    fun open(stored: String?): String {
+        if (stored.isNullOrEmpty()) return ""
+        if (!stored.startsWith(PREFIX)) return stored
+        memo?.let { if (it.first == stored) return it.second }
+        memo2?.let { if (it.first == stored) return it.second }
+        return runCatching {
+            val raw = Base64.decode(stored.substring(PREFIX.length), Base64.NO_WRAP)
+            if (raw.size <= IV_LEN) return ""
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getOrCreateKey(),
+                GCMParameterSpec(TAG_BITS, raw, 0, IV_LEN)
+            )
+            val plain = String(cipher.doFinal(raw, IV_LEN, raw.size - IV_LEN), Charsets.UTF_8)
+            remember(stored, plain)
+            plain
+        }.getOrDefault("")
+    }
+
+    private fun remember(sealed: String, plain: String) {
+        // Two slots: API key + GitHub token are read alternately on some paths.
+        memo2 = memo
+        memo = sealed to plain
+    }
+
+    private fun getOrCreateKey(): SecretKey = synchronized(lock) {
+        val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
+        gen.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        gen.generateKey()
+    }
+}

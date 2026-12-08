@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Declared here too (same signer as Purrsi) so the grant works whichever app is installed first -->
+    <permission
+        android:name="app.purrsi.permission.QA"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="app.purrsi.permission.QA" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Android 11+ package visibility: only Purrsi's test channel -->
+    <queries>
+        <package android:name="app.purrsi" />
+        <provider android:authorities="app.purrsi.qa" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="Purrsi Tester"
+        android:icon="@android:drawable/ic_menu_manage"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault">
+
+        <activity
+            android:name=".TesterActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".TesterService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+    </application>
+</manifest>

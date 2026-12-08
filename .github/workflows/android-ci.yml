@@ -1,0 +1,128 @@
+name: Android Release CI & OTA Publisher
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      test_build:
+        description: 'TEST build: includes the Purrsi Tester channel and also builds the Purrsi Tester app'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-sign:
+    name: Build, Native Skia Test & Sign APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle with Cloud Cache
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode Permanent Signing Keystore from Encrypted Secrets
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            mkdir -p signing
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > signing/purrsi-permanent-key.jks
+            printf "storeFile=signing/purrsi-permanent-key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" \
+              "$SIGNING_STORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD" > keystore.properties
+            echo "[CI] Permanent signing keystore configured."
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "::warning::SIGNING_KEYSTORE_BASE64 not set — manual test build will be DEBUG-signed (not installable over official builds)."
+          else
+            # Audit M1: a push to main / a release tag must never ship a debug-signed APK.
+            echo "::error::SIGNING_KEYSTORE_BASE64 secret missing — refusing to build an official release with the debug key."
+            exit 1
+          fi
+
+      - name: Build Signed Release APK & Run Robolectric Runtime Tests
+        # Public repo: the private relay URL is NEVER baked into a build (anyone can download releases).
+        # Each user pastes their own relay in Settings → Advanced network settings (Proxy / Relay); without one the app uses the public proxy nodes.
+        run: |
+          chmod +x gradlew
+          # v14.3.6 security: only a manual TEST build carries the Tester channel; tag/main builds never do
+          EXTRA=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.test_build }}" = "true" ]; then
+            EXTRA="-PdexQa=true :tester:assembleRelease :tester:testReleaseUnitTest"
+          fi
+          ./gradlew :app:assembleRelease :app:testReleaseUnitTest $EXTRA \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.workers.max=4 \
+            -Dorg.gradle.parallel=true \
+            --stacktrace
+
+      - name: Deep 10-Point APK Binary, DEX, JNI, Font & Signature Audit
+        run: |
+          python3 tools/audit_signed_apk.py app/build/outputs/apk/release/app-release.apk
+
+      - name: Extract Version & Stage Release APK
+        id: meta
+        run: |
+          VER_NAME=$(grep 'versionName =' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          APK_NAME="Purrsi-v${VER_NAME}-Signed.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          echo "ver_name=$VER_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload R8 Mapping (crash-trace retrace)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: r8-mapping-v${{ steps.meta.outputs.ver_name }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Upload skin screenshots (v13.7.1 theme QA)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skin-shots
+          path: |
+            app/build/skin-shots/
+            app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload Signed APK Workflow Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.meta.outputs.apk_name }}
+          path: ${{ steps.meta.outputs.apk_name }}
+          retention-days: 1
+
+      - name: Upload Purrsi Tester APK (test builds only)
+        if: github.event_name == 'workflow_dispatch' && inputs.test_build
+        uses: actions/upload-artifact@v7
+        with:
+          name: Purrsi-Tester-v${{ steps.meta.outputs.ver_name }}
+          path: tester/build/outputs/apk/release/tester-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Publish GitHub Release (on tag push or manual dispatch)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: ${{ steps.meta.outputs.apk_name }}
+          generate_release_notes: true
+          make_latest: true
