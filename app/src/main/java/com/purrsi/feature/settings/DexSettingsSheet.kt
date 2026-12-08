@@ -20,6 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -148,6 +155,10 @@ fun PurrsiSettingsSheet(
     val context = LocalContext.current
     val clipboard = rememberDexClipboard()
     val scope = rememberCoroutineScope()
+    val aiAnchor = remember { BringIntoViewRequester() }
+    val appearanceAnchor = remember { BringIntoViewRequester() }
+    val memoryAnchor = remember { BringIntoViewRequester() }
+    val updatesAnchor = remember { BringIntoViewRequester() }
 
     var draftKey by remember(apiKey) { mutableStateOf(apiKey) }
     var draftAltKey by remember(noVpnAltKey) { mutableStateOf(noVpnAltKey) }
@@ -211,8 +222,8 @@ fun PurrsiSettingsSheet(
                         .clip(dexShape(8.dp))
                         .background(DexSurface)
                         .border(dexStroke(), DexBorder, dexShape(8.dp))
-                        .clickable(onClick = onToggleLanguage)
-                        .defaultMinSize(minHeight = 40.dp)
+                        .clickable(role = Role.Button, onClick = onToggleLanguage)
+                        .defaultMinSize(minHeight = 48.dp)
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
                     Text(
@@ -229,13 +240,25 @@ fun PurrsiSettingsSheet(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(DexSurface)
-                        .clickable(onClick = onClose)
+                        .clickable(role = Role.Button, onClick = onClose)
+                        .semantics { contentDescription = if (isFa) "بستن تنظیمات" else "Close settings" }
                 ) {
                     DexIconClose(size = 13.dp, tint = DexTextMuted)
                 }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SettingsJumpChip(if (isFa) "هوش مصنوعی" else "AI") { scope.launch { aiAnchor.bringIntoView() } }
+                SettingsJumpChip(if (isFa) "ظاهر و دسترسی" else "Look & access") { scope.launch { appearanceAnchor.bringIntoView() } }
+                SettingsJumpChip(if (isFa) "حافظه" else "Memory") { scope.launch { memoryAnchor.bringIntoView() } }
+                SettingsJumpChip(if (isFa) "نسخه" else "Version") { scope.launch { updatesAnchor.bringIntoView() } }
             }
 
             Column(
@@ -247,7 +270,7 @@ fun PurrsiSettingsSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             // ================= 1) هوش مصنوعی و اتصال =================
-            SectionLabel(if (isFa) "هوش مصنوعی و اتصال" else "AI & CONNECTION")
+            SectionLabel(if (isFa) "هوش مصنوعی و اتصال" else "AI & CONNECTION", Modifier.bringIntoViewRequester(aiAnchor))
             Spacer(modifier = Modifier.height(8.dp))
 
             Column(
@@ -291,9 +314,11 @@ fun PurrsiSettingsSheet(
                             )
                         }
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .padding(horizontal = 6.dp)
-                                .clickable { showKeyPlain = !showKeyPlain }
+                                .size(48.dp)
+                                .clickable(role = Role.Button) { showKeyPlain = !showKeyPlain }
+                                .semantics { contentDescription = if (showKeyPlain) (if (isFa) "پنهان کردن کلید" else "Hide API key") else (if (isFa) "نمایش کلید" else "Show API key") }
                         ) {
                             DexIconEye(size = 15.dp, off = showKeyPlain, tint = DexTextMuted)
                         }
@@ -715,7 +740,7 @@ fun PurrsiSettingsSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             // ================= 2) ظاهر و رفتار پرسی =================
-            SectionLabel(if (isFa) "ظاهر و رفتار پرسی" else "APPEARANCE & BEHAVIOR")
+            SectionLabel(if (isFa) "ظاهر و رفتار پرسی" else "APPEARANCE & BEHAVIOR", Modifier.bringIntoViewRequester(appearanceAnchor))
             Spacer(modifier = Modifier.height(8.dp))
 
             // v13.7: theme gallery entry
@@ -951,7 +976,7 @@ fun PurrsiSettingsSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             // ================= 3) حافظه شخصی =================
-            SectionLabel(if (isFa) "حافظه شخصی" else "PERSONAL MEMORY")
+            SectionLabel(if (isFa) "حافظه شخصی" else "PERSONAL MEMORY", Modifier.bringIntoViewRequester(memoryAnchor))
             Spacer(modifier = Modifier.height(8.dp))
 
             Column(
@@ -1142,7 +1167,7 @@ fun PurrsiSettingsSheet(
             Spacer(modifier = Modifier.height(20.dp))
 
             // ================= 4) نسخه، به‌روزرسانی و گزارش مشکل (Purrsi 1.1: own update server, no GitHub) =================
-            SectionLabel(if (isFa) "نسخه و به‌روزرسانی" else "VERSION & UPDATES")
+            SectionLabel(if (isFa) "نسخه و به‌روزرسانی" else "VERSION & UPDATES", Modifier.bringIntoViewRequester(updatesAnchor))
             Spacer(modifier = Modifier.height(8.dp))
             DexUpdateCard(isFa = isFa)
             Spacer(modifier = Modifier.height(10.dp))
@@ -1168,8 +1193,8 @@ internal fun SmallActionPill(
         modifier = Modifier
             .clip(dexShape(8.dp))
             .background(bgColor)
-            .clickable(onClick = onClick)
-            .defaultMinSize(minHeight = 40.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(
@@ -1182,14 +1207,31 @@ internal fun SmallActionPill(
 }
 
 @Composable
-internal fun SectionLabel(text: String) {
+private fun SettingsJumpChip(label: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(DexSurface)
+            .border(dexStroke(), DexBorder, RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(label, color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     val hasPersian = text.any { it.code in 0x0600..0x06FF }
     Text(
         text = text,
         color = DexTextMuted,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = if (hasPersian) 0.sp else 0.4.sp
+        letterSpacing = if (hasPersian) 0.sp else 0.4.sp,
+        modifier = modifier
     )
 }
 
@@ -1214,7 +1256,7 @@ internal fun SettingSwitchRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onCheckedChange(!checked) }
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(horizontal = 13.dp, vertical = 10.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -1231,7 +1273,8 @@ internal fun SettingSwitchRow(
             Spacer(modifier = Modifier.width(8.dp))
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = null,
+                modifier = Modifier.clearAndSetSemantics { },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = DexPurple,
@@ -1252,8 +1295,9 @@ internal fun SettingSwitchRow(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .align(Alignment.End)
-                    .clickable { detailsExpanded = !detailsExpanded }
-                    .padding(start = 12.dp, end = 14.dp, top = 2.dp, bottom = 10.dp)
+                    .clickable(role = Role.Button) { detailsExpanded = !detailsExpanded }
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(start = 12.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
             )
         }
     }

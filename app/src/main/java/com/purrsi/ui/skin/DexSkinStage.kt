@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -765,7 +766,7 @@ fun DexSkinTile(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = modifier.height(74.dp).skinSurface(skin, SkinRole.TILE, active).clickable(onClick = onClick).padding(6.dp)
+            modifier = modifier.height(74.dp).skinSurface(skin, SkinRole.TILE, active).clickable(role = Role.Button, onClick = onClick).padding(6.dp)
         ) {
             icon(tint)
             Spacer(Modifier.height(6.dp))
@@ -776,7 +777,7 @@ fun DexSkinTile(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = modifier.height(h).skinSurface(skin, SkinRole.TILE, active).clickable(onClick = onClick).padding(horizontal = 10.dp)
+            modifier = modifier.height(h).skinSurface(skin, SkinRole.TILE, active).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp)
         ) {
             icon(tint)
             Spacer(Modifier.width(8.dp))

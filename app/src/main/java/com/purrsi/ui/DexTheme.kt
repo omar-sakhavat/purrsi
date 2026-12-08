@@ -149,11 +149,11 @@ fun DexTheme(
     val DexDarkColorScheme = remember(skin) { dexColorScheme(skin) }
     val baseDensity = androidx.compose.ui.platform.LocalDensity.current
     // Respect Android's accessibility text size. The previous near-1.0 clamp made the app ignore
-    // system font scaling; cap only at an extreme value that still fits the island's measured layout.
+    // system font scaling; cap only at Android's largest supported accessibility text scale.
     val safeDensity = remember(baseDensity.density, baseDensity.fontScale) {
         androidx.compose.ui.unit.Density(
             density = baseDensity.density,
-            fontScale = baseDensity.fontScale.coerceIn(0.85f, 1.6f)
+            fontScale = baseDensity.fontScale.coerceIn(0.85f, 2.0f)
         )
     }
     if (applyLayoutDirection) {

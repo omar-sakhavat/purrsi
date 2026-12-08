@@ -23,6 +23,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,6 +69,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -1006,11 +1009,11 @@ private fun ExpandedIsland(
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RoundIslandBtn(onClick = { onMediaControl("PREV") }) { DexIconSkipPrev(size = 12.dp, tint = Color.White) }
-                            RoundIslandBtn(onClick = { onMediaControl("PLAY_PAUSE") }, big = true) {
+                            RoundIslandBtn(label = if (isFa) "قبلی" else "Previous", onClick = { onMediaControl("PREV") }) { DexIconSkipPrev(size = 12.dp, tint = Color.White) }
+                            RoundIslandBtn(label = if (nowPlaying.isPlaying) (if (isFa) "مکث" else "Pause") else (if (isFa) "پخش" else "Play"), onClick = { onMediaControl("PLAY_PAUSE") }, big = true) {
                                 if (nowPlaying.isPlaying) DexIconPause(size = 13.dp, tint = Color.Black) else DexIconPlay(size = 13.dp, tint = Color.Black)
                             }
-                            RoundIslandBtn(onClick = { onMediaControl("NEXT") }) { DexIconSkipNext(size = 12.dp, tint = Color.White) }
+                            RoundIslandBtn(label = if (isFa) "بعدی" else "Next", onClick = { onMediaControl("NEXT") }) { DexIconSkipNext(size = 12.dp, tint = Color.White) }
                         }
                     }
                 }
@@ -1103,15 +1106,20 @@ private fun IslandTile(
 }
 
 @Composable
-private fun RoundIslandBtn(onClick: () -> Unit, big: Boolean = false, icon: @Composable () -> Unit) {
+private fun RoundIslandBtn(label: String, onClick: () -> Unit, big: Boolean = false, icon: @Composable () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(if (big) 32.dp else 27.dp)
-            .clip(CircleShape)
-            .background(if (big) Color.White else Color.White.copy(alpha = 0.10f))
-            .clickable { onClick() }
-    ) { icon() }
+            .size(48.dp)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(if (big) 32.dp else 27.dp).clip(CircleShape)
+                .background(if (big) Color.White else Color.White.copy(alpha = 0.10f))
+        ) { icon() }
+    }
 }
 
 // ============================================================================================

@@ -187,9 +187,9 @@ internal fun DexProblemReportCard(isFa: Boolean) {
         Text(if (isFa) "گزارش مشکل" else "Report a problem", color = DexTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
         Text(
-            if (isFa) "پرسی یک گزارش فنی می‌سازد (کلیدها و آدرس‌های خصوصی پنهان می‌شوند). اول خودت می‌بینی‌اش، بعد اگر خواستی با تلگرام یا ایمیل می‌فرستی. خودکار چیزی فرستاده نمی‌شود."
-            else "Purrsi builds a technical report (keys and private addresses are masked). You see it first, then send it yourself via Telegram or email. Nothing is sent automatically.",
-            color = DexTextMuted, fontSize = 12.sp, lineHeight = 18.sp
+            if (isFa) "پرسی گزارش فنی می‌سازد و کلیدها و نشانی‌های خصوصی را می‌پوشاند. اول گزارش را می‌بینی؛ فقط اگر خودت بخواهی با تلگرام یا ایمیل می‌فرستی. هیچ چیز خودکار فرستاده نمی‌شود."
+            else "Purrsi prepares a technical report and masks keys and private addresses. Review it first; share it through Telegram or email only if you choose. Nothing is sent automatically.",
+            color = DexTextMuted, fontSize = 13.sp, lineHeight = 20.sp
         )
         Spacer(Modifier.height(8.dp))
         Box(
@@ -199,8 +199,8 @@ internal fun DexProblemReportCard(isFa: Boolean) {
             if (note.isEmpty()) Text(if (isFa) "چه اتفاقی افتاد؟ (اختیاری)" else "What happened? (optional)", color = DexTextMuted, fontSize = 12.sp)
             BasicTextField(
                 value = note, onValueChange = { note = it.take(600) },
-                textStyle = TextStyle(color = DexTextPrimary, fontSize = 12.sp, textDirection = TextDirection.Content),
-                cursorBrush = SolidColor(DexTealDot), modifier = Modifier.fillMaxWidth()
+                textStyle = TextStyle(color = DexTextPrimary, fontSize = 14.sp, textDirection = TextDirection.Content),
+                cursorBrush = SolidColor(DexTealDot), modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 5
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -225,7 +225,7 @@ internal fun DexProblemReportCard(isFa: Boolean) {
         report?.let { r ->
             Spacer(Modifier.height(8.dp))
             Text(
-                text = r, color = DexTextPrimary.copy(alpha = 0.85f), fontSize = 10.sp, lineHeight = 14.sp, fontFamily = FontFamily.Monospace,
+                text = r, color = DexTextPrimary.copy(alpha = 0.92f), fontSize = 12.sp, lineHeight = 18.sp, fontFamily = FontFamily.Monospace,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(dexShape(9.dp)).background(DexBgBlack)
                     .border(dexStroke(), DexBorder, dexShape(9.dp)).verticalScroll(rememberScrollState())
                     .padding(10.dp)

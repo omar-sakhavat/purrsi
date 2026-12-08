@@ -68,6 +68,8 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
     val mediaMissing = remember(tick) { DexPhoneControl.MEDIA_PERMS.filterNot { DexPhoneControl.has(context, it) } }
     val lifeMissing = remember(tick) { DexPhoneControl.LIFE_PERMS.filterNot { DexPhoneControl.has(context, it) } }
 
+    val enabledCount = listOf(voice, lock, settings, comm, msg, calls, media, life, agent).count { it }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionLabel(t("دسترسی به گوشی", "PHONE ACCESS"))
         Spacer(modifier = Modifier.height(4.dp))
@@ -76,7 +78,13 @@ internal fun DexPhoneAccessCard(isFa: Boolean) {
                 "همه رایگان و روی خود گوشی. هر بخش کلید جدا دارد؛ اجازه‌های اندروید فقط یک بار پرسیده می‌شوند.",
                 "All free and on the phone. Each group has its own switch; Android permissions are asked once."
             ),
-            color = DexTextMuted, fontSize = 12.sp, lineHeight = 18.sp
+            color = DexTextMuted, fontSize = 13.sp, lineHeight = 20.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = t("${DexPhoneControl.faDigits(enabledCount.toString())} از ۹ بخش روشن", "$enabledCount of 9 groups enabled"),
+            color = DexPurpleGlow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(vertical = 4.dp)
         )
 
         // ---- (a) voice control

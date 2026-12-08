@@ -71,7 +71,12 @@ class V137SkinScreenshotTest {
     /** v13.7.1: small screen + large system font (accessibility) — catches clipped / overlapping text. */
     @Test
     @Config(qualifiers = "w360dp-h760dp-xhdpi")
-    fun renderSmallLargeFont() = renderMatrix("s360f13_", fontScale = 1.3f, screens = listOf(Triple("home", 0, ""), Triple("hub", 2, "")), strict = false)
+    fun renderSmallLargeFont() = renderMatrix("s360f13_", fontScale = 1.3f, screens = listOf(Triple("home", 0, ""), Triple("hub", 2, ""), Triple("settings", 0, "settings")), strict = false)
+
+    /** Large text should remain usable on compact phones, including the settings sheet and overlays. */
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xhdpi")
+    fun renderSmallExtraLargeFont() = renderMatrix("s360f18_", fontScale = 1.8f, screens = listOf(Triple("home", 0, ""), Triple("settings", 0, "settings"), Triple("studio", 0, "studio")), strict = false)
 
     private fun renderMatrix(prefix: String, fontScale: Float, screens: List<Triple<String, Int, String>>, strict: Boolean) {
         if (fontScale != 1f) org.robolectric.RuntimeEnvironment.setFontScale(fontScale)

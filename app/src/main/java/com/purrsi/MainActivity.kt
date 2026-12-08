@@ -38,6 +38,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,6 +46,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -100,6 +102,7 @@ import com.purrsi.ui.rememberDexClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -1072,7 +1075,7 @@ private fun PurrsiFlagshipApp(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .clip(dexShape(10.dp))
                             .background(DexSurface)
                             .border(dexStroke(), DexBorder, dexShape(10.dp))
@@ -1088,7 +1091,7 @@ private fun PurrsiFlagshipApp(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .clip(dexShape(10.dp))
                             .background(DexSurface)
                             .border(dexStroke(), DexBorder, dexShape(10.dp))
@@ -1103,7 +1106,7 @@ private fun PurrsiFlagshipApp(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .clip(dexShape(10.dp))
                             .background(DexSurface)
                             .border(dexStroke(), DexBorder, dexShape(10.dp))
@@ -1767,13 +1770,14 @@ private fun ModeSegmentButton(
                 color = if (selected) DexPurpleGlow.copy(alpha = 0.65f) else Color.Transparent,
                 shape = dexShape(9.dp)
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(
             text = label,
             color = if (selected) dexInk() else DexTextMuted,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
         if (showDot) {

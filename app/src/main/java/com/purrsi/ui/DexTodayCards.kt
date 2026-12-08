@@ -3,9 +3,11 @@ package com.purrsi.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -67,10 +69,11 @@ private fun SmallChip(text: String, active: Boolean, onClick: () -> Unit) {
             .clip(dexShape(9.dp))
             .background(if (active) DexPurple.copy(alpha = 0.26f) else DexCard)
             .border(dexStroke(), if (active) DexPurpleGlow.copy(alpha = 0.7f) else DexBorder, dexShape(9.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Text(text, color = if (active) dexInk() else DexTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = if (active) dexInk() else DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -210,7 +213,7 @@ fun DexDayCard(isFa: Boolean) {
                     // v13.14: cached weather shown offline → say how old it is
                     val netOnline by com.purrsi.net.DexConnectivity.online.collectAsState()
                     dexAgeLabel(w.fetchedAtMs, System.currentTimeMillis(), isFa, netOnline)?.let {
-                        Text(it, color = DexTextMuted, fontSize = 10.sp)
+                        Text(it, color = DexTextMuted, fontSize = 11.sp)
                     }
                 }
             } else {
@@ -294,9 +297,9 @@ fun DexDayCard(isFa: Boolean) {
                         .border(dexStroke(), if (isNext) DexTealDot.copy(alpha = 0.75f) else DexBorder, dexShape(10.dp))
                         .padding(vertical = 7.dp)
                 ) {
-                    Text(slot.label(isFa, afghan), color = if (isNext) DexTealDot else DexTextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    Text(slot.label(isFa, afghan), color = if (isNext) DexTealDot else DexTextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(2.dp))
-                    Text(faTime(today.hhmm(slot), isFa), color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(faTime(today.hhmm(slot), isFa), color = DexTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -312,7 +315,7 @@ fun DexDayCard(isFa: Boolean) {
             } else {
                 "Offline calculation · ${city.method.name.lowercase().replace('_', ' ')}"
             },
-            color = DexTextMuted.copy(alpha = 0.75f), fontSize = 9.5.sp
+            color = DexTextMuted.copy(alpha = 0.85f), fontSize = 11.sp
         )
     }
 }
