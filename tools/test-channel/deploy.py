@@ -60,7 +60,7 @@ def main():
     admin_key = cfg.get("admin_key") or secrets.token_urlsafe(36)
 
     v = cf("GET", "/user/tokens/verify")
-    print("token:", v.get("result", {}).get("status"), v.get("errors"))
+    print("token:", (v.get("result") or {}).get("status", "oauth"), v.get("errors") or "")
     accts = cf("GET", "/accounts").get("result") or []
     if not accts:
         sys.exit("no account visible to this token (needs Account Settings · Read)")
