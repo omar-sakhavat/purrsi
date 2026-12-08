@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.data.PurrsiPose
 import com.purrsi.feature.control.DexAgent
+import com.purrsi.data.PurrsiPreferences
 import com.purrsi.live.GeminiRegionCloakEngine
 import com.purrsi.ui.DexIdleSaver
 import org.junit.Assert.assertEquals
@@ -66,7 +67,7 @@ class V1429PolishTest {
     }
 
     @Test
-    fun goneProxyNodesAreParkedForADay() {
+    fun publicProxyNodesAreNeverIncludedInRequestRoutes() {
         GeminiRegionCloakEngine.resetParked()
         GeminiRegionCloakEngine.resetNodeStats()
         val id = GeminiRegionCloakEngine.builtInUsNodes.first().id
@@ -76,16 +77,23 @@ class V1429PolishTest {
         assertTrue(GeminiRegionCloakEngine.recordNodeGone(null, id, now))
         assertTrue(GeminiRegionCloakEngine.isNodeParked(id, now + 1))
         assertFalse(GeminiRegionCloakEngine.isNodeParked(id, now + GeminiRegionCloakEngine.DEAD_NODE_MS + 1))
-        // the own relay / Google are never parked
-        assertFalse(GeminiRegionCloakEngine.recordNodeGone(null, "custom_relay", now))
+        // The user's relay and Google's endpoint are not treated as public proxy nodes.
         assertFalse(GeminiRegionCloakEngine.recordNodeGone(null, "custom_relay", now))
         assertFalse(GeminiRegionCloakEngine.isNodeParked("custom_relay", now + 1))
-        // parked node goes behind Google in the order
-        GeminiRegionCloakEngine.resetParked()
-        GeminiRegionCloakEngine.recordNodeGone(null, id); GeminiRegionCloakEngine.recordNodeGone(null, id)
-        val order = GeminiRegionCloakEngine.buildOrderedCandidateNodes(ctx).map { it.id }
-        assertEquals(id, order.last())
-        assertTrue(order.indexOf("direct_google") < order.indexOf(id))
+
+        PurrsiPreferences.setRelayBaseUrl(ctx, "")
+        PurrsiPreferences.setRegionCloakEnabled(ctx, true)
+        var routes = GeminiRegionCloakEngine.buildOrderedCandidateNodes(ctx)
+        assertEquals(listOf("direct_google"), routes.map { it.id })
+        assertFalse(routes.any { route -> GeminiRegionCloakEngine.builtInUsNodes.any { it.id == route.id } })
+
+        PurrsiPreferences.setRelayBaseUrl(ctx, "https://my-relay.example/secret")
+        routes = GeminiRegionCloakEngine.buildOrderedCandidateNodes(ctx)
+        assertEquals(listOf("custom_relay", "direct_google"), routes.map { it.id })
+        assertFalse(routes.any { route -> GeminiRegionCloakEngine.builtInUsNodes.any { it.id == route.id } })
+
+        PurrsiPreferences.setRelayBaseUrl(ctx, "")
+        PurrsiPreferences.setRegionCloakEnabled(ctx, true)
         GeminiRegionCloakEngine.resetParked()
     }
 
