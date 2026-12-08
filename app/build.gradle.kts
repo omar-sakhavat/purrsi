@@ -51,13 +51,10 @@ android {
 
         // Offline speech (Vosk) and translation native libraries target ARM phones only.
         // The public release is split into one APK per supported phone ABI; x86_64 is QA-only.
-        if (!qaX86) {
-            ndk {
-                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-            }
-        }
     }
 
+    // ABI splits are the single source of truth for packaged native libraries. Do not also set
+    // ndk.abiFilters here: Android Gradle Plugin rejects combining that with split filters.
     splits {
         abi {
             isEnable = true
