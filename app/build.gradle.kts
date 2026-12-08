@@ -139,6 +139,12 @@ android {
                 it.maxHeapSize = "1024m"
                 it.setForkEvery(12L)
                 it.jvmArgs("-XX:MaxMetaspaceSize=320m", "-XX:+UseG1GC")
+                // Robolectric downloads its android-all jars itself (not through Gradle). From CI runners the
+                // repo1.maven.org fetch often fails → use Google's Maven Central mirror (same artifacts + checksums).
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    System.getenv("ROBOLECTRIC_REPO_URL") ?: "https://maven-central.storage-download.googleapis.com/maven2"
+                )
             }
         }
     }

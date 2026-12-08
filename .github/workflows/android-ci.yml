@@ -33,6 +33,13 @@ jobs:
       - name: Setup Gradle with Cloud Cache
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       - name: Decode Permanent Signing Keystore from Encrypted Secrets
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
