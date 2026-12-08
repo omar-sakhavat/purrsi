@@ -70,6 +70,15 @@ class V1433VoiceWebTest {
         assertNotNull(DexShareWhy.topPeerNote(true))
     }
 
+    @Test fun slowCooldownEscalatesOnlyWhenRepeated() {
+        val E = com.purrsi.live.GeminiRegionCloakEngine
+        val t = 1_000_000_000L
+        assertEquals(E.SLOW_MODEL_FIRST_COOLDOWN_MS, E.slowCooldownFor("esc-model", t))
+        assertEquals(E.SLOW_MODEL_COOLDOWN_MS, E.slowCooldownFor("esc-model", t + 5 * 60_000L))
+        // a timeout long after the last one counts as a first one again
+        assertEquals(E.SLOW_MODEL_FIRST_COOLDOWN_MS, E.slowCooldownFor("esc-model", t + 60 * 60_000L))
+    }
+
     @Test fun slowModelTimeoutSkipsModelNotNodes() {
         val E = com.purrsi.live.GeminiRegionCloakEngine
         val gen = "/v1beta/models/gemini-3.8-flash:generateContent"

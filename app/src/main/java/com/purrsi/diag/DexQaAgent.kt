@@ -574,6 +574,10 @@ object DexQaAgent {
         }
         val key = PurrsiPreferences.getApiKey(ctx)
         if (key.isBlank()) return "no API key saved"
+        // v1.0.1: the test client claims the microphone, which hangs up the user's own voice chat — never do that
+        if (GeminiLiveClient.anyVoiceSessionActive()) {
+            return "SKIP: a voice chat is running on the phone right now — the test would hang it up. Try again when it ends."
+        }
         val log = StringBuilder()
         val t0 = System.currentTimeMillis()
         val client = withContext(Dispatchers.Main) { GeminiLiveClient(ctx) }

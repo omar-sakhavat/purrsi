@@ -263,18 +263,20 @@ class DexLiveCameraActivity : Activity() {
                 override fun onConfigured(s: CameraCaptureSession) {
                     if (device !== cd) return
                     session = s
-                    runCatching { s.setRepeatingRequest(req.build(), null, bg) }.onFailure { ui.post { fail("repeat") }; return }
+                    runCatching { s.setRepeatingRequest(req.build(), null, bg) }.onFailure { ui.post { retryOrFail("repeat") }; return }
                     ui.post {
+                        status.setOnClickListener(null)
                         DexLiveVision.setActive(true)
                         DexDiagLog.record("LIVECAM", "preview ${previewSize.width}x${previewSize.height} back=$back")
                         status.text = if (fa) "📷 پرسی می‌بیند — بپرس: «این چیه؟»، «چی نوشته؟»"
                         else "📷 Purrsi can see — ask \"what is this?\", \"what does it say?\""
                     }
                 }
-                override fun onConfigureFailed(s: CameraCaptureSession) { ui.post { fail("configure") } }
+                // v1.0.1: a session that can't be configured is usually the same "camera still held" moment → retry
+                override fun onConfigureFailed(s: CameraCaptureSession) { ui.post { retryOrFail("configure") } }
             }, bg)
         } catch (e: Exception) {
-            ui.post { fail(e.javaClass.simpleName) }
+            ui.post { retryOrFail(e.javaClass.simpleName) }
         }
     }
 
@@ -286,7 +288,14 @@ class DexLiveCameraActivity : Activity() {
     private fun fail(why: String) {
         opening = false
         DexDiagLog.record("LIVECAM", "fail $why")
-        status.text = if (fa) "دوربین باز نشد؛ دوباره امتحان کنید." else "Couldn't open the camera — please try again."
+        // v1.0.1: the message said "try again" but nothing could be tapped — the status line itself is the retry button
+        status.text = if (fa) "دوربین باز نشد — برای تلاش دوباره اینجا بزنید." else "Couldn't open the camera — tap here to try again."
+        status.setOnClickListener {
+            status.setOnClickListener(null)
+            status.text = if (fa) "📷 دوباره دارم امتحان می‌کنم…" else "📷 Trying again…"
+            DexDiagLog.record("LIVECAM", "manual retry")
+            reopen()
+        }
     }
 
     /** ~1 fps: what the screen shows → a ≤640 px JPEG for the next voice turn (off the main thread). */

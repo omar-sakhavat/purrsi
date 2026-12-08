@@ -852,7 +852,14 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                     // arrives before ACTION_BATTERY_CHANGED and used to swallow the island pop-up
                     if (!lowBatteryNotified) {
                         lowBatteryNotified = true
-                        val pct = currentBatteryPct().takeIf { it in 1..100 } ?: 15
+                        // v1.0.1: this broadcast comes BEFORE the matching ACTION_BATTERY_CHANGED, so the cached level is
+                        // stale (the emulator run said «64%» at 9%) — ask BatteryManager for the live value first
+                        val live = runCatching {
+                            (getSystemService(BATTERY_SERVICE) as? BatteryManager)
+                                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+                        }.getOrDefault(-1)
+                        val pct = live.takeIf { it in 1..100 } ?: currentBatteryPct().takeIf { it in 1..100 } ?: 15
+                        if (live in 1..100) batteryPctState.intValue = live
                         com.purrsi.diag.DexDiagLog.record("ISLAND", "battery low (system) $pct%")
                         pushIslandEvent(IslandEventKind.BATTERY_LOW, if (fa) "باتری کمه" else "Low battery", DexStrings.lowBatteryWarn(fa, pct), pct / 100f)
                         if (!catInsideNotch.value) {

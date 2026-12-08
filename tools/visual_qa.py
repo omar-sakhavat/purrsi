@@ -233,9 +233,11 @@ def part_overlay():
     tl(f"island={island} pet={pet}")
     # island: tap → expand, tap again → collapse, long-press
     ix, iy = (SCREEN_W // 2, (island[1] + min(island[3], island[1] + 120)) // 2) if island else (SCREEN_W // 2, 110)
-    clear_sys_dialogs("pre_island"); sh(f"adb shell input tap {ix} {iy}"); burst("ov_island_tap", 4, 0.35); shot("ov_island_tap_1s")
-    time.sleep(2); shot("ov_island_tap_3s")
+    # the expanded island auto-collapses after 9 s (scheduleIslandAutoCollapse) and a burst takes ~10 s on the
+    # emulator — so the "tap again" check must come right after one quick shot, or it re-expands a closed island
+    clear_sys_dialogs("pre_island"); sh(f"adb shell input tap {ix} {iy}"); time.sleep(1.0); shot("ov_island_tap_1s")
     tap_xy(ix, iy, 1.5); shot("ov_island_tap_again")
+    sh(f"adb shell input tap {ix} {iy}"); time.sleep(11); shot("ov_island_autocollapse_11s")
     sh(f"adb shell input swipe {ix} {iy} {ix} {iy} 900"); time.sleep(1.2); shot("ov_island_longpress")
     back(); home(2)
     # pet: tap, double tap, drag

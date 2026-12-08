@@ -102,6 +102,9 @@ private val StaticArrowCells = setOf(
     3 to 1, 4 to 1, 4 to 2, 6 to 1, 6 to 2, 7 to 1
 )
 
+/** Lowest opaque row of any pet atlas frame (166 / 192 px) mapped through the 5.5 % canvas inset of drawAtlasFrame. */
+private const val FEET_FRACTION = 0.055f + (166f / 192f) * 0.89f
+
 /**
  * Official Pixel Purrsi Logo Mark
  */
@@ -740,7 +743,6 @@ fun RealPurrsiSprite(
                     val strideBob = if (isGaitPose) {
                         com.purrsi.physics.DexMotionMath.strideBob(frameStep) * 2.2f * density
                     } else 0f
-                    translationY = jumpY.dp.toPx() + sb.liftNorm * size.height - (breathWave * 1.1f * density) - strideBob
                     val speakBounce = when {
                         liveState == LiveState.SPEAKING -> 1f + amplitude.coerceIn(0f, 1f) * 0.042f
                         beatSyncActive -> 1f + 0.040f * abs(sin(SystemClock.uptimeMillis() / 150.0).toFloat())
@@ -749,6 +751,12 @@ fun RealPurrsiSprite(
                     val pop = posePop.value
                     scaleX = sb.scaleX * sb.depthScale * idleBreathX * (2f - pop)
                     scaleY = sb.scaleY * sb.depthScale * speakBounce * idleBreathY * pop
+                    // v1.0.1: the window clips anything below its bottom edge — a landing squash + pose pop + sink
+                    // used to cut the feet off flat (seen on «شارژ کامل شد»). Feet sit at FEET_FRACTION of the canvas;
+                    // scaled around the centre they reach 0.5 + (FEET_FRACTION - 0.5) * scaleY, so never move further down.
+                    val wantY = jumpY.dp.toPx() + sb.liftNorm * size.height - (breathWave * 1.1f * density) - strideBob
+                    val maxDownY = size.height * (0.985f - (0.5f + (FEET_FRACTION - 0.5f) * scaleY))
+                    translationY = minOf(wantY, maxDownY)
                     rotationX = sb.gyroPitchDeg.coerceIn(-18f, 18f)
                     rotationY = sb.gyroRollDeg.coerceIn(-22f, 22f)
                     rotationZ = sb.rotDeg + flipRotation.value + idleSwayDeg + climbRotation + leanDeg

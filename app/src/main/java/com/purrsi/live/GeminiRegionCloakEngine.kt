@@ -250,6 +250,17 @@ object GeminiRegionCloakEngine {
             !(e.message.orEmpty().contains("connect", ignoreCase = true))
 
     const val SLOW_MODEL_COOLDOWN_MS = 10 * 60_000L
+    /** v1.0.1: the first read timeout may be the mobile network, not the model — skip it briefly, longer only if it repeats. */
+    const val SLOW_MODEL_FIRST_COOLDOWN_MS = 2 * 60_000L
+    private const val SLOW_REPEAT_WINDOW_MS = 15 * 60_000L
+    private val lastSlowAt = ConcurrentHashMap<String, Long>()
+
+    /** Cooldown for a model that just timed out: 2 min, or 10 min when it already timed out in the last 15 min. */
+    fun slowCooldownFor(modelId: String, now: Long = System.currentTimeMillis()): Long {
+        val clean = modelId.removePrefix("models/").trim()
+        val prev = lastSlowAt.put(clean, now)
+        return if (prev != null && now - prev <= SLOW_REPEAT_WINDOW_MS) SLOW_MODEL_COOLDOWN_MS else SLOW_MODEL_FIRST_COOLDOWN_MS
+    }
 
     fun isModelHealthyNow(modelId: String): Boolean {
         val clean = modelId.removePrefix("models/").trim()
@@ -810,8 +821,8 @@ object GeminiRegionCloakEngine {
                 if (token?.cancelled == true) return Result.failure(IllegalStateException("CANCELLED")) // the hedge won; not a node fault
                 if (isSlowModelTimeout(e, dt, relPath)) {
                     // the model is stuck → let the caller switch to the next model now (no node penalty)
-                    DexQuotaMeter.modelFromPath(relPath)?.let { markModelTemporarilyUnavailable(it, SLOW_MODEL_COOLDOWN_MS) }
-                    DexDiagLog.record("CLOAK", "Model slow on ${node.regionBadgeEn} (${dt}ms, no answer) → next model, skipped 10 min path=$relPath")
+                    val cd = DexQuotaMeter.modelFromPath(relPath)?.let { m -> slowCooldownFor(m).also { markModelTemporarilyUnavailable(m, it) } } ?: 0L
+                    DexDiagLog.record("CLOAK", "Model slow on ${node.regionBadgeEn} (${dt}ms, no answer) → next model, skipped ${cd / 60_000L} min path=$relPath")
                     return Result.success(
                         CloakHttpResponse(
                             httpCode = 503,
