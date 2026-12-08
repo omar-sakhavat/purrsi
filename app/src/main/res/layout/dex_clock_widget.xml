@@ -29,8 +29,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:format24HourPattern="HH:mm"
-        android:format12HourPattern="h:mm a"
+        android:format24Hour="HH:mm"
+        android:format12Hour="h:mm a"
         android:textColor="#F4F4F6"
         android:textSize="40sp"
         android:textStyle="bold" />
