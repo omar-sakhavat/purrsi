@@ -17,14 +17,14 @@ import kotlin.random.Random
  * v14.0 (wave 7) — Purrsi's "inner life": moods (time of day, battery, charging, petting),
  * reactions, the edge walk, and one on/off switch per feature. Everything here is local and free.
  */
-enum class PetMood(val emoji: String, val fa: String, val en: String) {
-    LOVED("🥰", "خوشحال از نوازش", "Loved"),
-    ENERGETIC("⚡", "پرانرژی", "Energetic"),
-    TIRED("🪫", "کم‌جان", "Low on energy"),
-    SLEEPY("😴", "خواب‌آلود", "Sleepy"),
-    BORED("🥱", "حوصله‌اش سر رفته", "Bored"),
-    HAPPY("😊", "سرحال", "Cheerful"),
-    CALM("🙂", "آرام", "Calm");
+enum class PetMood(val fa: String, val en: String) {
+    LOVED("خوشحال از نوازش", "Loved"),
+    ENERGETIC("پرانرژی", "Energetic"),
+    TIRED("کم‌جان", "Low on energy"),
+    SLEEPY("خواب‌آلود", "Sleepy"),
+    BORED("حوصله‌اش سر رفته", "Bored"),
+    HAPPY("سرحال", "Cheerful"),
+    CALM("آرام", "Calm");
 
     fun label(isFa: Boolean) = if (isFa) fa else en
 }
@@ -75,13 +75,13 @@ object PetMoodRules {
 
     fun lineFor(mood: PetMood, isFa: Boolean, variant: Int): String {
         val (fa, en) = when (mood) {
-            PetMood.LOVED -> listOf("وای، چقدر نازم می‌کنی! 🥰", "امروز بهترین روزمه!") to listOf("Aww, keep the pets coming! 🥰", "Best day ever!")
-            PetMood.ENERGETIC -> listOf("شارژ شدم، پر از انرژی‌ام! ⚡", "برقِ تازه، حالِ تازه!") to listOf("Charging up — full of energy! ⚡", "Fresh power, fresh mood!")
-            PetMood.TIRED -> listOf("باتری کمه… من هم کم‌جان شدم 🪫", "یه شارژر پیدا می‌کنی؟") to listOf("Battery's low… so am I 🪫", "Could you find a charger?")
-            PetMood.SLEEPY -> listOf("دیروقته… چشمام سنگین شده 😴", "تو هم کم‌کم بخواب، باشه؟") to listOf("It's late… my eyes are heavy 😴", "Maybe get some sleep too?")
-            PetMood.BORED -> listOf("حوصله‌ام سر رفت! یه بازی کنیم؟ ⭐", "بگو «ستاره بگیر» تا بازی کنیم!") to listOf("I'm bored! Play a game? ⭐", "Say \"catch the stars\" to play!")
-            PetMood.HAPPY -> listOf("صبح بخیر! امروز روز خوبیه 😊", "سرحالم، تو چطوری؟") to listOf("Good morning! It's a good day 😊", "Feeling great — how about you?")
-            PetMood.CALM -> listOf("یه چای می‌چسبه ☕", "همه‌چیز آرومه") to listOf("A cup of tea would be nice ☕", "All calm here")
+            PetMood.LOVED -> listOf("وای، چقدر نازم می‌کنی!", "امروز بهترین روزمه!") to listOf("Aww, keep the pets coming!", "Best day ever!")
+            PetMood.ENERGETIC -> listOf("شارژ شدم، پر از انرژی‌ام!", "برقِ تازه، حالِ تازه!") to listOf("Charging up — full of energy!", "Fresh power, fresh mood!")
+            PetMood.TIRED -> listOf("باتری کمه… من هم کم‌جان شدم", "یه شارژر پیدا می‌کنی؟") to listOf("Battery's low… so am I", "Could you find a charger?")
+            PetMood.SLEEPY -> listOf("دیروقته… چشمام سنگین شده", "تو هم کم‌کم بخواب، باشه؟") to listOf("It's late… my eyes are heavy", "Maybe get some sleep too?")
+            PetMood.BORED -> listOf("حوصله‌ام سر رفت! یه بازی کنیم؟", "بگو «ستاره بگیر» تا بازی کنیم!") to listOf("I'm bored! Play a game?", "Say \"catch the stars\" to play!")
+            PetMood.HAPPY -> listOf("صبح بخیر! امروز روز خوبیه", "سرحالم، تو چطوری؟") to listOf("Good morning! It's a good day", "Feeling great — how about you?")
+            PetMood.CALM -> listOf("یه چای می‌چسبه", "همه‌چیز آرومه") to listOf("A cup of tea would be nice", "All calm here")
         }
         val list = if (isFa) fa else en
         return list[Math.floorMod(variant, list.size)]

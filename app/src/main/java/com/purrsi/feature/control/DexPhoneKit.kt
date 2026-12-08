@@ -68,7 +68,7 @@ object DexPhoneOut {
 }
 
 /**
- * v14.2 — «همیشه اول تأیید بگیرد»: one confirm notification («✅ …» / «لغو») for anything sent or written in another
+ * v14.2 — «همیشه اول تأیید بگیرد»: one confirm notification (« …» / «لغو») for anything sent or written in another
  * app (messenger replies, calendar events, sensitive agent steps). The action lives in memory for 5 minutes only.
  */
 object DexConfirm {

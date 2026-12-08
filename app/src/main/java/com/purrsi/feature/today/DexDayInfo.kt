@@ -246,23 +246,10 @@ data class DexWeather(
     val minC: Double?,
     val fetchedAtMs: Long
 ) {
-    fun emoji(): String = DexWeatherCodes.emoji(code, isDay)
     fun label(isFa: Boolean): String = DexWeatherCodes.label(code, isFa)
 }
 
 object DexWeatherCodes {
-    fun emoji(code: Int, isDay: Boolean): String = when (code) {
-        0 -> if (isDay) "☀️" else "🌙"
-        1, 2 -> if (isDay) "⛅" else "☁️"
-        3 -> "☁️"
-        45, 48 -> "🌫️"
-        in 51..57 -> "🌦️"
-        in 61..67, in 80..82 -> "🌧️"
-        in 71..77, 85, 86 -> "❄️"
-        in 95..99 -> "⛈️"
-        else -> "🌡️"
-    }
-
     fun label(code: Int, isFa: Boolean): String = when (code) {
         0 -> if (isFa) "صاف" else "Clear"
         1 -> if (isFa) "کمی ابری" else "Mostly clear"
@@ -434,7 +421,7 @@ object DexTodayContext {
                     r.irtOfficialPerUsd?.let { append("; Iran official/havaleh rate: 1 USD = ${DexRatesRepo.fmt(it, false)} IRT") }
                     if (r.irtMarketPerUsd == null) r.convert(1.0, "USD", "IRT")?.let { append("; 1 USD = ${DexRatesRepo.fmt(it, false)} IRT") }
                 }
-                append(". Qibla from ${city.nameEn}: ${DexQibla.bearing(city.lat, city.lon).roundToInt()} degrees clockwise from true north (the Today card has a 🧭 Qibla compass)")
+                append(". Qibla from ${city.nameEn}: ${DexQibla.bearing(city.lat, city.lon).roundToInt()} degrees clockwise from true north (the Today card has a  Qibla compass)")
             }
             append(".")
         }

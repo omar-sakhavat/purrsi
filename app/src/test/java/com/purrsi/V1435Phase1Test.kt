@@ -82,7 +82,7 @@ class V1435Phase1Test {
 
     @Test fun screenNote() {
         val n = DexScreenContext.noteFrom("Chrome", "Title\n\nFirst line\n" + "x".repeat(400))
-        assertTrue(n.startsWith("📄 Chrome: Title · First line"))
+        assertTrue(n.startsWith("Chrome: Title · First line"))
         assertTrue(n.length <= 270)
         assertTrue(n.endsWith("…"))
     }

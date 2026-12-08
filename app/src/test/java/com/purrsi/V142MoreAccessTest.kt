@@ -107,12 +107,14 @@ class V142MoreAccessTest {
         try {
             DexPhoneControl.lockedOverride = true
             val r = DexPhoneControl.execute(ctx, "READ_MSGS", "")
-            assertTrue(r, r.contains("🔒"))
+            assertTrue(r, r.contains("قفل") || r.contains("locked"))
             val a = DexPhoneControl.execute(ctx, "AGENT", "open telegram")
-            assertTrue(a, a.contains("🔒"))
-            // the next alarm is public, dismissing one is not
-            assertFalse(DexPhoneControl.execute(ctx, "ALARMS", "NEXT").contains("🔒"))
-            assertTrue(DexPhoneControl.execute(ctx, "ALARMS", "DISMISS|07:30").contains("🔒"))
+            assertTrue(a, a.contains("قفل") || a.contains("locked"))
+            // The next alarm is public; dismissing one remains blocked while locked.
+            val nextAlarm = DexPhoneControl.execute(ctx, "ALARMS", "NEXT")
+            assertFalse(nextAlarm, nextAlarm.contains("گوشی قفل است") || nextAlarm.contains("phone is locked"))
+            val dismiss = DexPhoneControl.execute(ctx, "ALARMS", "DISMISS|07:30")
+            assertTrue(dismiss, dismiss.contains("قفل") || dismiss.contains("locked"))
         } finally {
             DexPhoneControl.lockedOverride = null
         }
@@ -176,7 +178,7 @@ class V142MoreAccessTest {
         assertTrue(DexLife.whenText(false, today, null, today).contains("all day"))
         val st = DexLife.storageText(true, 23L * 1024 * 1024 * 1024, 128L * 1024 * 1024 * 1024)
         assertTrue(st, st.contains("۲۳٫۰") && st.contains("۱۲۸"))
-        assertEquals("💾 23.0 GB free of 128 GB (82% used)", DexLife.storageText(false, 23L * 1024 * 1024 * 1024, 128L * 1024 * 1024 * 1024))
+        assertEquals("23.0 GB free of 128 GB (82% used)", DexLife.storageText(false, 23L * 1024 * 1024 * 1024, 128L * 1024 * 1024 * 1024))
         assertEquals("15 MB", DexLife.mb(false, 15L * 1024 * 1024))
     }
 

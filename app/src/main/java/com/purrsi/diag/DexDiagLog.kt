@@ -136,11 +136,11 @@ object DexDiagLog {
         val recentLogs = snapshotEvents()
 
         return buildString {
-            appendLine("## 📱 گزارش زنده سخت‌افزار و دیباگ گوشی — Purrsi Mobile `v$appVer`")
+            appendLine("##  گزارش زنده سخت‌افزار و دیباگ گوشی — Purrsi Mobile `v$appVer`")
             appendLine("- **زمان ثبت:** `$nowIso`")
             if (userNote.isNotBlank()) {
                 appendLine()
-                appendLine("### 💬 یادداشت و بازخورد کاربر")
+                appendLine("###  یادداشت و بازخورد کاربر")
                 appendLine("> ${sanitizeFreeText(userNote).replace("\n", "\n> ")}")
             }
             appendLine()

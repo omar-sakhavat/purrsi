@@ -87,16 +87,16 @@ object DexMedia {
 
     fun lastPhoto(c: Context, question: String): String {
         needMedia(c, "LAST_PHOTO", question)?.let { return it }
-        val img = latest(c, false) ?: return t(c, "📷 عکسی در گالری پیدا نکردم.", "📷 No photos in the gallery.")
+        val img = latest(c, false) ?: return t(c, "عکسی در گالری پیدا نکردم.", "No photos in the gallery.")
         val online = DexConnectivity.isOnline(c)
         if (!online) {
             open(c, Intent(Intent.ACTION_VIEW).setDataAndType(img.uri, "image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            return t(c, "📷 آخرین عکس را باز کردم (برای توضیح دادنش اینترنت لازم است).", "📷 Opened your last photo (describing it needs internet).")
+            return t(c, "آخرین عکس را باز کردم (برای توضیح دادنش اینترنت لازم است).", "Opened your last photo (describing it needs internet).")
         }
         val app = c.applicationContext
         scope.launch {
             val bmp = runCatching { decode(app, img.uri, 1280) }.getOrNull()
-            if (bmp == null) { DexPhoneOut.show(app, t(app, "🖼 آخرین عکس", "🖼 Last photo"), t(app, "عکس باز نشد.", "Couldn't open the photo.")); return@launch }
+            if (bmp == null) { DexPhoneOut.show(app, t(app, "آخرین عکس", "Last photo"), t(app, "عکس باز نشد.", "Couldn't open the photo.")); return@launch }
             val b64 = com.purrsi.feature.vision.DexScreenSee.toJpegBase64(bmp)
             bmp.recycle()
             val q = question.trim()
@@ -108,9 +108,9 @@ object DexMedia {
             val ans = r.getOrNull()?.first?.let { com.purrsi.actions.PurrsiActionExecutor.stripActionTags(it) }?.takeIf { it.isNotBlank() }
                 ?: t(app, "نتوانستم عکس را ببینم؛ دوباره امتحان کنید.", "Couldn't look at the photo — please try again.")
             DexDiagLog.record("MEDIA", "last photo described ok=${r.isSuccess}")
-            DexPhoneOut.show(app, t(app, "🖼 آخرین عکس شما", "🖼 Your last photo"), ans)
+            DexPhoneOut.show(app, t(app, "آخرین عکس شما", "Your last photo"), ans)
         }
-        return t(c, "🖼 دارم آخرین عکس‌تان را نگاه می‌کنم…", "🖼 Looking at your last photo…")
+        return t(c, "دارم آخرین عکس‌تان را نگاه می‌کنم…", "Looking at your last photo…")
     }
 
     private fun decode(c: Context, uri: Uri, maxSide: Int): Bitmap? {
@@ -131,9 +131,9 @@ object DexMedia {
             else -> Triple(today, System.currentTimeMillis() + 60_000L, t(c, "امروز", "today"))
         }
         val n = countBetween(c, from, to)
-        if (n == 0) return t(c, "📷 $word عکسی نگرفته‌اید.", "📷 No photos $word.")
+        if (n == 0) return t(c, "$word عکسی نگرفته‌اید.", "No photos $word.")
         open(c, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY))
-        return t(c, "📷 $word ${DexPhoneControl.faDigits(n.toString())} عکس گرفته‌اید؛ گالری را باز کردم.", "📷 $n photos $word — opened the gallery.")
+        return t(c, "$word ${DexPhoneControl.faDigits(n.toString())} عکس گرفته‌اید؛ گالری را باز کردم.", "$n photos $word — opened the gallery.")
     }
 
     /** SHARE "SCREENSHOT|app|who" / "PHOTO|app|who" → the share sheet (or the app) opens; the user sends it. */
@@ -164,8 +164,8 @@ object DexMedia {
             DexScreenContext.Source.SCREEN -> scr!!.second.take(3_500)
             DexScreenContext.Source.REPLY -> lastReply()
             DexScreenContext.Source.NONE -> null
-        } ?: return t(c, "📤 هنوز جوابی نیست که بفرستم؛ اول سؤالت را بپرس، بعد بگو «اینو برای … بفرست».",
-            "📤 There's no reply to send yet — ask first, then say \"send this to …\".")
+        } ?: return t(c, "ارسال: هنوز جوابی نیست که بفرستم؛ اول سؤالت را بپرس، بعد بگو «اینو برای … بفرست».",
+            "Share: There's no reply to send yet — ask first, then say \"send this to …\".")
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         val forWho = if (who.isNotBlank()) t(c, " برای $who", " to $who") else ""
         val what = if (src == DexScreenContext.Source.SCREEN) {
@@ -177,22 +177,22 @@ object DexMedia {
             directShareIntent(c, app, who, null, "text/plain", text)?.let { (intent, appLabel) ->
                 val chat = if (DexTgLinks.isSelf(who)) t(c, "پیام‌های ذخیره‌شده", "Saved Messages") else who
                 DexConfirm.ask(
-                    c, NOTIF_SHARE, t(c, "📤 $what را برای «$chat» در $appLabel بفرستم؟", "📤 Share $what with \"$chat\" in $appLabel?"),
+                    c, NOTIF_SHARE, t(c, "ارسال: $what را برای «$chat» در $appLabel بفرستم؟", "Share: $what with \"$chat\" in $appLabel?"),
                     preview + "\n" + t(c, "چت باز می‌شود و متن آماده است؛ ارسال با خودتان است.", "The chat opens with the text ready — you send it."),
                     t(c, "باز کن", "Open")
                 ) { cc ->
                     if (!open(cc, intent)) open(cc, Intent.createChooser(Intent(send), t(cc, "فرستادن$forWho", "Send$forWho")))
                 }
-                return t(c, "📤 برای فرستادن $what$forWho از اعلان تأیید کنید.", "📤 Confirm in the notification to share $what$forWho.")
+                return t(c, "ارسال: برای فرستادن $what$forWho از اعلان تأیید کنید.", "Share: Confirm in the notification to share $what$forWho.")
             }
         }
         if (app.isNotEmpty()) {
             for (pkg in DexMessaging.packagesFor(app)) {
-                if (open(c, Intent(send).setPackage(pkg))) return t(c, "📤 $what$forWho آماده است؛ مخاطب را انتخاب کنید و بفرستید.", "📤 $what$forWho is ready — pick the chat and send.")
+                if (open(c, Intent(send).setPackage(pkg))) return t(c, "ارسال: $what$forWho آماده است؛ مخاطب را انتخاب کنید و بفرستید.", "Share: $what$forWho is ready — pick the chat and send.")
             }
         }
         open(c, Intent.createChooser(send, t(c, "فرستادن$forWho", "Send$forWho")))
-        return t(c, "📤 $what$forWho: برنامه و مخاطب را انتخاب کنید و بفرستید.", "📤 $what$forWho — pick the app and the person, then send.")
+        return t(c, "ارسال: $what$forWho: برنامه و مخاطب را انتخاب کنید و بفرستید.", "Share: $what$forWho — pick the app and the person, then send.")
     }
 
     fun share(c: Context, payload: String): String {
@@ -215,7 +215,7 @@ object DexMedia {
             directShareIntent(c, app, who, img.uri)?.let { (intent, appLabel) ->
                 val chat = if (DexTgLinks.isSelf(who)) t(c, "پیام‌های ذخیره‌شده", "Saved Messages") else who
                 DexConfirm.ask(
-                    c, NOTIF_SHARE, t(c, "📤 $what را برای «$chat» در $appLabel بفرستم؟", "📤 Share $what with \"$chat\" in $appLabel?"),
+                    c, NOTIF_SHARE, t(c, "ارسال: $what را برای «$chat» در $appLabel بفرستم؟", "Share: $what with \"$chat\" in $appLabel?"),
                     t(c, "چت باز می‌شود و پیش‌نمایش با دکمهٔ ارسال می‌آید؛ ارسال با خودتان است.", "The chat opens with a preview and a Send button — you send it.") +
                         (if (appLabel == t(c, "تلگرام", "Telegram")) " " + DexShareWhy.topPeerNote(fa(c)) else ""),
                     t(c, "باز کن", "Open")
@@ -224,13 +224,13 @@ object DexMedia {
                         open(cc, Intent.createChooser(Intent(send), t(cc, "فرستادن$forWho", "Send$forWho")))
                     }
                 }
-                return t(c, "📤 برای فرستادن $what$forWho از اعلان تأیید کنید.", "📤 Confirm in the notification to share $what$forWho.")
+                return t(c, "ارسال: برای فرستادن $what$forWho از اعلان تأیید کنید.", "Share: Confirm in the notification to share $what$forWho.")
             }
         }
         // v14.3.3 (item 12): no direct chat → say why, then fall back to the app / share sheet as before
         val why = if (who.isNotBlank() && (app == "telegram" || app == "whatsapp" || app.isEmpty())) whyNoDirect(c, app, who) else null
         if (why != null) com.purrsi.diag.DexDiagLog.record("SHARE", "no direct chat (app=${app.ifEmpty { "any" }}): $why")
-        val whyTail = why?.let { "\n" + t(c, "ℹ️ مستقیم نشد: ", "ℹ️ Not direct: ") + it }.orEmpty()
+        val whyTail = why?.let { "\n" + t(c, "ℹ مستقیم نشد: ", "ℹ Not direct: ") + it }.orEmpty()
         if (app.isNotEmpty()) {
             if (app == "whatsapp" && who.isNotBlank()) {
                 runCatching { DexPhoneControl.findContactPublic(c, who) }.getOrNull()?.let { ct ->
@@ -238,11 +238,11 @@ object DexMedia {
                 }
             }
             for (pkg in DexMessaging.packagesFor(app)) {
-                if (open(c, Intent(send).setPackage(pkg))) return t(c, "📤 $what$forWho آماده است؛ مخاطب را انتخاب کنید و بفرستید.", "📤 $what$forWho is ready — pick the chat and send.") + whyTail
+                if (open(c, Intent(send).setPackage(pkg))) return t(c, "ارسال: $what$forWho آماده است؛ مخاطب را انتخاب کنید و بفرستید.", "Share: $what$forWho is ready — pick the chat and send.") + whyTail
             }
         }
         open(c, Intent.createChooser(send, t(c, "فرستادن$forWho", "Send$forWho")))
-        return t(c, "📤 $what$forWho: برنامه و مخاطب را انتخاب کنید و بفرستید.", "📤 $what$forWho — pick the app and the person, then send.") + whyTail
+        return t(c, "ارسال: $what$forWho: برنامه و مخاطب را انتخاب کنید و بفرستید.", "Share: $what$forWho — pick the app and the person, then send.") + whyTail
     }
 
     /** The plain reason a direct one-chat share wasn't possible (all read on the phone; nothing goes out). */
@@ -303,13 +303,13 @@ object DexMedia {
                 }
             }.getOrNull()
             if (hit != null && open(c, Intent(Intent.ACTION_VIEW).setDataAndType(hit.first, hit.second).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))) {
-                return t(c, "📥 آخرین دانلود را باز کردم: ${hit.third.take(50)}", "📥 Opened your last download: ${hit.third.take(50)}")
+                return t(c, "آخرین دانلود را باز کردم: ${hit.third.take(50)}", "Opened your last download: ${hit.third.take(50)}")
             }
         } else if (what == "LAST" && !DexPhoneControl.has(c, MEDIA_PERM)) {
             needMedia(c, "DOWNLOADS", what)?.let { return it }
         }
         open(c, Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
-        return t(c, "📥 پوشهٔ دانلودها را باز کردم.", "📥 Opened your downloads.")
+        return t(c, "پوشهٔ دانلودها را باز کردم.", "Opened your downloads.")
     }
 
     // ------------------------------------------------------------------ clipboard
@@ -319,24 +319,24 @@ object DexMedia {
         val ok = open(c, Intent(c, DexClipActivity::class.java).putExtra(DexClipActivity.EXTRA_MODE, mode).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
         if (!ok) return t(c, "کلیپ‌بورد خوانده نشد.", "Couldn't read the clipboard.")
         return when (mode) {
-            "TRANSLATE" -> t(c, "📋 دارم متن کپی‌شده را ترجمه می‌کنم…", "📋 Translating what you copied…")
-            "SUMMARIZE" -> t(c, "📋 دارم متن کپی‌شده را خلاصه می‌کنم…", "📋 Summarizing what you copied…")
-            "READ" -> t(c, "📋 متن کپی‌شده:", "📋 What you copied:")
-            else -> t(c, "📋 دارم متن کپی‌شده را بررسی می‌کنم…", "📋 Looking at what you copied…")
+            "TRANSLATE" -> t(c, "دارم متن کپی‌شده را ترجمه می‌کنم…", "Translating what you copied…")
+            "SUMMARIZE" -> t(c, "دارم متن کپی‌شده را خلاصه می‌کنم…", "Summarizing what you copied…")
+            "READ" -> t(c, "متن کپی‌شده:", "What you copied:")
+            else -> t(c, "دارم متن کپی‌شده را بررسی می‌کنم…", "Looking at what you copied…")
         }
     }
 
     internal fun onClipText(c0: Context, mode: String, text: String) {
         val c = c0.applicationContext
         val clean = text.trim()
-        if (clean.isBlank()) { DexPhoneOut.show(c, t(c, "📋 کلیپ‌بورد", "📋 Clipboard"), t(c, "کلیپ‌بورد خالی است؛ اول یک متن کپی کنید.", "The clipboard is empty — copy some text first.")); return }
-        if (mode == "READ") { DexPhoneOut.show(c, t(c, "📋 متن کپی‌شده", "📋 Copied text"), clean.take(1_500)); return }
+        if (clean.isBlank()) { DexPhoneOut.show(c, t(c, "کلیپ‌بورد", "Clipboard"), t(c, "کلیپ‌بورد خالی است؛ اول یک متن کپی کنید.", "The clipboard is empty — copy some text first.")); return }
+        if (mode == "READ") { DexPhoneOut.show(c, t(c, "متن کپی‌شده", "Copied text"), clean.take(1_500)); return }
         scope.launch {
             val fa = fa(c)
             val title = when (mode) {
-                "TRANSLATE" -> t(c, "📋 ترجمهٔ متن کپی‌شده", "📋 Translation")
-                "SUMMARIZE" -> t(c, "📋 خلاصهٔ متن کپی‌شده", "📋 Summary")
-                else -> t(c, "📋 دربارهٔ متن کپی‌شده", "📋 About the copied text")
+                "TRANSLATE" -> t(c, "ترجمهٔ متن کپی‌شده", "Translation")
+                "SUMMARIZE" -> t(c, "خلاصهٔ متن کپی‌شده", "Summary")
+                else -> t(c, "دربارهٔ متن کپی‌شده", "About the copied text")
             }
             val out: String? = if (mode == "TRANSLATE") {
                 val persian = clean.count { it in '\u0600'..'\u06FF' } > clean.length / 3
@@ -365,7 +365,7 @@ object DexMedia {
         val secs = payload.substringAfter('|', "0").toIntOrNull()?.coerceIn(0, 15) ?: 0
         if (kind == "VIDEO") {
             open(c, Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA))
-            return t(c, "🎥 دوربین فیلم‌برداری باز شد.", "🎥 Video camera opened.")
+            return t(c, "دوربین فیلم‌برداری باز شد.", "Video camera opened.")
         }
         val i = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
         if (kind == "SELFIE") {
@@ -375,14 +375,14 @@ object DexMedia {
         if (!open(c, i)) return t(c, "دوربین باز نشد.", "Couldn't open the camera.")
         val a11y = DexAccessibilityService.get()
         if (secs <= 0 || a11y == null) {
-            return if (kind == "SELFIE") t(c, "🤳 دوربین سلفی باز شد" + (if (a11y == null && secs > 0) "؛ برای تایمر خودکار، «کنترل گوشی با صدا» را روشن کنید." else "."),
-                "🤳 Selfie camera opened" + (if (a11y == null && secs > 0) " — turn on Voice control for the automatic timer." else "."))
-            else t(c, "📷 دوربین باز شد.", "📷 Camera opened.")
+            return if (kind == "SELFIE") t(c, "دوربین سلفی باز شد" + (if (a11y == null && secs > 0) "؛ برای تایمر خودکار، «کنترل گوشی با صدا» را روشن کنید." else "."),
+                "Selfie camera opened" + (if (a11y == null && secs > 0) " — turn on Voice control for the automatic timer." else "."))
+            else t(c, "دوربین باز شد.", "Camera opened.")
         }
         val app = c.applicationContext
         // give the camera ~1.8 s to open, then count down on Purrsi's bubble and press the shutter
         for (k in secs downTo 1) {
-            main.postDelayed({ runCatching { PurrsiPreferences.pushReminderOverlayAlert(app, (if (fa(app)) "📸 " + DexPhoneControl.faDigits(k.toString()) else "📸 $k") + "…") } },
+            main.postDelayed({ runCatching { PurrsiPreferences.pushReminderOverlayAlert(app, (if (fa(app)) "" + DexPhoneControl.faDigits(k.toString()) else "$k") + "…") } },
                 1_800L + (secs - k) * 1_000L)
         }
         main.postDelayed({
@@ -390,7 +390,7 @@ object DexMedia {
             DexDiagLog.record("MEDIA", "shutter ok=$ok")
             if (!ok) DexPhoneOut.toast(app, if (fa(app)) "دکمهٔ عکس را پیدا نکردم؛ خودتان بزنید." else "Couldn't find the shutter — please press it.")
         }, 1_800L + secs * 1_000L)
-        return t(c, "📸 تا ${DexPhoneControl.faDigits(secs.toString())} ثانیهٔ دیگر عکس می‌گیرم… لبخند!", "📸 Taking the picture in $secs seconds… smile!")
+        return t(c, "تا ${DexPhoneControl.faDigits(secs.toString())} ثانیهٔ دیگر عکس می‌گیرم… لبخند!", "Taking the picture in $secs seconds… smile!")
     }
 }
 

@@ -191,7 +191,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                         color = p.muted, fontSize = 11.sp
                     )
                     if (DexSkinState.powerSave) {
-                        Text(if (isFa) "الان فعال است 🔋" else "Active now 🔋", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (isFa) "الان فعال است " else "Active now ", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Spacer(Modifier.width(10.dp))

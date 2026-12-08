@@ -149,8 +149,8 @@ fun DexDayCard(isFa: Boolean) {
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            SmallChip(text = "📍 " + city.name(isFa), active = showCities) { showCities = !showCities }
-            SmallChip(text = if (isFa) "🧭 قبله" else "🧭 Qibla", active = showQibla) { showQibla = true }
+            SmallChip(text = city.name(isFa), active = showCities) { showCities = !showCities }
+            SmallChip(text = if (isFa) "قبله" else "Qibla", active = showQibla) { showQibla = true }
         }
         if (showQibla) DexQiblaDialog(isFa = isFa, city = city, onDismiss = { showQibla = false })
 
@@ -196,7 +196,7 @@ fun DexDayCard(isFa: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             val w = weather
             if (w != null) {
-                Text(w.emoji(), fontSize = 26.sp)
+                DexWeatherIcon(code = w.code, isDay = w.isDay, size = 26.dp, tint = DexTealDot)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -348,7 +348,7 @@ fun DexTranslatorCard(
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🌍", fontSize = 16.sp)
+            DexIconGlobe(size = 16.dp, tint = DexTealDot)
             Spacer(Modifier.width(8.dp))
             Text(
                 if (isFa) "مترجم زندهٔ صوتی" else "Live voice interpreter",
@@ -404,7 +404,7 @@ fun DexTranslatorCard(
                 text = if (running) {
                     if (isFa) "■ توقف ترجمه" else "■ Stop interpreter"
                 } else {
-                    if (isFa) "🎙 شروع ترجمه با ${other.fa}" else "🎙 Start with ${other.en}"
+                    if (isFa) "شروع ترجمه با ${other.fa}" else "Start with ${other.en}"
                 },
                 color = dexInk(), fontSize = 13.sp, fontWeight = FontWeight.Bold
             )
@@ -442,7 +442,7 @@ private fun DexAdhanSettingsBlock(isFa: Boolean, afghan: Boolean, cityId: String
             .padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { open = !open }) {
-            Text("🔔", fontSize = 13.sp)
+            DexIconBell(size = 13.dp, tint = DexTealDot)
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (isFa) "یادآور اذان" else "Adhan reminders", color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -523,11 +523,11 @@ private fun DexAdhanSettingsBlock(isFa: Boolean, afghan: Boolean, cityId: String
                     val hasKey = remember { com.purrsi.feature.today.DexVoiceClips.hasKey(context) }
                     Text(
                         text = when {
-                            ready >= total -> if (isFa) "🔊 صدای پرسی آماده است و بدون اینترنت پخش می‌شود." else "🔊 Purrsi's voice is ready and plays offline."
-                            !hasKey -> if (isFa) "🔊 برای صدای پرسی، کلید Gemini را در تنظیمات وارد کن. تا آن وقت صدای گوشی یا زنگ پخش می‌شود."
-                            else "🔊 Add your Gemini key in Settings for Purrsi's voice. Until then the phone voice or a chime plays."
-                            else -> if (isFa) "🔊 در حال ضبط صدای پرسی: ${fa(ready, true)} از ${fa(total, true)} (اینترنت لازم است، فقط یک بار)"
-                            else "🔊 Recording Purrsi's voice: $ready of $total (needs internet once)"
+                            ready >= total -> if (isFa) "صدای پرسی آماده است و بدون اینترنت پخش می‌شود." else "Purrsi's voice is ready and plays offline."
+                            !hasKey -> if (isFa) "برای صدای پرسی، کلید Gemini را در تنظیمات وارد کن. تا آن وقت صدای گوشی یا زنگ پخش می‌شود."
+                            else "Add your Gemini key in Settings for Purrsi's voice. Until then the phone voice or a chime plays."
+                            else -> if (isFa) "در حال ضبط صدای پرسی: ${fa(ready, true)} از ${fa(total, true)} (اینترنت لازم است، فقط یک بار)"
+                            else "Recording Purrsi's voice: $ready of $total (needs internet once)"
                         },
                         color = if (ready >= total) DexTealDot else DexTextMuted, fontSize = 10.sp,
                         style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)

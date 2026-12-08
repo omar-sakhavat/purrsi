@@ -885,7 +885,7 @@ fun FloatingPurrsiPetOverlay(
     onDismissBubble: () -> Unit,
     onToggleVoice: () -> Unit,
     onOpenCommandBar: () -> Unit,
-    /** v14.0: 👁 «صفحه‌ام را ببین» (null hides the button). */
+    /** v14.0:  «صفحه‌ام را ببین» (null hides the button). */
     onLookAtScreen: (() -> Unit)? = null,
     onWalkNow: () -> Unit,
     onCycleTrick: () -> Unit,
@@ -1056,7 +1056,7 @@ fun FloatingPurrsiPetOverlay(
                 }
                 if (onLookAtScreen != null) {
                     MiniVectorPillBtn(active = false, onClick = onLookAtScreen) {
-                        Text("👁", fontSize = 12.sp)
+                        DexIconEye(size = 13.dp, tint = DexTextPrimary)
                     }
                 }
                 MiniVectorPillBtn(active = pose == PurrsiPose.WALK, onClick = onWalkNow) {

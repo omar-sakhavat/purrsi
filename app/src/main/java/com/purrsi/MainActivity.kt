@@ -2017,7 +2017,7 @@ private fun CompanionVoiceStage(
             val camCtx = androidx.compose.ui.platform.LocalContext.current
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (isFa) "📷 نشان دادن با دوربین" else "📷 Show with camera",
+                text = if (isFa) "نشان دادن با دوربین" else "Show with camera",
                 color = DexTextPrimary,
                 fontSize = 11.sp,
                 modifier = Modifier

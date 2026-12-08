@@ -58,7 +58,7 @@ class DexUpdateInstallActivity : ComponentActivity() {
                     ) {
                         Text(
                             when {
-                                rel != null -> if (fa) "پرسی ${rel.versionName} آمده 🐾" else "Purrsi ${rel.versionName} is here 🐾"
+                                rel != null -> if (fa) "پرسی ${rel.versionName} آمده " else "Purrsi ${rel.versionName} is here "
                                 phase == DexUpdater.Phase.CHECKING -> if (fa) "در حال بررسی…" else "Checking…"
                                 else -> if (fa) "به‌روزرسانی پرسی" else "Purrsi update"
                             },

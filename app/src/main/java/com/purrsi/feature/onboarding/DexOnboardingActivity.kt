@@ -156,7 +156,7 @@ private fun Onboarding(onFinish: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 if (page > 0) Button(if (fa) "قبلی" else "Back", Card, Modifier.weight(1f)) { page-- }
                 Button(
-                    text = when (page) { pages - 1 -> if (fa) "شروع کنیم 🐾" else "Let's go 🐾"; else -> if (fa) "بعدی" else "Next" },
+                    text = when (page) { pages - 1 -> if (fa) "شروع کنیم " else "Let's go "; else -> if (fa) "بعدی" else "Next" },
                     bg = Violet, modifier = Modifier.weight(2f)
                 ) { if (page < pages - 1) page++ else onFinish() }
             }
@@ -182,7 +182,7 @@ private fun Body(t: String) = Text(t, color = Muted, fontSize = 15.sp, lineHeigh
 @Composable
 private fun WelcomePage(fa: Boolean, onLang: (UiLanguage) -> Unit) {
     CatPicture(R.drawable.atlas_thumbs_up, 6)
-    Title(if (fa) "سلام! من پرسی‌ام 🐾" else "Hi! I'm Purrsi 🐾")
+    Title(if (fa) "سلام! من پرسی‌ام " else "Hi! I'm Purrsi ")
     Body(
         if (fa) "گربهٔ دستیارت روی گوشی: حرف می‌زنیم، کارهات رو یادم می‌مونه، روی صفحه کنارت راه می‌رم و کمکت می‌کنم. چند قدم کوتاه تا شروع."
         else "Your assistant cat: we talk, I remember your stuff, I walk around your screen and help out. A few short steps to start."

@@ -183,16 +183,16 @@ object DexMessaging {
         if (m != null) {
             DexConfirm.ask(
                 c, 47132,
-                t(c, "💬 به ${m.sender} در ${m.appLabel} بفرستم؟", "💬 Send to ${m.sender} on ${m.appLabel}?"), body,
+                t(c, "به ${m.sender} در ${m.appLabel} بفرستم؟", "Send to ${m.sender} on ${m.appLabel}?"), body,
                 t(c, "ارسال", "Send")
             ) { cc ->
                 val ok = sendRemoteInput(cc, m.reply!!, body)
                 DexDiagLog.record("MSG", "reply sent=$ok app=${m.appKey} (${body.length}ch)")
                 if (ok) msgs.remove(m.key)
-                DexPhoneOut.toast(cc, if (ok) (if (fa(cc)) "💬 برای ${m.sender} فرستاده شد" else "💬 Sent to ${m.sender}") else (if (fa(cc)) "فرستاده نشد" else "Not sent"))
+                DexPhoneOut.toast(cc, if (ok) (if (fa(cc)) "برای ${m.sender} فرستاده شد" else "Sent to ${m.sender}") else (if (fa(cc)) "فرستاده نشد" else "Not sent"))
             }
-            return t(c, "💬 جواب به ${m.sender} در ${m.appLabel}: «${body.take(80)}» — در اعلان «ارسال» را بزنید",
-                "💬 Reply to ${m.sender} on ${m.appLabel}: \"${body.take(80)}\" — tap Send in the notification")
+            return t(c, "جواب به ${m.sender} در ${m.appLabel}: «${body.take(80)}» — در اعلان «ارسال» را بزنید",
+                "Reply to ${m.sender} on ${m.appLabel}: \"${body.take(80)}\" — tap Send in the notification")
         }
         // v14.2.7 — Telegram: the chat (or «Saved Messages») opens straight from the user id Telegram keeps in the phone's
         // contacts — no search and no phone lookup; Purrsi types the text, finds Send and asks first
@@ -272,7 +272,7 @@ object DexMessaging {
                 }.timeInMillis
                 todaysFromDigest(com.purrsi.feature.notifs.DexNotifDigest.all(c), pkgs, dayStart)
             }.getOrDefault(emptyList())
-            val none = t(c, "📭 پیام نخوانده‌ای در $appName ندارید.", "📭 No unread messages in $appName.")
+            val none = t(c, "پیام نخوانده‌ای در $appName ندارید.", "No unread messages in $appName.")
             if (earlier.isEmpty()) return none
             val tf = SimpleDateFormat("HH:mm", Locale.US)
             val lines = earlier.joinToString("\n") { m ->
@@ -283,7 +283,7 @@ object DexMessaging {
         }
         val tf = SimpleDateFormat("HH:mm", Locale.US)
         val lines = list.joinToString("\n") { m -> "• ${m.sender} (${m.appLabel}، ${tf.format(Date(m.at))}): ${m.text.replace('\n', ' ').take(140)}" }
-        return t(c, "💬 پیام‌های تازه:\n", "💬 New messages:\n") + lines
+        return t(c, "پیام‌های تازه:\n", "New messages:\n") + lines
     }
 
     /** Today's messages from [pkgs] in the notification summary, newest first (max 5). Pure. */
@@ -308,12 +308,12 @@ object DexMessaging {
             "CLEAR" -> {
                 if (app.isEmpty()) {
                     runCatching { l.cancelAllNotifications() }.onFailure { com.purrsi.diag.DexDiagLog.fail("NOTIF", "clear all", it) }
-                    t(c, "🧹 اعلان‌ها پاک شدند", "🧹 Notifications cleared")
+                    t(c, "اعلان‌ها پاک شدند", "Notifications cleared")
                 } else {
                     if (pkgs.isEmpty()) return t(c, "برنامهٔ «$app» را پیدا نکردم.", "I couldn't find the app \"$app\".")
                     var n = 0
                     active.filter { it.packageName in pkgs && it.isClearable }.forEach { runCatching { l.cancelNotification(it.key); n++ } }
-                    if (n == 0) t(c, "اعلانی از $appName نیست.", "No notifications from $appName.") else t(c, "🧹 اعلان‌های $appName پاک شدند", "🧹 Cleared $appName notifications")
+                    if (n == 0) t(c, "اعلانی از $appName نیست.", "No notifications from $appName.") else t(c, "اعلان‌های $appName پاک شدند", "Cleared $appName notifications")
                 }
             }
             "MUTE" -> {
@@ -324,14 +324,14 @@ object DexMessaging {
                 val e = p(c).edit(); pkgs.forEach { e.putLong("mute_$it", until) }; e.apply()
                 active.filter { it.packageName in pkgs }.forEach { runCatching { l.snoozeNotification(it.key, until - System.currentTimeMillis()) } }
                 val tf = SimpleDateFormat("HH:mm", Locale.US).format(Date(until))
-                t(c, "🔕 اعلان‌های $appName تا ساعت ${DexPhoneControl.faDigits(tf)} ساکت شد", "🔕 $appName muted until $tf")
+                t(c, "اعلان‌های $appName تا ساعت ${DexPhoneControl.faDigits(tf)} ساکت شد", "$appName muted until $tf")
             }
             "UNMUTE" -> {
                 val e = p(c).edit()
                 val keys = if (app.isEmpty()) mutedApps(c).keys else pkgs.toSet()
                 keys.forEach { e.remove("mute_$it") }; e.apply()
                 runCatching { l.snoozedNotifications?.filter { app.isEmpty() || it.packageName in pkgs }?.forEach { s -> l.snoozeNotification(s.key, 1L) } }
-                if (app.isEmpty()) t(c, "🔔 همهٔ اعلان‌ها دوباره فعال شدند", "🔔 All notifications are back") else t(c, "🔔 اعلان‌های $appName دوباره فعال شد", "🔔 $appName notifications are back")
+                if (app.isEmpty()) t(c, "همهٔ اعلان‌ها دوباره فعال شدند", "All notifications are back") else t(c, "اعلان‌های $appName دوباره فعال شد", "$appName notifications are back")
             }
             else -> t(c, "انجام شد.", "Done.")
         }
@@ -348,9 +348,9 @@ object DexMessaging {
         setDriving(c, on)
         DexDiagLog.record("MSG", "driving=$on")
         if (on && !DexNotificationListenerService.isNotificationAccessGranted(c)) accessOrHelp(c)?.let { return it }
-        return if (on) t(c, "🚗 حالت رانندگی روشن شد؛ پیام‌های تازه را بلند برایتان می‌خوانم (۳ ساعت، یا بگویید «حالت رانندگی رو خاموش کن»).",
-            "🚗 Driving mode on — I'll read new messages aloud (3 hours, or say \"driving mode off\").")
-        else t(c, "🚗 حالت رانندگی خاموش شد.", "🚗 Driving mode off.")
+        return if (on) t(c, "حالت رانندگی روشن شد؛ پیام‌های تازه را بلند برایتان می‌خوانم (۳ ساعت، یا بگویید «حالت رانندگی رو خاموش کن»).",
+            "Driving mode on — I'll read new messages aloud (3 hours, or say \"driving mode off\").")
+        else t(c, "حالت رانندگی خاموش شد.", "Driving mode off.")
     }
 
     // ------------------------------------------------------------------ incoming call control
@@ -378,9 +378,9 @@ object DexMessaging {
         if (!ok) return if (ring == null && what == "ANSWER") t(c, "الان تماسی در حال زنگ خوردن نیست.", "No call is ringing right now.")
         else t(c, "نتوانستم؛ از دکمه‌های خود گوشی استفاده کنید.", "Couldn't — please use the phone's buttons.")
         return when (what) {
-            "ANSWER" -> t(c, "📞 جواب دادم", "📞 Answered")
-            "REJECT" -> t(c, "📵 تماس رد شد", "📵 Call declined")
-            else -> t(c, "📵 تماس قطع شد", "📵 Call ended")
+            "ANSWER" -> t(c, "جواب دادم", "Answered")
+            "REJECT" -> t(c, "تماس رد شد", "Call declined")
+            else -> t(c, "تماس قطع شد", "Call ended")
         }
     }
 

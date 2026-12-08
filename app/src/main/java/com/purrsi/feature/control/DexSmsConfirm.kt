@@ -44,7 +44,7 @@ object DexSmsConfirm {
         )
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(c)
         val n = b.setSmallIcon(R.drawable.ic_qs_purrsi)
-            .setContentTitle(if (fa) "✉️ پیامک به $name بفرستم؟" else "✉️ Send a text to $name?")
+            .setContentTitle(if (fa) "پیامک به $name بفرستم؟" else "Send a text to $name?")
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -86,7 +86,7 @@ class DexSmsReceiver : BroadcastReceiver() {
         val ok = DexSmsConfirm.send(c, number, body)
         DexDiagLog.record("PHONE", "sms sent=$ok (${body.length}ch)")
         val fa = PurrsiPreferences.getUiLanguage(c) == UiLanguage.FA
-        val msg = if (ok) (if (fa) "✉️ پیامک به $name فرستاده شد" else "✉️ Text sent to $name")
+        val msg = if (ok) (if (fa) "پیامک به $name فرستاده شد" else "Text sent to $name")
         else (if (fa) "پیامک فرستاده نشد" else "The text wasn't sent")
         runCatching { Toast.makeText(c, msg, Toast.LENGTH_SHORT).show() }
     }

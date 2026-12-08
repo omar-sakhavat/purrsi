@@ -128,8 +128,8 @@ class V138FeaturesTest {
         assertEquals(-1.6, w.minC!!, 0.01)
         assertEquals("ابری", w.label(true))
         assertNull(DexDayPrefs.parseOpenMeteo("not json", 0L))
-        assertEquals("❄️", DexWeatherCodes.emoji(73, true))
-        assertEquals("🌙", DexWeatherCodes.emoji(0, false))
+        assertEquals("برف", DexWeatherCodes.label(73, true))
+        assertEquals("Clear", DexWeatherCodes.label(0, false))
     }
 
     @Test

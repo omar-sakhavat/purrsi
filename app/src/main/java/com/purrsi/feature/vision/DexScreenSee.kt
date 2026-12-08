@@ -160,7 +160,7 @@ object DexScreenSee {
             )
             val n = androidx.core.app.NotificationCompat.Builder(c, ANSWER_CHANNEL)
                 .setSmallIcon(com.purrsi.R.drawable.ic_qs_purrsi)
-                .setContentTitle((if (fa) "👁 پرسی صفحه را دید" else "👁 Purrsi looked at your screen") + if (route.isNotBlank()) (if (fa) "، " else " · ") + route else "")
+                .setContentTitle((if (fa) "پرسی صفحه را دید" else "Purrsi looked at your screen") + if (route.isNotBlank()) (if (fa) "، " else " · ") + route else "")
                 .setContentText(answer.substringBefore('\n').take(120))
                 .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(answer))
                 .setSilent(true)

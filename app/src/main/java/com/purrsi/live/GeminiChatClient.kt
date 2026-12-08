@@ -226,8 +226,12 @@ class GeminiChatClient(
                 )
 
                 // v14.3.4: local / quick / offline answers count too («ساعت چنده» → «اینو برای علی بفرست»);
-                // Purrsi's own 📤 share notes are never what the user means by "this".
-                if (parsed.cleanReply.trimStart().let { r -> !r.startsWith("📤") && !r.startsWith("👀") && !r.startsWith("📝") }) {
+                // Purrsi's own share-action replies are never what the user means by "this".
+                if (parsed.cleanReply.trimStart().let { r ->
+                    !r.startsWith("ارسال:") && !r.startsWith("Share:") &&
+                        !r.startsWith("صفحه:") && !r.startsWith("Screen:") &&
+                        !r.startsWith("یادداشت:") && !r.startsWith("Note:")
+                }) {
                     com.purrsi.feature.control.DexMedia.rememberReply(parsed.cleanReply)
                 }
                 withContext(Dispatchers.Main.immediate) {

@@ -251,7 +251,7 @@ object DexMorningBrief {
         }
 
         line(if (isFa) "روز خوبی داشته باشی!" else "Have a great day!")
-        val title = if (isFa) "☀️ گزارش امروز پرسی" else "☀️ Purrsi's daily brief"
+        val title = if (isFa) "گزارش امروز پرسی" else "Purrsi's daily brief"
         return Brief(text.joinToString("\n"), speech.joinToString(" "), title)
     }
 
@@ -362,14 +362,14 @@ object DexMorningBrief {
                 .setSilent(true)
                 .setAutoCancel(true)
                 .setContentIntent(open)
-                .addAction(android.R.drawable.ic_media_play, if (isFa) "🔊 پخش" else "🔊 Play", play)
+                .addAction(android.R.drawable.ic_media_play, if (isFa) "پخش" else "Play", play)
                 .build()
             nm.notify(NOTIF_ID, n)
         }
     }
 }
 
-/** The «🔊 پخش» button on the brief notification. */
+/** The « پخش» button on the brief notification. */
 class DexBriefReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action == DexMorningBrief.ACTION_PLAY) DexMorningBrief.runNow(context)

@@ -66,7 +66,7 @@ class DexCatWidgetProvider : AppWidgetProvider() {
             val text = when (mood) {
                 DexCatMood.Mood.LOW_BATTERY -> {
                     val pct = DexCatMood.battery(context).pct
-                    if (isFa) "باتری ${DexBidi.num(pct, true)}٪… شارژم کن 🔋" else "Battery $pct%… charge me 🔋"
+                    if (isFa) "باتری ${DexBidi.num(pct, true)}٪… شارژم کن " else "Battery $pct%… charge me "
                 }
                 else -> if (isFa) mood.fa else mood.en
             }
@@ -75,10 +75,10 @@ class DexCatWidgetProvider : AppWidgetProvider() {
             v.setTextViewText(
                 R.id.cat_sub,
                 when {
-                    pets > 0 && isFa -> "امروز ${DexBidi.num(pets, true)} بار نوازشم کردی 💜"
-                    pets > 0 -> "Petted $pets× today 💜"
-                    isFa -> "برای نوازش بزن 🐾"
-                    else -> "Tap to pet me 🐾"
+                    pets > 0 && isFa -> "امروز ${DexBidi.num(pets, true)} بار نوازشم کردی "
+                    pets > 0 -> "Petted $pets× today "
+                    isFa -> "برای نوازش بزن "
+                    else -> "Tap to pet me "
                 }
             )
             val pet = PendingIntent.getBroadcast(

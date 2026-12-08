@@ -98,14 +98,14 @@ object DexLife {
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
                 .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, allDay)
             open(c, i)
-            return t(c, "📅 «$title» — $whenS: در تقویم «ذخیره» را بزنید.", "📅 \"$title\" — $whenS: press Save in the calendar.")
+            return t(c, "«$title» — $whenS: در تقویم «ذخیره» را بزنید.", "\"$title\" — $whenS: press Save in the calendar.")
         }
-        DexConfirm.ask(c, 47133, t(c, "📅 «$title» را به تقویم اضافه کنم؟", "📅 Add \"$title\" to your calendar?"), whenS, t(c, "اضافه کن", "Add")) { cc ->
+        DexConfirm.ask(c, 47133, t(c, "«$title» را به تقویم اضافه کنم؟", "Add \"$title\" to your calendar?"), whenS, t(c, "اضافه کن", "Add")) { cc ->
             val ok = insertEvent(cc, title, start, end, allDay)
             DexDiagLog.record("LIFE", "event added=$ok")
-            DexPhoneOut.toast(cc, if (ok) (if (fa(cc)) "📅 به تقویم اضافه شد" else "📅 Added to your calendar") else (if (fa(cc)) "اضافه نشد" else "Couldn't add it"))
+            DexPhoneOut.toast(cc, if (ok) (if (fa(cc)) "به تقویم اضافه شد" else "Added to your calendar") else (if (fa(cc)) "اضافه نشد" else "Couldn't add it"))
         }
-        return t(c, "📅 «$title» — $whenS. در اعلان «اضافه کن» را بزنید.", "📅 \"$title\" — $whenS. Tap Add in the notification.")
+        return t(c, "«$title» — $whenS. در اعلان «اضافه کن» را بزنید.", "\"$title\" — $whenS. Tap Add in the notification.")
     }
 
     @android.annotation.SuppressLint("MissingPermission")
@@ -197,13 +197,13 @@ object DexLife {
         val wasOn = stepListener != null
         ensureSteps(c)
         val s = stepsToday(c)
-        if (s == null || !wasOn && s == 0) return t(c, "👣 گام‌شمار از همین حالا روشن شد و قدم‌ها را می‌شمارد؛ کمی بعد دوباره بپرسید.",
-            "👣 The step counter is on now and counting — ask again a bit later.")
+        if (s == null || !wasOn && s == 0) return t(c, "گام‌شمار از همین حالا روشن شد و قدم‌ها را می‌شمارد؛ کمی بعد دوباره بپرسید.",
+            "The step counter is on now and counting — ask again a bit later.")
         val km = s * 0.75 / 1000.0
         val kcal = (s * 0.04).toInt()
         val kmS = String.format(Locale.US, "%.1f", km)
-        return t(c, "👣 امروز ${n(c, "%,d".format(Locale.US, s)).replace(',', '٬')} قدم راه رفته‌اید (حدود ${n(c, kmS).replace('.', '٫')} کیلومتر، ${n(c, kcal.toString())} کالری).",
-            "👣 ${"%,d".format(Locale.US, s)} steps today (about $kmS km, $kcal kcal).")
+        return t(c, "امروز ${n(c, "%,d".format(Locale.US, s)).replace(',', '٬')} قدم راه رفته‌اید (حدود ${n(c, kmS).replace('.', '٫')} کیلومتر، ${n(c, kcal.toString())} کالری).",
+            "${"%,d".format(Locale.US, s)} steps today (about $kmS km, $kcal kcal).")
     }
 
     // ------------------------------------------------------------------ places & location reminders
@@ -235,13 +235,13 @@ object DexLife {
     fun placeSave(c: Context, name: String): String {
         DexPhoneControl.needPermsPublic(c, listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), "PLACE_SAVE", name, t(c, "مکان", "location"))
             .takeIf { it.isNotEmpty() }?.let { return it }
-        val loc = lastLocation(c) ?: return t(c, "📍 مکان گوشی هنوز معلوم نیست؛ «مکان» را روشن کنید و چند ثانیه بعد دوباره بگویید.", "📍 No location yet — turn on Location and try again.")
+        val loc = lastLocation(c) ?: return t(c, "مکان گوشی هنوز معلوم نیست؛ «مکان» را روشن کنید و چند ثانیه بعد دوباره بگویید.", "No location yet — turn on Location and try again.")
         val key = placeKey(name)
         val all = places(c).put(key, JSONObject().put("lat", loc.latitude).put("lng", loc.longitude).put("at", System.currentTimeMillis()))
         p(c).edit().putString("places", all.toString()).apply()
         DexDiagLog.record("LIFE", "place saved")
-        return t(c, "📍 «${placeLabel(c, key)}» ذخیره شد. حالا می‌توانید بگویید «وقتی رسیدم ${placeLabel(c, key)} یادم بنداز …».",
-            "📍 Saved \"${placeLabel(c, key)}\". Now you can say \"when I get ${placeLabel(c, key)}, remind me to …\".")
+        return t(c, "«${placeLabel(c, key)}» ذخیره شد. حالا می‌توانید بگویید «وقتی رسیدم ${placeLabel(c, key)} یادم بنداز …».",
+            "Saved \"${placeLabel(c, key)}\". Now you can say \"when I get ${placeLabel(c, key)}, remind me to …\".")
     }
 
     const val ACTION_GEO = "app.purrsi.GEO"
@@ -270,8 +270,8 @@ object DexLife {
         val leave = parts.getOrNull(1) == "LEAVE"
         val text = parts.drop(2).joinToString("|").trim().ifBlank { t(c, "یادآور", "Reminder") }
         val place = places(c).optJSONObject(key)
-            ?: return t(c, "📍 «${placeLabel(c, key)}» را هنوز نمی‌شناسم. وقتی آنجا بودید بگویید «اینجا رو ${placeLabel(c, key)} ذخیره کن».",
-                "📍 I don't know \"${placeLabel(c, key)}\" yet. When you're there, say \"save this place as ${placeLabel(c, key)}\".")
+            ?: return t(c, "«${placeLabel(c, key)}» را هنوز نمی‌شناسم. وقتی آنجا بودید بگویید «اینجا رو ${placeLabel(c, key)} ذخیره کن».",
+                "I don't know \"${placeLabel(c, key)}\" yet. When you're there, say \"save this place as ${placeLabel(c, key)}\".")
         val fg = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         DexPhoneControl.needPermsPublic(c, fg, "GEO_REMIND", payload, t(c, "مکان", "location")).takeIf { it.isNotEmpty() }?.let { return it }
         // v14.3.6 security (owner's choice): no "allow all the time" location — place reminders use foreground
@@ -287,8 +287,8 @@ object DexLife {
         DexDiagLog.record("LIFE", "geo reminder ${o.getString("mode")} armed (inside=$inside)")
         val pl = placeLabel(c, key)
         val note = if (Build.VERSION.SDK_INT >= 29) t(c, "\n(وقتی پرسی باز است بررسی می‌شود؛ مکان «همیشه» لازم نیست.)", "\n(Checked while Purrsi is in use — no \"all the time\" location needed.)") else ""
-        return (if (leave) t(c, "📍 باشه؛ وقتی از $pl بیرون رفتید یادتان می‌اندازم: «$text»", "📍 OK — when you leave $pl I'll remind you: \"$text\"")
-        else t(c, "📍 باشه؛ وقتی به $pl رسیدید یادتان می‌اندازم: «$text»", "📍 OK — when you get to $pl I'll remind you: \"$text\"")) + note
+        return (if (leave) t(c, "باشه؛ وقتی از $pl بیرون رفتید یادتان می‌اندازم: «$text»", "OK — when you leave $pl I'll remind you: \"$text\"")
+        else t(c, "باشه؛ وقتی به $pl رسیدید یادتان می‌اندازم: «$text»", "OK — when you get to $pl I'll remind you: \"$text\"")) + note
     }
 
     fun geo(c: Context, what: String): String {
@@ -297,16 +297,16 @@ object DexLife {
             val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
             for (i in 0 until all.length()) runCatching { geoPi(c, all.getJSONObject(i).getLong("id"), false)?.let { lm.removeProximityAlert(it); it.cancel() } }
             saveGeo(c, JSONArray())
-            return t(c, "📍 همهٔ یادآورهای مکانی پاک شدند.", "📍 All place reminders deleted.")
+            return t(c, "همهٔ یادآورهای مکانی پاک شدند.", "All place reminders deleted.")
         }
-        if (all.length() == 0) return t(c, "📍 یادآور مکانی ندارید.", "📍 You have no place reminders.")
+        if (all.length() == 0) return t(c, "یادآور مکانی ندارید.", "You have no place reminders.")
         val lines = (0 until all.length()).joinToString("\n") { i ->
             val o = all.getJSONObject(i)
             val pl = placeLabel(c, o.getString("place"))
             if (o.getString("mode") == "LEAVE") t(c, "• وقتی از $pl بیرون رفتید: ${o.getString("text")}", "• When you leave $pl: ${o.getString("text")}")
             else t(c, "• وقتی به $pl رسیدید: ${o.getString("text")}", "• When you get to $pl: ${o.getString("text")}")
         }
-        return t(c, "📍 یادآورهای مکانی:\n", "📍 Place reminders:\n") + lines
+        return t(c, "یادآورهای مکانی:\n", "Place reminders:\n") + lines
     }
 
     /** After a reboot / update the system forgets proximity alerts → arm them again. */
@@ -339,7 +339,7 @@ object DexLife {
         }
         val text = f.getString("text")
         DexDiagLog.record("LIFE", "geo reminder fired")
-        val title = if (fa(c)) "📍 یادآور: $text" else "📍 Reminder: $text"
+        val title = if (fa(c)) "یادآور: $text" else "Reminder: $text"
         runCatching {
             PurrsiPreferences.pushReminderOverlayAlert(c, title)
             PurrsiPreferences.triggerPoseFromApp(c, PurrsiPose.IDEA)
@@ -371,7 +371,7 @@ object DexLife {
             else -> t(c, "معمولی", "fair")
         }
         val toFull = if (charging && Build.VERSION.SDK_INT >= 28) bm.computeChargeTimeRemaining().takeIf { it > 0 }?.let { (it / 60_000L).toInt() } else null
-        val sb = StringBuilder(t(c, "🔋 باتری ${n(c, level.toString())}٪", "🔋 Battery $level%"))
+        val sb = StringBuilder(t(c, "باتری ${n(c, level.toString())}٪", "Battery $level%"))
         sb.append(if (status == BatteryManager.BATTERY_STATUS_FULL) t(c, "، پر است", ", full") else if (charging) t(c, "، در حال شارژ", ", charging") else t(c, "، در حال شارژ نیست", ", not charging"))
         toFull?.let { m -> sb.append(if (m >= 60) t(c, "؛ حدود ${n(c, (m / 60).toString())} ساعت و ${n(c, (m % 60).toString())} دقیقه تا پر شدن", "; about ${m / 60} h ${m % 60} min to full")
             else t(c, "؛ حدود ${n(c, m.toString())} دقیقه تا پر شدن", "; about $m min to full")) }
@@ -386,8 +386,8 @@ object DexLife {
         val f = String.format(Locale.US, "%.1f", free / gb)
         val tt = String.format(Locale.US, "%.0f", total / gb)
         val used = if (total > 0) ((total - free) * 100 / total).toInt() else 0
-        return if (isFa) DexPhoneControl.faDigits("💾 $f گیگابایت از $tt گیگابایت خالی است ($used٪ پر)").replace('.', '٫')
-        else "💾 $f GB free of $tt GB ($used% used)"
+        return if (isFa) DexPhoneControl.faDigits("$f گیگابایت از $tt گیگابایت خالی است ($used٪ پر)").replace('.', '٫')
+        else "$f GB free of $tt GB ($used% used)"
     }
 
     fun storage(c: Context): String {
@@ -415,7 +415,7 @@ object DexLife {
         val wifi = total(ConnectivityManager.TYPE_WIFI)
         if (mobile == null && wifi == null) return t(c, "آمار مصرف اینترنت در دسترس نیست.", "Data usage isn't available.")
         val fa = fa(c)
-        return t(c, "📶 مصرف امروز: داده همراه ${mb(fa, mobile ?: 0)}، وای‌فای ${mb(fa, wifi ?: 0)}", "📶 Today: mobile data ${mb(fa, mobile ?: 0)}, Wi-Fi ${mb(fa, wifi ?: 0)}")
+        return t(c, "مصرف امروز: داده همراه ${mb(fa, mobile ?: 0)}، وای‌فای ${mb(fa, wifi ?: 0)}", "Today: mobile data ${mb(fa, mobile ?: 0)}, Wi-Fi ${mb(fa, wifi ?: 0)}")
     }
 
     // ------------------------------------------------------------------ alarms
@@ -425,7 +425,7 @@ object DexLife {
         when (op) {
             "SHOW" -> {
                 open(c, Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                return t(c, "⏰ فهرست زنگ‌ها را باز کردم.", "⏰ Opened your alarms.")
+                return t(c, "فهرست زنگ‌ها را باز کردم.", "Opened your alarms.")
             }
             "DISMISS" -> {
                 val tm = runCatching { LocalTime.parse(payload.substringAfter('|')) }.getOrNull()
@@ -435,16 +435,16 @@ object DexLife {
                     .putExtra(AlarmClock.EXTRA_HOUR, tm.hour).putExtra(AlarmClock.EXTRA_MINUTES, tm.minute)
                     .putExtra(AlarmClock.EXTRA_IS_PM, tm.hour >= 12)
                 val ts = String.format(Locale.US, "%02d:%02d", tm.hour, tm.minute)
-                return if (open(c, i)) t(c, "⏰ خاموش کردن زنگ ساعت ${n(c, ts)} را به برنامهٔ ساعت سپردم (اگر پرسید، تأیید کنید).",
-                    "⏰ Asked the clock app to turn off the $ts alarm (confirm if it asks).")
-                else { open(c, Intent(AlarmClock.ACTION_SHOW_ALARMS)); t(c, "⏰ فهرست زنگ‌ها را باز کردم؛ زنگ ${n(c, ts)} را خاموش کنید.", "⏰ Opened your alarms — switch off the $ts one.") }
+                return if (open(c, i)) t(c, "خاموش کردن زنگ ساعت ${n(c, ts)} را به برنامهٔ ساعت سپردم (اگر پرسید، تأیید کنید).",
+                    "Asked the clock app to turn off the $ts alarm (confirm if it asks).")
+                else { open(c, Intent(AlarmClock.ACTION_SHOW_ALARMS)); t(c, "فهرست زنگ‌ها را باز کردم؛ زنگ ${n(c, ts)} را خاموش کنید.", "Opened your alarms — switch off the $ts one.") }
             }
         }
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val next = am.nextAlarmClock?.triggerTime ?: return t(c, "⏰ هیچ زنگی تنظیم نشده.", "⏰ No alarm is set.")
+        val next = am.nextAlarmClock?.triggerTime ?: return t(c, "هیچ زنگی تنظیم نشده.", "No alarm is set.")
         val z = ZoneId.systemDefault()
         val dt = java.time.Instant.ofEpochMilli(next).atZone(z)
-        return t(c, "⏰ زنگ بعدی: ", "⏰ Next alarm: ") + whenText(fa(c), dt.toLocalDate(), dt.toLocalTime(), LocalDate.now(z))
+        return t(c, "زنگ بعدی: ", "Next alarm: ") + whenText(fa(c), dt.toLocalDate(), dt.toLocalTime(), LocalDate.now(z))
     }
 
     // ------------------------------------------------------------------ calls & contacts
@@ -481,8 +481,8 @@ object DexLife {
                 rows += "• $who — $type، ${fmtTime(c, cur.getLong(3))}"
             }
         }
-        if (rows.isEmpty()) return if (missed) t(c, "📞 تماس بی‌پاسخی ندارید.", "📞 No missed calls.") else t(c, "📞 امروز تماسی نبوده.", "📞 No calls today.")
-        return (if (missed) t(c, "📞 تماس‌های بی‌پاسخ:\n", "📞 Missed calls:\n") else t(c, "📞 تماس‌های اخیر:\n", "📞 Recent calls:\n")) + rows.joinToString("\n")
+        if (rows.isEmpty()) return if (missed) t(c, "تماس بی‌پاسخی ندارید.", "No missed calls.") else t(c, "امروز تماسی نبوده.", "No calls today.")
+        return (if (missed) t(c, "تماس‌های بی‌پاسخ:\n", "Missed calls:\n") else t(c, "تماس‌های اخیر:\n", "Recent calls:\n")) + rows.joinToString("\n")
     }
 
     fun contactNumber(c: Context, who: String): String {
@@ -492,7 +492,7 @@ object DexLife {
         val name = DexControlIntents.bestContact(who, all.map { it.name }.distinct())
             ?: return t(c, "«$who» را در مخاطبین پیدا نکردم.", "I couldn't find \"$who\" in your contacts.")
         val nums = all.filter { it.name == name }.map { it.number.replace(" ", "") }.distinct().take(3)
-        return t(c, "📇 شمارهٔ $name: ", "📇 $name: ") + nums.joinToString(t(c, " ، ", ", "))
+        return t(c, "شمارهٔ $name: ", "$name: ") + nums.joinToString(t(c, " ، ", ", "))
     }
 
     @android.annotation.SuppressLint("MissingPermission")
@@ -516,8 +516,8 @@ object DexLife {
             .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, number)
         if (name.isNotBlank()) i.putExtra(android.provider.ContactsContract.Intents.Insert.NAME, name)
         if (!open(c, i)) return t(c, "برنامهٔ مخاطبین باز نشد.", "Couldn't open Contacts.")
-        return t(c, "📇 فرم مخاطب ${if (name.isNotBlank()) "«$name» " else ""}با شمارهٔ $number باز شد؛ «ذخیره» را بزنید.",
-            "📇 New contact ${if (name.isNotBlank()) "\"$name\" " else ""}with $number is ready — press Save.")
+        return t(c, "فرم مخاطب ${if (name.isNotBlank()) "«$name» " else ""}با شمارهٔ $number باز شد؛ «ذخیره» را بزنید.",
+            "New contact ${if (name.isNotBlank()) "\"$name\" " else ""}with $number is ready — press Save.")
     }
 }
 

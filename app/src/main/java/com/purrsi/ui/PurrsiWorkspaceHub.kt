@@ -96,7 +96,7 @@ fun PurrsiWorkspaceHub(
     onAskPurrsiAboutNote: (String) -> Unit,
     onSummarizeNotifs: (List<CompanionNotifItem>) -> Unit,
     onRunSmartBriefInChat: () -> Unit = {},
-    /** v13.15: «✨ خلاصهٔ هوشمند» in the notification card → this text is sent in chat (the digest is attached). */
+    /** v13.15: « خلاصهٔ هوشمند» in the notification card → this text is sent in chat (the digest is attached). */
     onSmartNotifSummary: (String) -> Unit = {},
     onRoutineExecuted: (String) -> Unit = {},
     interpreterLang: String? = null,

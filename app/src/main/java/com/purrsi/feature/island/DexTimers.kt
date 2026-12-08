@@ -280,8 +280,8 @@ object DexTimers {
         if (now - t.endAtMs > 30 * 60_000L) return // far too late to ring (phone was off)
         val isFa = PurrsiPreferences.getUiLanguage(app) == UiLanguage.FA
         val text = doneText(isFa)
-        val title = if (isFa) "⏰ تایمر تمام شد" + (if (t.label.isNotBlank()) "، ${t.label}" else "")
-        else "⏰ Timer done" + (if (t.label.isNotBlank()) " · ${t.label}" else "")
+        val title = if (isFa) "تایمر تمام شد" + (if (t.label.isNotBlank()) "، ${t.label}" else "")
+        else "Timer done" + (if (t.label.isNotBlank()) " · ${t.label}" else "")
         val am = app.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         val ringerOn = am?.ringerMode == AudioManager.RINGER_MODE_NORMAL
         notify(app, title, text, voice = ringerOn, isFa = isFa)

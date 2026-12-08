@@ -118,10 +118,10 @@ object DexScreenContext {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrDefault(pkg.substringAfterLast('.'))
 
-    /** A short note made from the screen: «📄 Chrome: first lines…» (Purrsi's quick notes hold 280 characters). */
+    /** A short note made from the screen: « Chrome: first lines…» (Purrsi's quick notes hold 280 characters). */
     fun noteFrom(app: String, text: String, max: Int = 270): String {
         val body = text.lines().map { it.trim() }.filter { it.isNotBlank() }.joinToString(" · ")
-        val head = "📄 $app: "
+        val head = "$app: "
         val room = (max - head.length).coerceAtLeast(20)
         return head + if (body.length > room) body.take(room - 1).trimEnd() + "…" else body
     }

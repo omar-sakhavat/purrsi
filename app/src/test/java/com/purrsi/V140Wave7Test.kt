@@ -42,6 +42,27 @@ class V140Wave7Test {
     }
 
     @Test
+    fun moodBoundariesDoNotTreatUnknownBatteryAsDead() {
+        assertEquals(PetMood.SLEEPY, PetMoodRules.moodFor(0, -1, false, 0, 0))
+        assertEquals(PetMood.TIRED, PetMoodRules.moodFor(12, 15, false, 0, 0))
+        assertEquals(PetMood.CALM, PetMoodRules.moodFor(12, 16, false, 0, 0))
+        assertEquals(PetMood.BORED, PetMoodRules.moodFor(12, 80, false, 0, PetMoodRules.BORED_AFTER_MIN))
+    }
+
+    @Test
+    fun edgeWalkNeverLeavesDisplayBoundsOnSmallOrLargeDisplays() {
+        for ((w, h, size) in listOf(Triple(320, 568, 96), Triple(1080, 2400, 220), Triple(1440, 3200, 300))) {
+            val path = PetMoodRules.edgeWalkPath(w, h, size, startX = w / 2, startY = h / 2,
+                margin = 8, topY = 100, bottomPad = 160)
+            assertTrue(path.isNotEmpty())
+            path.forEach { point ->
+                assertTrue("x=${point.x} width=$w", point.x in 0..(w - size).coerceAtLeast(0))
+                assertTrue("y=${point.y} height=$h", point.y in 0..(h - size).coerceAtLeast(0))
+            }
+        }
+    }
+
+    @Test
     fun everyMoodHasAPoseAndLines() {
         for (m in PetMood.values()) {
             assertTrue(m.label(true).isNotBlank() && m.label(false).isNotBlank())

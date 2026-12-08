@@ -418,7 +418,7 @@ fun DexSkinHeader(
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Text(if (isFa) "پرسی" else "Purrsi", color = Color(0xFFFCE7F3), fontSize = 28.sp, fontWeight = FontWeight.Black,
                     style = TextStyle(shadow = Shadow(Color(0xFFF472B6).copy(alpha = 0.7f), Offset.Zero, 20f)))
-                Text(if (isFa) "🌸 باغ آرام" else "🌸 Quiet garden", color = p.primaryGlow.copy(alpha = 0.8f), fontSize = 11.sp)
+                Text(if (isFa) "باغ آرام" else "Quiet garden", color = p.primaryGlow.copy(alpha = 0.8f), fontSize = 11.sp)
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(46.dp).skinSurface(skin, SkinRole.BUTTON).clickable(onClick = onStudio)) {
                 DexIconPaw(size = 18.dp, tint = p.primaryGlow)
@@ -695,8 +695,8 @@ private fun ColumnScope.GlassHome(s: DexHomeState, a: DexHomeActions, sprite: @C
                 color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
-            GlassPill(if (s.live) "🎧 " + s.statusLabel else if (s.isFa) "🎧 گوش به زنگ" else "🎧 On call")
-            GlassPill(if (s.focusActive) (if (s.isFa) "⏱ حالت تمرکز" else "⏱ Focus mode") else (if (s.isFa) "✨ حالت شاد" else "✨ Happy mode"))
+            GlassPill(if (s.live) s.statusLabel else if (s.isFa) "گوش به زنگ" else "On call")
+            GlassPill(if (s.focusActive) (if (s.isFa) "حالت تمرکز" else "Focus mode") else (if (s.isFa) "حالت شاد" else "Happy mode"))
         }
         Box(contentAlignment = Alignment.Center) { sprite(124.dp) }
     }
@@ -952,7 +952,7 @@ private fun ColumnScope.BrutalHome(s: DexHomeState, a: DexHomeActions, sprite: @
                 .brutalBox(Color.White, radius = 14.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 11.dp, vertical = 7.dp)
         )
         Text(
-            (if (s.isFa) "انرژی ${DexBidi.num(s.energy, true)}٪ ⚡" else "Energy ${s.energy}% ⚡"),
+            (if (s.isFa) "انرژی ${DexBidi.num(s.energy, true)}٪ " else "Energy ${s.energy}% "),
             color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 46.dp).graphicsLayer { rotationZ = -8f }
                 .brutalBox(Color(0xFFB8FF3C), radius = 10.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 9.dp, vertical = 3.dp)
@@ -1123,7 +1123,7 @@ fun DexSkinDock(
             Row(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f).height(60.dp).brutalBox(Ink, radius = 22.dp, shadow = Color(0xFFFF5CA8), offset = 6.dp).clickable(onClick = onPet)
-            ) { Text("$petLabel ✦", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1) }
+            ) { Text("$petLabel ", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1) }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(60.dp).brutalBox(Color(0xFFB8FF3C), radius = 20.dp, offset = 5.dp).clickable(onClick = onMic)

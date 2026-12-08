@@ -66,7 +66,7 @@ enum class OccRegion { AF, IR, OTHER;
     }
 }
 
-data class DexOccasion(val fa: String, val en: String, val emoji: String) {
+data class DexOccasion(val fa: String, val en: String) {
     fun name(isFa: Boolean) = if (isFa) fa else en
 }
 
@@ -76,52 +76,52 @@ object DexOccasions {
     private val ALL = setOf(OccRegion.AF, OccRegion.IR, OccRegion.OTHER)
     private val AF = setOf(OccRegion.AF)
     private val IR = setOf(OccRegion.IR)
-    private fun h(m: Int, d: Int, fa: String, en: String, e: String, r: Set<OccRegion>) = Rule(true, m, d, DexOccasion(fa, en, e), r)
-    private fun s(m: Int, d: Int, fa: String, en: String, e: String, r: Set<OccRegion>) = Rule(false, m, d, DexOccasion(fa, en, e), r)
+    private fun h(m: Int, d: Int, fa: String, en: String, r: Set<OccRegion>) = Rule(true, m, d, DexOccasion(fa, en), r)
+    private fun s(m: Int, d: Int, fa: String, en: String, r: Set<OccRegion>) = Rule(false, m, d, DexOccasion(fa, en), r)
 
     private val rules: List<Rule> = listOf(
         // ---- lunar, shared
-        h(1, 1, "سال نو هجری قمری", "Islamic New Year", "🌙", ALL),
-        h(1, 10, "عاشورا", "Ashura", "🖤", ALL),
-        h(9, 1, "آغاز ماه رمضان", "Ramadan begins", "🌙", ALL),
-        h(10, 1, "عید سعید فطر", "Eid al-Fitr", "🎉", ALL),
-        h(12, 9, "روز عرفه", "Day of Arafah", "🤲", ALL),
-        h(12, 10, "عید سعید قربان", "Eid al-Adha", "🐑", ALL),
+        h(1, 1, "سال نو هجری قمری", "Islamic New Year", ALL),
+        h(1, 10, "عاشورا", "Ashura", ALL),
+        h(9, 1, "آغاز ماه رمضان", "Ramadan begins", ALL),
+        h(10, 1, "عید سعید فطر", "Eid al-Fitr", ALL),
+        h(12, 9, "روز عرفه", "Day of Arafah", ALL),
+        h(12, 10, "عید سعید قربان", "Eid al-Adha", ALL),
         // ---- lunar, Afghanistan
-        h(3, 12, "میلاد پیامبر اکرم (ص)", "Mawlid an-Nabi", "🌹", AF + OccRegion.OTHER),
-        h(7, 27, "شب معراج", "Isra and Mi'raj", "✨", AF + OccRegion.OTHER),
-        h(8, 15, "شب برات", "Shab-e Barat", "✨", AF),
-        h(9, 27, "شب قدر", "Laylat al-Qadr", "✨", AF + OccRegion.OTHER),
-        h(10, 2, "عید فطر (روز دوم)", "Eid al-Fitr (day 2)", "🎉", AF),
-        h(10, 3, "عید فطر (روز سوم)", "Eid al-Fitr (day 3)", "🎉", AF),
-        h(12, 11, "عید قربان (روز دوم)", "Eid al-Adha (day 2)", "🐑", AF),
-        h(12, 12, "عید قربان (روز سوم)", "Eid al-Adha (day 3)", "🐑", AF),
+        h(3, 12, "میلاد پیامبر اکرم (ص)", "Mawlid an-Nabi", AF + OccRegion.OTHER),
+        h(7, 27, "شب معراج", "Isra and Mi'raj", AF + OccRegion.OTHER),
+        h(8, 15, "شب برات", "Shab-e Barat", AF),
+        h(9, 27, "شب قدر", "Laylat al-Qadr", AF + OccRegion.OTHER),
+        h(10, 2, "عید فطر (روز دوم)", "Eid al-Fitr (day 2)", AF),
+        h(10, 3, "عید فطر (روز سوم)", "Eid al-Fitr (day 3)", AF),
+        h(12, 11, "عید قربان (روز دوم)", "Eid al-Adha (day 2)", AF),
+        h(12, 12, "عید قربان (روز سوم)", "Eid al-Adha (day 3)", AF),
         // ---- lunar, Iran
-        h(1, 9, "تاسوعا", "Tasua", "🖤", IR),
-        h(2, 20, "اربعین حسینی", "Arbaeen", "🖤", IR),
-        h(2, 28, "رحلت پیامبر (ص) و شهادت امام حسن (ع)", "Demise of the Prophet", "🖤", IR),
-        h(3, 17, "میلاد پیامبر اکرم (ص) و امام صادق (ع)", "Mawlid an-Nabi", "🌹", IR),
-        h(6, 3, "شهادت حضرت فاطمه (س)", "Martyrdom of Fatimah", "🖤", IR),
-        h(7, 13, "ولادت امام علی (ع) · روز پدر", "Birth of Imam Ali · Father's Day", "🌹", IR),
-        h(7, 27, "مبعث پیامبر (ص)", "Mab'ath", "✨", IR),
-        h(8, 15, "نیمه شعبان", "Mid-Sha'ban", "✨", IR),
-        h(9, 21, "شهادت امام علی (ع)", "Martyrdom of Imam Ali", "🖤", IR),
-        h(10, 2, "عید فطر (روز دوم)", "Eid al-Fitr (day 2)", "🎉", IR),
-        h(10, 25, "شهادت امام صادق (ع)", "Martyrdom of Imam Sadiq", "🖤", IR),
-        h(12, 18, "عید غدیر خم", "Eid al-Ghadir", "🎉", IR),
+        h(1, 9, "تاسوعا", "Tasua", IR),
+        h(2, 20, "اربعین حسینی", "Arbaeen", IR),
+        h(2, 28, "رحلت پیامبر (ص) و شهادت امام حسن (ع)", "Demise of the Prophet", IR),
+        h(3, 17, "میلاد پیامبر اکرم (ص) و امام صادق (ع)", "Mawlid an-Nabi", IR),
+        h(6, 3, "شهادت حضرت فاطمه (س)", "Martyrdom of Fatimah", IR),
+        h(7, 13, "ولادت امام علی (ع) · روز پدر", "Birth of Imam Ali · Father's Day", IR),
+        h(7, 27, "مبعث پیامبر (ص)", "Mab'ath", IR),
+        h(8, 15, "نیمه شعبان", "Mid-Sha'ban", IR),
+        h(9, 21, "شهادت امام علی (ع)", "Martyrdom of Imam Ali", IR),
+        h(10, 2, "عید فطر (روز دوم)", "Eid al-Fitr (day 2)", IR),
+        h(10, 25, "شهادت امام صادق (ع)", "Martyrdom of Imam Sadiq", IR),
+        h(12, 18, "عید غدیر خم", "Eid al-Ghadir", IR),
         // ---- solar
-        s(1, 1, "نوروز · سال نو", "Nowruz", "🌷", ALL),
-        s(5, 28, "روز استقلال افغانستان", "Afghan Independence Day", "🇦🇫", AF),
-        s(9, 30, "شب یلدا (شب چله)", "Yalda night", "🍉", AF + IR),
-        s(1, 2, "تعطیلات نوروز", "Nowruz holiday", "🌷", IR),
-        s(1, 3, "تعطیلات نوروز", "Nowruz holiday", "🌷", IR),
-        s(1, 4, "تعطیلات نوروز", "Nowruz holiday", "🌷", IR),
-        s(1, 12, "روز جمهوری اسلامی", "Islamic Republic Day", "🇮🇷", IR),
-        s(1, 13, "سیزده‌بدر · روز طبیعت", "Sizdah Bedar · Nature Day", "🌳", IR),
-        s(3, 14, "رحلت امام خمینی", "Demise of Imam Khomeini", "🖤", IR),
-        s(3, 15, "قیام ۱۵ خرداد", "15 Khordad uprising", "🇮🇷", IR),
-        s(11, 22, "پیروزی انقلاب اسلامی", "Revolution Day", "🇮🇷", IR),
-        s(12, 29, "روز ملی شدن صنعت نفت", "Oil Nationalization Day", "🇮🇷", IR)
+        s(1, 1, "نوروز · سال نو", "Nowruz", ALL),
+        s(5, 28, "روز استقلال افغانستان", "Afghan Independence Day", AF),
+        s(9, 30, "شب یلدا (شب چله)", "Yalda night", AF + IR),
+        s(1, 2, "تعطیلات نوروز", "Nowruz holiday", IR),
+        s(1, 3, "تعطیلات نوروز", "Nowruz holiday", IR),
+        s(1, 4, "تعطیلات نوروز", "Nowruz holiday", IR),
+        s(1, 12, "روز جمهوری اسلامی", "Islamic Republic Day", IR),
+        s(1, 13, "سیزده‌بدر · روز طبیعت", "Sizdah Bedar · Nature Day", IR),
+        s(3, 14, "رحلت امام خمینی", "Demise of Imam Khomeini", IR),
+        s(3, 15, "قیام ۱۵ خرداد", "15 Khordad uprising", IR),
+        s(11, 22, "پیروزی انقلاب اسلامی", "Revolution Day", IR),
+        s(12, 29, "روز ملی شدن صنعت نفت", "Oil Nationalization Day", IR)
     )
 
     fun on(date: LocalDate, region: OccRegion, hijriOffset: Int = 0): List<DexOccasion> {
@@ -359,9 +359,9 @@ object DexFaithAlarms {
                 if (date != null && late < 6 * 3_600_000L && DexFaithPrefs.occasionNotify(app)) {
                     val occ = DexOccasions.on(date, OccRegion.of(DexDayPrefs.city(app)), DexFaithPrefs.hijriOffset(app))
                     if (occ.isNotEmpty()) {
-                        val names = occ.joinToString(if (isFa) "، " else " · ") { it.emoji + " " + it.name(isFa) }
+                        val names = occ.joinToString(if (isFa) "، " else " · ") { it.name(isFa) }
                         val text = (if (isFa) "فردا: " else "Tomorrow: ") + names
-                        DexAdhan.notify(app, if (isFa) "📅 مناسبت فردا" else "📅 Tomorrow", text, voiceChannel = false, id = NOTIF_OCCASION)
+                        DexAdhan.notify(app, if (isFa) "مناسبت فردا" else "Tomorrow", text, voiceChannel = false, id = NOTIF_OCCASION)
                         runCatching { PurrsiPreferences.pushReminderOverlayAlert(app, text) }
                     }
                 }
@@ -377,7 +377,7 @@ object DexFaithAlarms {
                 val ringerOn = am?.ringerMode == AudioManager.RINGER_MODE_NORMAL
                 val speak = s.iftarVoice && ringerOn
                 DexAdhan.notify(
-                    app, if (kind == RamadanEvent.Kind.SEHRI) (if (isFa) "🌙 سحری" else "🌙 Sehri") else (if (isFa) "🌙 افطار" else "🌙 Iftar"),
+                    app, if (kind == RamadanEvent.Kind.SEHRI) (if (isFa) "سحری" else "Sehri") else (if (isFa) "افطار" else "Iftar"),
                     text, voiceChannel = speak || !ringerOn, id = NOTIF_RAMADAN
                 )
                 runCatching {

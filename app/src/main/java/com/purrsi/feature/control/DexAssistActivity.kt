@@ -44,7 +44,7 @@ import kotlinx.coroutines.delay
 
 /**
  * v14.1 — Purrsi as the phone's assistant (long-press home / side key → «Purrsi») and the lock-screen
- * «🎙 با پرسی حرف بزن» button. Shows over the lock screen WITHOUT unlocking it; while the phone is locked
+ * « با پرسی حرف بزن» button. Shows over the lock screen WITHOUT unlocking it; while the phone is locked
  * Purrsi keeps personal data (memory, messages, calendar, location…) to itself.
  */
 class DexAssistActivity : ComponentActivity() {
@@ -97,7 +97,7 @@ class DexAssistActivity : ComponentActivity() {
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
                         .padding(18.dp)
                 ) {
-                    Text(text = "🎙", fontSize = 34.sp)
+                    com.purrsi.ui.DexIconMic(size = 34.dp, tint = Color.White)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = when {
@@ -110,8 +110,8 @@ class DexAssistActivity : ComponentActivity() {
                     if (locked) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (fa) "🔒 گوشی قفل است؛ پرسی اطلاعات شخصی شما را نمی‌گوید و قفل را باز نمی‌کند."
-                            else "🔒 The phone is locked — Purrsi keeps your personal info private and never unlocks it.",
+                            text = if (fa) "گوشی قفل است؛ پرسی اطلاعات شخصی شما را نمی‌گوید و قفل را باز نمی‌کند."
+                            else "The phone is locked — Purrsi keeps your personal info private and never unlocks it.",
                             color = Color(0xFF9CA3AF), fontSize = 12.sp, textAlign = TextAlign.Center
                         )
                     }
@@ -124,7 +124,12 @@ class DexAssistActivity : ComponentActivity() {
                                 .background(Color(0xFF2A2A3A))
                                 .clickable { com.purrsi.live.DexLiveCameraActivity.open(this@DexAssistActivity); finish() }
                                 .padding(horizontal = 18.dp, vertical = 10.dp)
-                        ) { Text(text = if (fa) "📷 دوربین" else "📷 Camera", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                com.purrsi.ui.DexIconEye(size = 15.dp, tint = Color.White)
+                                Text(text = if (fa) "دوربین" else "Camera", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))

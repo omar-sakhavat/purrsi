@@ -23,12 +23,12 @@ object DexCatMood {
         val en: String
     ) {
         SLEEPY(R.drawable.atlas_sleep, 8, "خوابم میاد… زززز", "So sleepy… zzz"),
-        LIVELY(R.drawable.atlas_idea, 8, "صبح بخیر! پر انرژی‌ام ☀️", "Good morning! Full of energy ☀️"),
-        HAPPY(R.drawable.atlas_thumbs_up, 6, "خیلی خوش گذشت 💜", "That was fun 💜"),
-        PURRING(R.drawable.atlas_thumbs_up, 4, "خرررر… 💜", "Purrrr… 💜"),
+        LIVELY(R.drawable.atlas_idea, 8, "صبح بخیر! پر انرژی‌ام ", "Good morning! Full of energy "),
+        HAPPY(R.drawable.atlas_thumbs_up, 6, "خیلی خوش گذشت ", "That was fun "),
+        PURRING(R.drawable.atlas_thumbs_up, 4, "خرررر… ", "Purrrr… "),
         BORED(R.drawable.atlas_waiting, 4, "حوصله‌ام سر رفته… بازی کنیم؟", "I'm bored… play with me?"),
-        LOW_BATTERY(R.drawable.atlas_sad, 6, "باتری کمه… شارژم کن 🔋", "Battery's low… charge me 🔋"),
-        CHARGING(R.drawable.atlas_coffee, 4, "دارم انرژی می‌گیرم ⚡", "Recharging ⚡"),
+        LOW_BATTERY(R.drawable.atlas_sad, 6, "باتری کمه… شارژم کن ", "Battery's low… charge me "),
+        CHARGING(R.drawable.atlas_coffee, 4, "دارم انرژی می‌گیرم ", "Recharging "),
         CALM(R.drawable.atlas_sit, 8, "همین‌جام، کنارت", "Right here with you");
     }
 

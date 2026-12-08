@@ -1584,7 +1584,7 @@ class GeminiLiveClient(
                             // v14.3.3: answered asynchronously with real snippets (own toolResponse)
                             val q = args?.optString("query").orEmpty()
                             val fa = PurrsiPreferences.getUiLanguage(context) == UiLanguage.FA || q.any { it.code in 0x0600..0x06FF }
-                            scope.launch(Dispatchers.Main.immediate) { lastActionStatus.value = if (fa) "🔎 در حال جستجو در وب…" else "🔎 Searching the web…" }
+                            scope.launch(Dispatchers.Main.immediate) { lastActionStatus.value = if (fa) "در حال جستجو در وب…" else "Searching the web…" }
                             scope.launch(Dispatchers.IO) {
                                 val r = runCatching { DexWebSearch.search(context, q, 4, 8_000) }
                                     .onFailure { DexDiagLog.fail("LIVE", "web tool", it) }.getOrNull()

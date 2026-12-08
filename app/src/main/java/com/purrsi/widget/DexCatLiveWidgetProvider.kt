@@ -103,7 +103,7 @@ class DexCatLiveWidgetProvider : AppWidgetProvider() {
             val text = when (mood) {
                 DexCatMood.Mood.LOW_BATTERY -> {
                     val pct = DexCatMood.battery(context).pct
-                    if (isFa) "باتری ${DexBidi.num(pct, true)}٪… شارژم کن 🔋" else "Battery $pct%… charge me 🔋"
+                    if (isFa) "باتری ${DexBidi.num(pct, true)}٪… شارژم کن " else "Battery $pct%… charge me "
                 }
                 else -> if (isFa) mood.fa else mood.en
             }
@@ -112,10 +112,10 @@ class DexCatLiveWidgetProvider : AppWidgetProvider() {
             v.setTextViewText(
                 R.id.catlive_sub,
                 when {
-                    pets > 0 && isFa -> "امروز ${DexBidi.num(pets, true)} بار نوازشم کردی 💜"
-                    pets > 0 -> "Petted $pets× today 💜"
-                    isFa -> "برای نوازش بزن 🐾"
-                    else -> "Tap to pet me 🐾"
+                    pets > 0 && isFa -> "امروز ${DexBidi.num(pets, true)} بار نوازشم کردی "
+                    pets > 0 -> "Petted $pets× today "
+                    isFa -> "برای نوازش بزن "
+                    else -> "Tap to pet me "
                 }
             )
             v.setTextViewText(R.id.catlive_talk_lbl, if (isFa) "با پرسی بگو" else "Talk to Purrsi")

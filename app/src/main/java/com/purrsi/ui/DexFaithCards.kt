@@ -137,21 +137,21 @@ fun DexHijriOccasionBlock(isFa: Boolean, city: DexCity, date: LocalDate) {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { open = !open }) {
             Text(
-                "🌙 " + DexHijri.format(hijri, isFa) + if (open) "  ▴" else "  ▾",
+                "" + DexHijri.format(hijri, isFa) + if (open) "  ▴" else "  ▾",
                 color = DexTextMuted, fontSize = 11.sp, style = style
             )
         }
         Spacer(Modifier.height(4.dp))
         if (todays.isNotEmpty()) {
             Text(
-                (if (isFa) "امروز: " else "Today: ") + todays.joinToString(" · ") { it.emoji + " " + it.name(isFa) },
+                (if (isFa) "امروز: " else "Today: ") + todays.joinToString(" · ") { it.name(isFa) },
                 color = DexTealDot, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = style
             )
         } else if (next != null) {
             val days = (next.first.toEpochDay() - date.toEpochDay()).toInt()
             val whenTxt = if (isFa) (if (days == 1) "فردا" else "${faN(days, true)} روز دیگر") else (if (days == 1) "Tomorrow" else "In $days days")
             Text(
-                "📅 $whenTxt: " + next.second.joinToString(" · ") { it.emoji + " " + it.name(isFa) },
+                "$whenTxt: " + next.second.joinToString(" · ") { it.name(isFa) },
                 color = DexTextPrimary.copy(alpha = 0.85f), fontSize = 11.5.sp, style = style
             )
         }
@@ -204,7 +204,7 @@ fun DexRamadanBlock(isFa: Boolean, city: DexCity, date: LocalDate) {
         if (until == 0) {
             val day = DexPrayerTimes.compute(city, date)
             Text(
-                if (isFa) "🌙 رمضان مبارک، روز ${faN(DexRamadan.dayOf(date, offset), true)}" else "🌙 Ramadan Mubarak · day ${DexRamadan.dayOf(date, offset)}",
+                if (isFa) "رمضان مبارک، روز ${faN(DexRamadan.dayOf(date, offset), true)}" else "Ramadan Mubarak · day ${DexRamadan.dayOf(date, offset)}",
                 color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, style = style
             )
             Spacer(Modifier.height(3.dp))
@@ -215,7 +215,7 @@ fun DexRamadanBlock(isFa: Boolean, city: DexCity, date: LocalDate) {
             )
         } else {
             Text(
-                if (isFa) "🌙 ${faN(until, true)} روز تا ماه رمضان" else "🌙 $until days until Ramadan",
+                if (isFa) "${faN(until, true)} روز تا ماه رمضان" else "$until days until Ramadan",
                 color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = style
             )
         }
@@ -320,7 +320,10 @@ fun DexQiblaDialog(isFa: Boolean, city: DexCity, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(if (isFa) "🧭 قبله‌نما" else "🧭 Qibla", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, style = style)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DexIconGlobe(size = 20.dp, tint = Color.White)
+                    Text(if (isFa) "قبله‌نما" else "Qibla", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, style = style)
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     if (isFa) "${city.name(true)}، ${faN(qibla.roundToInt(), true)}° از شمال" else "${city.name(false)} · ${qibla.roundToInt()}° from north",
@@ -364,7 +367,7 @@ fun DexQiblaDialog(isFa: Boolean, city: DexCity, onDismiss: () -> Unit) {
                         val kr = rad - 2.dp.toPx()
                         paint.textSize = 22.sp.toPx()
                         drawContext.canvas.nativeCanvas.drawText(
-                            "🕋", cx + (kr * kotlin.math.sin(qa)).toFloat(), cy - (kr * kotlin.math.cos(qa)).toFloat() + 8.dp.toPx(), paint
+                            "", cx + (kr * kotlin.math.sin(qa)).toFloat(), cy - (kr * kotlin.math.cos(qa)).toFloat() + 8.dp.toPx(), paint
                         )
                     }
                     // arrow: points to the qibla relative to the top of the phone
@@ -397,8 +400,8 @@ fun DexQiblaDialog(isFa: Boolean, city: DexCity, onDismiss: () -> Unit) {
                 if (hasSensor && accuracy < SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (isFa) "⚠️ قطب‌نما دقیق نیست: گوشی را چند بار در هوا به شکل ۸ بچرخان و از وسایل فلزی دور شو."
-                        else "⚠️ Compass needs calibration: wave the phone in a figure-8 away from metal.",
+                        if (isFa) "قطب‌نما دقیق نیست: گوشی را چند بار در هوا به شکل ۸ بچرخان و از وسایل فلزی دور شو."
+                        else "Compass needs calibration: wave the phone in a figure-8 away from metal.",
                         color = Color(0xFFF5C451), fontSize = 12.sp, style = style
                     )
                 }
@@ -442,7 +445,7 @@ fun DexTasbihCard(isFa: Boolean) {
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("📿", fontSize = 16.sp)
+            DexIconGrid(size = 16.dp, tint = DexPurpleGlow)
             Spacer(Modifier.width(8.dp))
             Text(if (isFa) "تسبیح‌شمار" else "Tasbih", color = DexTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(

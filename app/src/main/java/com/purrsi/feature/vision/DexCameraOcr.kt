@@ -15,7 +15,7 @@ import java.io.File
 /**
  * v14.0 (wave 6) — camera / gallery picture → text (on the phone, [DexOcr]) → translation
  * ([com.purrsi.feature.translate.DexTranslate.translateText]: Gemini → ML Kit offline → Cloudflare).
- * Optional «✨ دقیق‌تر» sends the picture to Gemini (free key) to read + translate in one go.
+ * Optional « دقیق‌تر» sends the picture to Gemini (free key) to read + translate in one go.
  */
 object DexCameraOcr {
 

@@ -173,10 +173,10 @@ object DexWebSearch {
 
     /** Short status line for the island / HUD. */
     fun statusLine(r: Result?, fa: Boolean): String = when {
-        r == null -> if (fa) "🔎 جستجوی وب فعلاً در دسترس نیست" else "🔎 Web search unavailable right now"
-        r.error == "invalid key" -> if (fa) "🔎 کلید Tavily رد شد؛ در تنظیمات اصلاحش کنید" else "🔎 Tavily key rejected — update it in Settings"
-        r.hits.isEmpty() -> if (fa) "🔎 نتیجه‌ای از وب نیامد" else "🔎 No web results"
-        else -> "🔎 " + r.hits.map { it.domain }.distinct().take(3).joinToString(" · ")
+        r == null -> if (fa) "جستجوی وب فعلاً در دسترس نیست" else "Web search unavailable right now"
+        r.error == "invalid key" -> if (fa) "کلید Tavily رد شد؛ در تنظیمات اصلاحش کنید" else "Tavily key rejected — update it in Settings"
+        r.hits.isEmpty() -> if (fa) "نتیجه‌ای از وب نیامد" else "No web results"
+        else -> "" + r.hits.map { it.domain }.distinct().take(3).joinToString(" · ")
     }
 
     @Volatile private var warmed = false

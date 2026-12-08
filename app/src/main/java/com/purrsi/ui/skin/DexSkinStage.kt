@@ -441,8 +441,8 @@ private fun GlassHero(mood: String, energy: Int, isFa: Boolean, focusActive: Boo
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                GlassChip(if (focusActive) (if (isFa) "⏱ تمرکز" else "⏱ Focus") else (if (isFa) "🎧 آماده" else "🎧 Ready"))
-                GlassChip(if (isFa) "✨ شاد" else "✨ Happy")
+                GlassChip(if (focusActive) (if (isFa) "تمرکز" else "Focus") else (if (isFa) "آماده" else "Ready"))
+                GlassChip(if (isFa) "شاد" else "Happy")
             }
         }
         Box(Modifier.wrapContentSize(), contentAlignment = Alignment.Center) { sprite() }
@@ -594,7 +594,7 @@ private fun BrutalHero(fx: Boolean, energy: Int, level: Int, isFa: Boolean, spri
                 .brutalBox(Color.White, radius = 14.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 11.dp, vertical = 7.dp)
         )
         Text(
-            (if (isFa) "انرژی ${DexBidi.num(energy, true)}٪ ⚡" else "Energy $energy% ⚡"),
+            (if (isFa) "انرژی ${DexBidi.num(energy, true)}٪ " else "Energy $energy% "),
             color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.BottomStart).padding(14.dp).graphicsLayer { rotationZ = -7f }
                 .brutalBox(Color(0xFFB8FF3C), radius = 10.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 8.dp, vertical = 3.dp)

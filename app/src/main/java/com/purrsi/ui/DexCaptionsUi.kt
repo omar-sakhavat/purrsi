@@ -80,8 +80,8 @@ fun DexCaptionBubble(state: CaptionState, isFa: Boolean, modifier: Modifier = Mo
             ) { Text("CC", color = Color(0xFF04201C), fontSize = 9.sp, fontWeight = FontWeight.Black) }
             Spacer(Modifier.width(7.dp))
             Text(
-                text = if (state.source == CaptionSource.MEDIA) (if (isFa) "🔊 صدای گوشی" else "🔊 Phone audio")
-                else (if (isFa) "🎙 میکروفون" else "🎙 Microphone"),
+                text = if (state.source == CaptionSource.MEDIA) (if (isFa) "صدای گوشی" else "Phone audio")
+                else (if (isFa) "میکروفون" else "Microphone"),
                 color = CapMuted, fontSize = 10.sp, style = font
             )
             Spacer(Modifier.width(6.dp))
@@ -152,7 +152,7 @@ fun DexLiveCaptionsCard(isFa: Boolean) {
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("💬", fontSize = 16.sp)
+            DexIconChat(size = 16.dp, tint = DexTealDot)
             Spacer(Modifier.width(8.dp))
             Text(
                 if (isFa) "زیرنویس زنده" else "Live captions",
@@ -198,11 +198,11 @@ fun DexLiveCaptionsCard(isFa: Boolean) {
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CapButton(
-                if (isFa) "🎙 میکروفون" else "🎙 Microphone",
+                if (isFa) "میکروفون" else "Microphone",
                 st.active && st.source == CaptionSource.MIC, Modifier.weight(1f)
             ) { DexCaptions.toggle(context, CaptionSource.MIC) }
             CapButton(
-                if (isFa) "🔊 صدای ویدیو" else "🔊 Video audio",
+                if (isFa) "صدای ویدیو" else "Video audio",
                 st.active && st.source == CaptionSource.MEDIA, Modifier.weight(1f)
             ) { DexCaptions.toggle(context, CaptionSource.MEDIA) }
         }
@@ -271,7 +271,7 @@ fun DexQuickTranslateBox(isFa: Boolean, lang: String) {
                     .padding(horizontal = 10.dp, vertical = 9.dp)
             ) {
                 if (text.isEmpty()) Text(
-                    if (isFa) "✍️ متن را بنویس تا ترجمه کنم…" else "✍️ Type text to translate…",
+                    if (isFa) "متن را بنویس تا ترجمه کنم…" else "Type text to translate…",
                     color = DexTextMuted, fontSize = 12.sp, style = style
                 )
                 BasicTextField(

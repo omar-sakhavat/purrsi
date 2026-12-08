@@ -190,7 +190,7 @@ fun DynamicIslandNotchBar(
     /** v13.13: live captions (the text is in the separate caption bubble); long-press stops them. */
     captions: com.purrsi.feature.translate.CaptionState? = null,
     onCaptionsLongPress: () -> Unit = {},
-    /** v13.13: non-null while the voice loop runs as the two-way interpreter, e.g. "🌍 انگلیسی". */
+    /** v13.13: non-null while the voice loop runs as the two-way interpreter, e.g. "انگلیسی". */
     interpreterLabel: String? = null,
     /** v14.0: voice note being recorded — tap saves, long-press cancels. */
     recording: com.purrsi.feature.voicenotes.RecState? = null,
@@ -634,11 +634,11 @@ private fun CompactIsland(
             IslandMode.PRAYER -> Box(
                 modifier = Modifier.size(22.dp).clip(CircleShape).background(IslandTeal.copy(alpha = 0.20f)),
                 contentAlignment = Alignment.Center
-            ) { Text("🕌", fontSize = 11.sp) }
+            ) { DexIconPortal(size = 12.dp, tint = IslandTeal) }
             IslandMode.TASBIH -> Box(
                 modifier = Modifier.size(22.dp).clip(CircleShape).background(IslandGreen.copy(alpha = 0.20f)),
                 contentAlignment = Alignment.Center
-            ) { Text("📿", fontSize = 11.sp) }
+            ) { DexIconGrid(size = 12.dp, tint = IslandGreen) }
             IslandMode.CLOCK -> ClockLeading(clock)
             IslandMode.NAV -> Box(
                 modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(IslandGreen.copy(alpha = 0.22f)),
@@ -769,7 +769,8 @@ private fun CompactIsland(
                 val hearing = captions?.hearing == true || captions?.busy == true
                 Box(Modifier.size(6.dp).clip(CircleShape).background(if (hearing) IslandTeal else IslandMuted.copy(alpha = 0.6f)))
                 Spacer(modifier = Modifier.width(5.dp))
-                Text(if (captions?.source == com.purrsi.feature.translate.CaptionSource.MEDIA) "🔊" else "🎙", fontSize = 11.sp)
+                if (captions?.source == com.purrsi.feature.translate.CaptionSource.MEDIA) DexIconMusicNote(size = 12.dp, tint = IslandTeal)
+                else DexIconMic(size = 12.dp, tint = IslandTeal)
             }
             IslandMode.RECORDING -> {
                 val ms = recording?.elapsedMs ?: 0L
@@ -822,9 +823,9 @@ private fun EventIsland(event: IslandEvent?, isFa: Boolean) {
                 IslandEventKind.DOWNLOAD_DONE -> DexIconCheck(size = 19.dp, tint = accent)
                 IslandEventKind.TRANSLATED -> DexIconGlobe(size = 19.dp, tint = accent)
                 IslandEventKind.MEMORY -> DexIconCheck(size = 19.dp, tint = accent)
-                IslandEventKind.VOICE_NOTE -> Text("🎙", fontSize = 17.sp)
-                IslandEventKind.SCREEN -> Text("👁", fontSize = 17.sp)
-                IslandEventKind.GAME_OVER -> Text("⭐", fontSize = 17.sp)
+                IslandEventKind.VOICE_NOTE -> DexIconMic(size = 18.dp, tint = accent)
+                IslandEventKind.SCREEN -> DexIconEye(size = 18.dp, tint = accent)
+                IslandEventKind.GAME_OVER -> DexIconSparkle(size = 18.dp, tint = accent)
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -1300,9 +1301,9 @@ private fun ClockLeading(clock: com.purrsi.feature.island.ClockState?) {
     val c = clock ?: return
     val now = rememberTickingNow(clockRunning(c), 500L)
     if (c.showsTimer) {
-        LiveRing(c.timer.progress(now), IslandOrange, 22.dp) { Text("⏳", fontSize = 9.sp) }
+        LiveRing(c.timer.progress(now), IslandOrange, 22.dp) { DexIconClock(size = 12.dp, tint = IslandOrange) }
     } else {
-        LiveRing((c.stopwatch.elapsed(now) % 60_000L) / 60_000f, IslandOrange, 22.dp) { Text("⏱", fontSize = 9.sp) }
+        LiveRing((c.stopwatch.elapsed(now) % 60_000L) / 60_000f, IslandOrange, 22.dp) { DexIconClock(size = 12.dp, tint = IslandOrange) }
     }
 }
 
@@ -1430,7 +1431,7 @@ private fun GameIsland(game: com.purrsi.feature.pet.StarGameState?, isFa: Boolea
                 fontSize = if (waiting) 13.sp else 18.sp, fontWeight = FontWeight.Black, style = font, maxLines = 1
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🏆", fontSize = 8.sp)
+                DexIconCrown(size = 9.dp, tint = Color(0xFFFFC53D))
                 Spacer(Modifier.width(2.dp))
                 Text(DexBidi.num(g.best, isFa), color = IslandMuted, fontSize = 9.sp, maxLines = 1)
             }

@@ -186,9 +186,9 @@ class V1314OfflineTest {
     fun ageLabels() {
         val now = 1_800_000_000_000L
         assertNull(dexAgeLabel(now - 10 * 60_000L, now, true, online = true))
-        assertEquals("🕘 به‌روزرسانی: ۱۰ دقیقه پیش، آفلاین", dexAgeLabel(now - 10 * 60_000L, now, true, online = false))
-        assertEquals("🕘 به‌روزرسانی: ۳ ساعت پیش", dexAgeLabel(now - 3 * 3_600_000L, now, true, online = true))
-        assertEquals("🕘 Updated 2 days ago · offline", dexAgeLabel(now - 50 * 3_600_000L, now, false, online = false))
+        assertEquals("به‌روزرسانی: ۱۰ دقیقه پیش، آفلاین", dexAgeLabel(now - 10 * 60_000L, now, true, online = false))
+        assertEquals("به‌روزرسانی: ۳ ساعت پیش", dexAgeLabel(now - 3 * 3_600_000L, now, true, online = true))
+        assertEquals("Updated 2 days ago · offline", dexAgeLabel(now - 50 * 3_600_000L, now, false, online = false))
         assertNull(dexAgeLabel(0L, now, true, online = false))
     }
 }

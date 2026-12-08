@@ -61,6 +61,9 @@ jobs:
             exit 1
           fi
 
+      - name: Enforce emoji-free production UI policy
+        run: python3 tools/check_no_emoji.py
+
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
         env:
           # Purrsi 1.1: in-app updates ask this small Cloudflare Worker (tools/update-server); empty -> updates off

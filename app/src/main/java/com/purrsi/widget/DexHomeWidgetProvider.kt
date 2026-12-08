@@ -96,8 +96,8 @@ class DexHomeWidgetProvider : AppWidgetProvider() {
                 makeLaunchPendingIntent(context, reqCode = 104, openTab = 2, openSubTab = 0, quickAction = "brief")
             )
             // v14.3.5: Gemini-Live-style camera + «کی پیام داده؟» (answered on the phone from the notification store)
-            views.setTextViewText(R.id.widget_lbl_camera, if (isFa) "📷 دوربین زنده" else "📷 Live camera")
-            views.setTextViewText(R.id.widget_lbl_msgs, if (isFa) "💬 کی پیام داده؟" else "💬 Who wrote?")
+            views.setTextViewText(R.id.widget_lbl_camera, if (isFa) "دوربین زنده" else "Live camera")
+            views.setTextViewText(R.id.widget_lbl_msgs, if (isFa) "کی پیام داده؟" else "Who wrote?")
             views.setOnClickPendingIntent(
                 R.id.widget_btn_camera,
                 PendingIntent.getActivity(

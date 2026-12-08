@@ -52,14 +52,18 @@ jobs:
             printf "storeFile=signing/purrsi-permanent-key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" \
               "$SIGNING_STORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD" > keystore.properties
           fi
-      - name: assembleRelease (unit tests run in a parallel job - v14.3.5 fast mode)
+      - name: Enforce emoji-free production UI policy
+        run: python3 tools/check_no_emoji.py
+      - name: Build QA Purrsi and Tester APKs (unit tests run in parallel)
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease -PdexQaX86=true -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=4 --stacktrace
+          ./gradlew :app:assembleRelease :tester:assembleRelease -PdexQaX86=true -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=4 --stacktrace
       - uses: actions/upload-artifact@v7
         with:
           name: qa-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            tester/build/outputs/apk/release/*.apk
           retention-days: 1
 
   unit-tests:
@@ -78,7 +82,7 @@ jobs:
       - name: testReleaseUnitTest
         run: |
           chmod +x gradlew
-          ./gradlew testReleaseUnitTest -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=4 --stacktrace
+          ./gradlew testReleaseUnitTest :tester:testReleaseUnitTest -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=4 --stacktrace
       - name: Upload unit test report
         if: always()
         uses: actions/upload-artifact@v7
