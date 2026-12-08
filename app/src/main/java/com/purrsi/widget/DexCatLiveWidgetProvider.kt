@@ -53,7 +53,7 @@ class DexCatLiveWidgetProvider : AppWidgetProvider() {
     }
 
     private fun onFrame(context: Context) {
-        val mgr = AppWidgetManager.getInstance(context) ?: return@runCatching
+        val mgr = AppWidgetManager.getInstance(context) ?: return
         val ids = mgr.getAppWidgetIds(ComponentName(context, DexCatLiveWidgetProvider::class.java))
         if (ids.isEmpty()) {
             cancelFrame(context)

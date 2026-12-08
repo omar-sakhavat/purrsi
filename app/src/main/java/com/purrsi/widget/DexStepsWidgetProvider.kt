@@ -51,12 +51,12 @@ class DexStepsWidgetProvider : AppWidgetProvider() {
             if (steps == null) {
                 v.setTextViewText(R.id.steps_count, "—")
                 v.setTextViewText(R.id.steps_sub, if (isFa) "برای شمارش قدم بزن" else "Tap to count steps")
-                v.setProgress(R.id.steps_ring, 0)
+                v.setInt(R.id.steps_ring, "setProgress", 0)
             } else {
                 val goal = DEFAULT_GOAL
                 val pct = ((steps.toFloat() / goal) * 100f).coerceIn(0f, 100f).toInt()
                 v.setTextViewText(R.id.steps_count, DexBidi.num(steps, isFa))
-                v.setProgress(R.id.steps_ring, pct)
+                v.setInt(R.id.steps_ring, "setProgress", pct)
                 val km = (steps * 0.75 / 1000.0)
                 val kcal = (steps * 0.04).toInt()
                 val kmS = java.lang.String.format(java.util.Locale.US, "%.1f", km).replace('.', '٫')
