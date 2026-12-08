@@ -51,7 +51,7 @@ AAPT2 = f"{BUILD_TOOLS}/aapt2"
 DEXDUMP = f"{BUILD_TOOLS}/dexdump"
 ZIPALIGN = f"{BUILD_TOOLS}/zipalign"
 APKSIGNER = f"{BUILD_TOOLS}/apksigner"
-EXPECTED_SHA256 = "ad922b81de3ac1d47a1cc3a2937bb7cb2f39345acdb842d0c3c498eee3963fc5"
+EXPECTED_SHA256 = "7f8da56d4ede9bb5f17a4166a41b64902ebb3ef0c1a22a879fab35336dccf5f0"  # Purrsi permanent key (CN=Purrsi)
 
 
 def fail(msg: str) -> None:
@@ -152,8 +152,10 @@ def main() -> None:
     if not m_pkg:
         fail("Could not parse package badging!")
     pkg_name, ver_code, ver_name = m_pkg.groups()
-    if int(ver_code) < 15:
-        fail(f"Expected versionCode >= 15 (v12.0.0+), got {ver_name} (versionCode={ver_code})")
+    if pkg_name not in ("app.purrsi", "app.purrsi.tester"):
+        fail(f"Unexpected applicationId {pkg_name} (expected app.purrsi)")
+    if int(ver_code) < 1:
+        fail(f"Expected versionCode >= 1 (Purrsi 1.0.0+), got {ver_name} (versionCode={ver_code})")
     ok(f"Package badging verified: {pkg_name} v{ver_name} (versionCode={ver_code})")
 
     xmltree = subprocess.check_output([AAPT2, "dump", "xmltree", apk, "--file", "AndroidManifest.xml"], text=True)
