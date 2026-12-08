@@ -73,14 +73,20 @@ class DexOnboardingActivity : ComponentActivity() {
 
     companion object {
         private const val K_DONE = "purr_onboarding_done"
+        /** Purrsi 1.2: set when onboarding has shown the notification-permission row, so MainActivity
+         *  doesn't prompt a second time right after the user has just answered (or skipped) it. */
+        private const val K_NOTIF_ASKED = "purr_notif_perm_asked"
 
         fun isDone(c: Context): Boolean = PurrsiPreferences.getPrefs(c).getBoolean(K_DONE, false)
         fun markDone(c: Context) { PurrsiPreferences.getPrefs(c).edit().putBoolean(K_DONE, true).apply() }
+        fun notifAsked(c: Context): Boolean = PurrsiPreferences.getPrefs(c).getBoolean(K_NOTIF_ASKED, false)
 
         /** Called from MainActivity.onCreate. */
         fun maybeShow(from: android.app.Activity) {
             if (isDone(from)) return
             if (PurrsiPreferences.getApiKey(from).isNotBlank()) { markDone(from); return } // existing user
+            // Onboarding will ask for notifications itself — record that so MainActivity doesn't re-prompt.
+            PurrsiPreferences.getPrefs(from).edit().putBoolean(K_NOTIF_ASKED, true).apply()
             runCatching { from.startActivity(Intent(from, DexOnboardingActivity::class.java)) }
         }
     }

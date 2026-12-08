@@ -598,7 +598,14 @@ private fun PurrsiFlagshipApp(
         smartClipboardController.start()
         PurrsiSoundEngine.ensureInitialized(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            // Purrsi 1.2: if first-run onboarding is about to / did ask for notifications, don't re-prompt
+            // here — that was the double notification-permission prompt. Only ask if onboarding never ran
+            // (e.g. an existing user) and we still haven't asked.
+            val onboardingAsked = runCatching {
+                com.purrsi.feature.onboarding.DexOnboardingActivity.notifAsked(context)
+            }.getOrDefault(false)
+            if (!onboardingAsked &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
             ) {
                 notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

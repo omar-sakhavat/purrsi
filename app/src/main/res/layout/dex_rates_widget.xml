@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Purrsi 1.2: exchange rates widget — USD/EUR/GBP in AFN and Toman -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rates_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/dex_widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/rates_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="💱 نرخ ارز"
+        android:textColor="#F4F4F6"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/rates_col_afn"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView android:id="@+id/rates_afn_h" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AFN" android:textColor="#9CA3AF" android:textSize="10sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/rates_afn_usd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#F4F4F6" android:textSize="11sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/rates_afn_eur" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#C9CCDA" android:textSize="11sp"/>
+            <TextView android:id="@+id/rates_afn_gbp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#C9CCDA" android:textSize="11sp"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rates_col_tom"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView android:id="@+id/rates_tom_h" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Toman" android:textColor="#9CA3AF" android:textSize="10sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/rates_tom_usd" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#F4F4F6" android:textSize="11sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/rates_tom_eur" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#C9CCDA" android:textSize="11sp"/>
+            <TextView android:id="@+id/rates_tom_gbp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#C9CCDA" android:textSize="11sp"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rates_foot"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="—"
+        android:textColor="#9CA3AF"
+        android:textSize="9sp" />
+</LinearLayout>

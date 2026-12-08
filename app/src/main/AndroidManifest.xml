@@ -356,6 +356,84 @@
                 android:resource="@xml/dex_cat_widget_info" />
         </receiver>
 
+        <!-- Purrsi 1.2 big clock widget (time, Shamsi + Hijri date, weather) -->
+        <receiver
+            android:name=".widget.DexClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/dex_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dex_clock_widget_info" />
+        </receiver>
+
+        <!-- Purrsi 1.2 exchange-rates widget (USD/EUR/GBP in AFN + Toman) -->
+        <receiver
+            android:name=".widget.DexRatesWidgetProvider"
+            android:exported="true"
+            android:label="@string/dex_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dex_rates_widget_info" />
+        </receiver>
+
+        <!-- Purrsi 1.2 1x1 talk-to-Purrsi mic button -->
+        <receiver
+            android:name=".widget.DexMicWidgetProvider"
+            android:exported="true"
+            android:label="@string/dex_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dex_mic_widget_info" />
+        </receiver>
+
+        <!-- Purrsi 1.2 live focus-timer widget with countdown -->
+        <receiver
+            android:name=".widget.DexFocusWidgetProvider"
+            android:exported="true"
+            android:label="@string/dex_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dex_focus_widget_info" />
+        </receiver>
+
+        <!-- Purrsi 1.2 live animated cat widget (frame-cycling + talk button) -->
+        <receiver
+            android:name=".widget.DexCatLiveWidgetProvider"
+            android:exported="true"
+            android:label="@string/dex_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dex_catlive_widget_info" />
+        </receiver>
+
+        <!-- Purrsi 1.2 today's steps widget with progress ring -->
+        <receiver
+            android:name=".widget.DexStepsWidgetProvider"
+            android:exported="true"
+            android:label="@string/dex_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dex_steps_widget_info" />
+        </receiver>
+
         <!-- in-app update FileProvider (ota/ cache) -->
         <provider
             android:name="androidx.core.content.FileProvider"

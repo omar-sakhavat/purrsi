@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/dex_widget_desc"
+    android:initialLayout="@layout/dex_rates_widget"
+    android:previewLayout="@layout/dex_rates_widget"
+    android:previewImage="@drawable/preview_rates_widget"
+    android:minHeight="110dp"
+    android:minWidth="180dp"
+    android:minResizeHeight="96dp"
+    android:minResizeWidth="150dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="3"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

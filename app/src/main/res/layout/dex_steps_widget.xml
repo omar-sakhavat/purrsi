@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Purrsi 1.2: today's steps widget with progress ring -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/steps_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/dex_widget_bg"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="14dp">
+
+    <ProgressBar
+        android:id="@+id/steps_ring"
+        style="?android:attr/progressBarStyle"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:max="100"
+        android:progress="0" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/steps_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="—"
+            android:textColor="#F4F4F6"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/steps_lbl"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="قدم امروز"
+            android:textColor="#9CA3AF"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/steps_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:maxLines="1"
+            android:text="—"
+            android:textColor="#C9CCDA"
+            android:textSize="10.5sp" />
+    </LinearLayout>
+</LinearLayout>

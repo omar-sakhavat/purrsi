@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.view.View
 import android.widget.RemoteViews
 import com.purrsi.MainActivity
 import com.purrsi.R
@@ -66,6 +67,7 @@ class DexHomeWidgetProvider : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, R.layout.dex_home_widget)
+            views.setInt(R.id.widget_root, "setLayoutDirection", if (isFa) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
             views.setTextViewText(R.id.widget_title, title)
             views.setTextViewText(R.id.widget_subtitle, subtitle)
             views.setTextViewText(R.id.widget_lbl_voice, if (isFa) "مکالمه" else "Voice")

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/dex_widget_desc"
+    android:initialLayout="@layout/dex_steps_widget"
+    android:previewLayout="@layout/dex_steps_widget"
+    android:previewImage="@drawable/preview_steps_widget"
+    android:minHeight="110dp"
+    android:minWidth="140dp"
+    android:minResizeHeight="96dp"
+    android:minResizeWidth="120dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

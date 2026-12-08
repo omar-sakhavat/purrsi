@@ -5,6 +5,7 @@
     <string name="dex_today_widget_desc">Today: date, weather, live countdown to the next prayer, occasions and exchange rate.</string>
     <string name="dex_today_widget_label">Purrsi · Today</string>
     <string name="dex_widget_desc">Quick voice, AI chat, 25m focus, and daily briefing from your home screen.</string>
+    <string name="dex_widget_label">Purrsi Widget</string>
 
     <string name="shortcut_voice_short">Live Voice</string>
     <string name="shortcut_voice_long">Start Live Voice with Purrsi</string>

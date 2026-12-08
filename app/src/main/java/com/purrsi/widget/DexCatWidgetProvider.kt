@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.RemoteViews
 import com.purrsi.R
 import com.purrsi.data.PurrsiPreferences
@@ -60,6 +61,7 @@ class DexCatWidgetProvider : AppWidgetProvider() {
             val isFa = runCatching { PurrsiPreferences.getUiLanguage(context) == UiLanguage.FA }.getOrDefault(true)
             val mood = override ?: DexCatMood.current(context)
             val v = RemoteViews(context.packageName, R.layout.dex_cat_widget)
+            v.setInt(R.id.cat_root, "setLayoutDirection", if (isFa) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
             frame(context, mood)?.let { v.setImageViewBitmap(R.id.cat_img, it) }
             val text = when (mood) {
                 DexCatMood.Mood.LOW_BATTERY -> {

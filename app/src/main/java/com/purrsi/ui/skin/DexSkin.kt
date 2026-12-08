@@ -324,10 +324,14 @@ object DexSkinState {
      * v14.3.5 idle calm: after [CALM_AFTER_MS] without a touch (and no voice session) the ambient skin animations
      * (rings, aurora, scan lines, pulses) freeze on a still frame, so an untouched screen stops redrawing.
      * Any touch brings them back instantly.
+     *
+     * Purrsi 1.2: shortened from 45 s → 20 s. The 45 s window let the glass aurora redraw at ~60 fps for
+     * nearly a minute after the last interaction (measured as the MainActivity idle 56 fps). 20 s still feels
+     * alive when you're watching, but stops the wasteful redraws much sooner when the app is truly idle.
      */
     var calm: Boolean by mutableStateOf(false)
         private set
-    const val CALM_AFTER_MS = 45_000L
+    const val CALM_AFTER_MS = 20_000L
     @Volatile private var lastTouchMs = android.os.SystemClock.uptimeMillis()
 
     /** Purrsi 1.1: battery saver (core/DexPowerSaver) — low battery or Android power-saving mode. */

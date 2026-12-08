@@ -676,6 +676,8 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
     private val stretchState = mutableFloatStateOf(0f)
     private val wiggleState = mutableFloatStateOf(0f)
     private var lastBoredLineMs = 0L
+    /** Purrsi 1.2 — cooldown so big screen-covering acts (zoomies/flip/patrol/island/wall/laser) aren't back-to-back. */
+    private var lastBigActMs = 0L
     private val bubbleBiasState = mutableFloatStateOf(0f)
     private val bubbleBelowState = mutableStateOf(false)
     /** Real window params; [petParams] x/y is the *sprite's* on-screen top-left (logical position). */
@@ -3222,18 +3224,21 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
         if (count > 1) holdPose(PurrsiPose.SIU, 900L)
     }
 
-    /** Cat "zoomies": wind-up, sprint across the screen, skid, pant. */
+    /** Cat "zoomies": wind-up, sprint across the screen, skid, pant. Purrsi 1.2: stops partway, not pinned to the far corner. */
     private suspend fun actZoomies() {
         val fa = isFaState.value
         val dm = resources.displayMetrics
         val goLeft = petParams.x > dm.widthPixels / 2
-        val farX = if (goLeft) petMinX() + dpPx(8f).toInt() else petMaxX() - dpPx(8f).toInt()
+        // Purrsi 1.2: sprint most of the way but leave a margin from the screen edge so he doesn't park in a corner.
+        val margin = dpPx(70f).toInt()
+        val farX = if (goLeft) (petMinX() + margin).coerceAtLeast(petMinX() + 8)
+        else (petMaxX() - margin).coerceAtMost(petMaxX() - 8)
         showSpeech(lifeLine(fa, listOf("زومیز!!", "برووو!", "وقت دویدنه!"), listOf("ZOOMIES!!", "Gotta go fast!", "Sprint time!")), autoHideMs = 1500L)
         facingLeftState.value = goLeft
         holdPose(PurrsiPose.JUTSU, 260L)
         physicsEngine.spawnDashSpeedLines(if (goLeft) -1f else 1f, 0f, SystemClock.uptimeMillis())
         startPhysicsTickerIfNeeded()
-        walkPetSmoothlyTo(farX, petParams.y + dpPx(Random.nextInt(-30, 31).toFloat()).toInt(), speedDpPerSec = 330f)
+        walkPetSmoothlyTo(farX, petParams.y + dpPx(Random.nextInt(-30, 31).toFloat()).toInt(), speedDpPerSec = 300f)
         // skid to a stop
         currentPose.value = if (goLeft) PurrsiPose.DRAG_RIGHT else PurrsiPose.DRAG_LEFT
         val skid = dpPx(16f).toInt() * (if (goLeft) -1 else 1)
@@ -3257,15 +3262,16 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
     }
 
     /** Sit → doze off → wake up with a start. */
-    /** Purrsi 1.1 — tweens a float state (frame-paced), always ends exactly on [to]. */
+    /** Purrsi 1.1 — tweens a float state (vsync-locked, frame-paced), always ends exactly on [to]. */
     private suspend fun tweenFloat(state: androidx.compose.runtime.MutableFloatState, to: Float, ms: Long, easing: (Float) -> Float) {
         val from = state.floatValue
-        val start = SystemClock.uptimeMillis()
+        val durNs = ms.coerceAtLeast(16L) * 1_000_000L
+        val start = awaitVsyncNanos()
         while (true) {
-            val t = ((SystemClock.uptimeMillis() - start).toFloat() / ms).coerceIn(0f, 1f)
+            val now = awaitVsyncNanos()
+            val t = ((now - start).toFloat() / durNs).coerceIn(0f, 1f)
             state.floatValue = from + (to - from) * easing(t)
             if (t >= 1f) break
-            delay(16L)
         }
     }
 
@@ -3287,17 +3293,17 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
         }
     }
 
-    /** Purrsi 1.1 — quick flick of the body (the sprites have no separate tail), a damped wiggle. */
+    /** Purrsi 1.1 — quick flick of the body (the sprites have no separate tail), a damped wiggle. Vsync-locked. */
     private suspend fun actFlick() {
         try {
             val amp = if (Random.nextBoolean()) 4.5f else -4.5f
-            val start = SystemClock.uptimeMillis()
-            val dur = 820L
+            val durNs = 820L * 1_000_000L
+            val start = awaitVsyncNanos()
             while (true) {
-                val t = ((SystemClock.uptimeMillis() - start).toFloat() / dur).coerceIn(0f, 1f)
+                val now = awaitVsyncNanos()
+                val t = ((now - start).toFloat() / durNs).coerceIn(0f, 1f)
                 wiggleState.floatValue = amp * (1f - t) * kotlin.math.sin(t * 3f * 2f * Math.PI.toFloat())
                 if (t >= 1f) break
-                delay(16L)
             }
         } finally {
             wiggleState.floatValue = 0f
@@ -3411,8 +3417,12 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                 }
                 val justPlayed = mood == com.purrsi.feature.cat.DexCatMood.Mood.HAPPY
 
-                // ~40% of beats are micro-moves (look around / shuffle / hop / flick) when not in a calm context
-                val micro = !calmMode && Random.nextFloat() < 0.40f
+                // ~30% of beats are micro-moves (look around / shuffle / hop / flick) when not in a calm context.
+                // Purrsi 1.2: less constant twitching — micro-moves are a smaller share and big roaming acts
+                // have a cooldown so he doesn't dash across the screen over and over.
+                val micro = !calmMode && Random.nextFloat() < 0.30f
+                val bigActs = setOf(0, 4, 10, 13, 14, 17, 18) // screen-walk, wall, laser, zoomies, flip, patrol, island
+                val bigCooldownOk = nowMs - lastBigActMs > 35_000L
                 val act = if (micro) {
                     listOf(100, 100, 101, 101, 102, 103)[Random.nextInt(6)]
                 } else {
@@ -3426,12 +3436,16 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                         mood == com.purrsi.feature.cat.DexCatMood.Mood.BORED -> listOf(0, 11, 13, 16, 17, 103)
                         else -> listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
                     }
-                    val filtered = pool.filter { it !in recentActs }.ifEmpty { pool }
+                    // Purrsi 1.2: drop big acts from the pool if the cooldown hasn't elapsed, so he settles
+                    // between dashes instead of sprinting around for no reason.
+                    val filteredPool = if (bigCooldownOk) pool else pool.filter { it !in bigActs }.ifEmpty { listOf(1, 8, 15, 19) }
+                    val filtered = filteredPool.filter { it !in recentActs }.ifEmpty { filteredPool }
                     filtered[Random.nextInt(filtered.size)].also {
                         if (recentActs.size >= 5) recentActs.removeFirst()
                         recentActs.addLast(it)
                     }
                 }
+                if (bigActs.contains(act)) lastBigActMs = nowMs
                 lastAutonomousActMs = SystemClock.uptimeMillis()
 
                 when (act) {
