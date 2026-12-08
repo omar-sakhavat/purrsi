@@ -113,7 +113,7 @@ enum class DexSkin(
         DexPalette(
             bg = Color(0xFF020617), surface = Color(0xFF071425), card = Color(0xFF0A1C30),
             border = Color(0xFF14404A), grid = Color(0xFF0A1A26),
-            primary = Color(0xFF0E8C99), primaryBright = Color(0xFF5EEAD4), primaryGlow = Color(0xFF99F6E4),
+            primary = Color(0xFF0B7280), primaryBright = Color(0xFF5EEAD4), primaryGlow = Color(0xFF99F6E4),
             accent = Color(0xFF38BDF8), accent2 = Color(0xFFF59E0B),
             text = Color(0xFFE0FFFA), muted = Color(0xFF7FA7A9)
         )

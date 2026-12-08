@@ -9,10 +9,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -38,6 +41,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -470,13 +476,13 @@ fun DexSkinTabs(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f).height(38.dp).tabTrack(skin).padding(if (brutal) 5.dp else 3.dp)
+            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).tabTrack(skin).selectableGroup().padding(if (brutal) 5.dp else 3.dp)
         ) {
             labels.forEachIndexed { i, label ->
                 val sel = i == mainTab
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.weight(1f).fillMaxHeight().then(if (sel) Modifier.tabThumb(skin) else Modifier).clickable { onTab(i) }
+                    modifier = Modifier.weight(1f).fillMaxHeight().then(if (sel) Modifier.tabThumb(skin) else Modifier).selectable(selected = sel, role = Role.Tab) { onTab(i) }
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -493,15 +499,20 @@ fun DexSkinTabs(
             }
         }
         val iconTint = skinContent(skin, SkinRole.BUTTON)
-        TabIconButton(skin, onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
-        TabIconButton(skin, onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
-        if (showIslandButton) TabIconButton(skin, onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
+        TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
+        TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
+        if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
     }
 }
 
 @Composable
-private fun TabIconButton(skin: DexSkin, onClick: () -> Unit, active: Boolean = false, content: @Composable () -> Unit) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp).skinSurface(skin, SkinRole.BUTTON, active).clickable(onClick = onClick)) { content() }
+private fun TabIconButton(skin: DexSkin, label: String, onClick: () -> Unit, active: Boolean = false, content: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON, active)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick)
+    ) { content() }
 }
 
 private fun Modifier.tabTrack(skin: DexSkin): Modifier {
@@ -573,7 +584,7 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
     if (s.liveState == LiveState.LISTENING) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(onClick = a.onForceSend).padding(horizontal = 14.dp, vertical = 7.dp)
+            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(role = Role.Button, onClick = a.onForceSend).defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             DexIconSend(size = 12.dp, tint = fg)
             Spacer(Modifier.width(6.dp))
@@ -583,7 +594,7 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
         Text(
             if (s.isFa) "فعال‌سازی مجوز نمایش روی برنامه‌ها" else "Enable overlay permission",
             color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(onClick = a.onOverlayPerm).padding(horizontal = 14.dp, vertical = 7.dp)
+            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(role = Role.Button, onClick = a.onOverlayPerm).defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp)
         )
     }
 }
@@ -1165,7 +1176,7 @@ private fun CyberDockBtn(onClick: () -> Unit, active: Boolean, content: @Composa
 private fun RowScope.GlassNavBtn(active: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(46.dp).clip(CircleShape).background(if (active) Color(0xFFF472B6).copy(alpha = 0.35f) else Color.Transparent).clickable(onClick = onClick)
+        modifier = Modifier.size(48.dp).clip(CircleShape).background(if (active) Color(0xFFF472B6).copy(alpha = 0.35f) else Color.Transparent).clickable(role = Role.Button, onClick = onClick)
     ) { content() }
 }
 
@@ -1174,8 +1185,8 @@ private fun HoloSidePill(label: String, active: Boolean, onClick: () -> Unit, mo
     val p = DexSkin.HOLO.palette
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.height(38.dp).clip(RoundedCornerShape(50)).background(p.primaryBright.copy(alpha = if (active) 0.16f else 0.04f))
-            .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.3f), RoundedCornerShape(50)).clickable(onClick = onClick)
+        modifier = modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(50)).background(p.primaryBright.copy(alpha = if (active) 0.16f else 0.04f))
+            .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.3f), RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick)
     ) { Text(label, color = if (active) p.primaryBright else p.text.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
