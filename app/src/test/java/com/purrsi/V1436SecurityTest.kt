@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.core.DexLaunchGuard
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.diag.DexDiagLog
 import com.purrsi.update.DexUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,6 +87,20 @@ class V1436SecurityTest {
         val inside = pc.fromAi { pc.aiOrigin.get() == true }
         assertTrue(inside)
         assertFalse(pc.aiOrigin.get() == true)
+    }
+
+    @Test fun diagnosticTextRedactsPrivateData() {
+        val raw = "relay=https://example.invalid/private/path?key=sample user=person@example.invalid phone=+12025550123 token=sample-token"
+        val safe = DexDiagLog.sanitizeFreeText(raw)
+        assertFalse(safe.contains("https://"))
+        assertFalse(safe.contains("example.invalid"))
+        assertFalse(safe.contains("person@example.invalid"))
+        assertFalse(safe.contains("+12025550123"))
+        assertFalse(safe.contains("sample-token"))
+        assertTrue(safe.contains("[URL redacted]"))
+        assertTrue(safe.contains("[email redacted]"))
+        assertTrue(safe.contains("[phone redacted]"))
+        assertTrue(safe.contains("[credential redacted]"))
     }
 
     @Test fun testCodeOnlyInTestBuilds() {

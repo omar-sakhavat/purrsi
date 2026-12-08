@@ -40,6 +40,13 @@ object DexDiagLog {
             .replace(Regex("""AQ\.[0-9A-Za-z._-]{12,}"""), "AQ.***REDACTED")
             .replace(Regex("""github_pat_[0-9A-Za-z_]{12,}"""), "github_pat_***REDACTED")
             .replace(Regex("""ghp_[0-9A-Za-z]{12,}"""), "ghp_***REDACTED")
+            .replace(
+                Regex("""(?i)\b(?:api[\s_-]*key|access[\s_-]*token|authorization|token|secret)\s*[:=]\s*[^\s,;]+"""),
+                "[credential redacted]"
+            )
+            .replace(Regex("""(?i)\b(?:https?://|www\.)[^\s<>()\[\]{}]+"""), "[URL redacted]")
+            .replace(Regex("""(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b"""), "[email redacted]")
+            .replace(Regex("""(?<![\w])\+?(?:\d[\s().-]*){9,14}\d(?![\w])"""), "[phone redacted]")
             .take(maxLen)
     }
 
