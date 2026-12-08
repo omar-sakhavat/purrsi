@@ -1422,10 +1422,19 @@ object PurrsiPreferences {
         return root.toString(2)
     }
 
+    /** Current + pre-rename vault format names that [importVaultJson] accepts. */
+    val VAULT_FORMATS = setOf("purrsi-vault", "dexter-mobile-vault")
+
+    /** An array field, also when an older/hand-edited backup stored it as a JSON string. */
+    private fun vaultArray(root: JSONObject, key: String): JSONArray? =
+        root.optJSONArray(key) ?: root.optString(key, "").trim().takeIf { it.startsWith("[") }
+            ?.let { runCatching { JSONArray(it) }.getOrNull() }
+
     fun importVaultJson(context: Context, rawJson: String): Boolean {
         return runCatching {
             val root = JSONObject(rawJson.trim())
-            if (root.optString("vaultFormat") != "purrsi-vault" && !root.has("memories") && !root.has("quickNotes")) {
+            // Backups made before the rename say "dexter-mobile-vault" (.dexvault files); same field names.
+            if (root.optString("vaultFormat") !in VAULT_FORMATS && !root.has("memories") && !root.has("quickNotes")) {
                 return false
             }
             val ed = getPrefs(context).edit()
@@ -1438,10 +1447,10 @@ object PurrsiPreferences {
             if (root.has("focusTotalMinutes")) ed.putInt(KEY_FOCUS_TOTAL_MINUTES, root.optInt("focusTotalMinutes", 0).coerceAtLeast(0))
             if (root.has("companionEnergy")) ed.putInt(KEY_COMPANION_ENERGY, root.optInt("companionEnergy", 88).coerceIn(15, 100))
             if (root.has("companionBondXp")) ed.putInt(KEY_COMPANION_BOND_XP, root.optInt("companionBondXp", 24).coerceAtLeast(0))
-            root.optJSONArray("memories")?.let { ed.putString(KEY_MEMORIES_JSON, it.toString()) }
-            root.optJSONArray("quickNotes")?.let { ed.putString(KEY_QUICK_NOTES_JSON, it.toString()) }
-            root.optJSONArray("smartReminders")?.let { ed.putString(KEY_SMART_REMINDERS_JSON, it.toString()) }
-            root.optJSONArray("customRoutines")?.let { ed.putString(KEY_CUSTOM_ROUTINES_JSON, it.toString()) }
+            vaultArray(root, "memories")?.let { ed.putString(KEY_MEMORIES_JSON, it.toString()) }
+            vaultArray(root, "quickNotes")?.let { ed.putString(KEY_QUICK_NOTES_JSON, it.toString()) }
+            vaultArray(root, "smartReminders")?.let { ed.putString(KEY_SMART_REMINDERS_JSON, it.toString()) }
+            vaultArray(root, "customRoutines")?.let { ed.putString(KEY_CUSTOM_ROUTINES_JSON, it.toString()) }
             ed.commit()
             // v13.2: imported reminders were stored but never armed — schedule their alarms now.
             runCatching { com.purrsi.DexReminderReceiver.rescheduleAllPending(context) }

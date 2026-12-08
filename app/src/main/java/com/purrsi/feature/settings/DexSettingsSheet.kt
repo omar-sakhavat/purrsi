@@ -1069,7 +1069,7 @@ fun PurrsiSettingsSheet(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Vault Backup & Restore (.dexvault)
+                // Vault Backup & Restore (.purrvault; old .dexvault files still import)
                 var vaultStatusMsg by remember { mutableStateOf<String?>(null) }
                 val exportVaultLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.CreateDocument("application/json")
@@ -1121,14 +1121,14 @@ fun PurrsiSettingsSheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     SmallActionPill(
-                        label = if (isFa) "ذخیره فایل پشتیبان" else "Export .dexvault",
+                        label = if (isFa) "ذخیره فایل پشتیبان" else "Export .purrvault",
                         bgColor = DexCard,
                         textColor = DexTextPrimary
                     ) {
-                        exportVaultLauncher.launch("purrsi-backup.dexvault")
+                        exportVaultLauncher.launch("purrsi-backup.purrvault")
                     }
                     SmallActionPill(
-                        label = if (isFa) "بازیابی از فایل" else "Import .dexvault",
+                        label = if (isFa) "بازیابی از فایل" else "Import backup",
                         bgColor = DexCard,
                         textColor = DexTextPrimary
                     ) {

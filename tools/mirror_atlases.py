@@ -14,7 +14,10 @@ SKIP = {"walk_left", "walk_right", "drag_left", "drag_right"}
 # frames (atlas, frame index) where the letters are half-hidden / at the shirt edge and can't be fixed cleanly:
 # they stay un-mirrored (one quick frame in a fast motion reads better than mirror writing). Checked by eye
 # on the debug sheet.
-KEEP_UNMIRRORED = {("drop", 5), ("listen", 2), ("reading", 2), ("reading", 3), ("siu", 1), ("siu", 4), ("siu", 12), ("sleep", 11)}
+# Purrsi reskin: the shirt now has a paw (no lettering), so every frame is flipped normally. The old set was
+# {drop 5, listen 2, reading 2/3, siu 1/4/12, sleep 11}; keeping them unflipped made the cat face the wrong way
+# for one frame.
+KEEP_UNMIRRORED = set()
 CELL = 192
 
 def letter_mask(cell):

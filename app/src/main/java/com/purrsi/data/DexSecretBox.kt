@@ -13,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
  * v13.2 (audit M6): at-rest encryption for secrets (Gemini API key, GitHub token) using a
  * non-exportable AES-256-GCM key held in the Android Keystore (hardware-backed where available).
  *
- * Stored format: `dexenc1:` + Base64(IV[12] || ciphertext+tag).
+ * Stored format: `purrenc1:` + Base64(IV[12] || ciphertext+tag) (`dexenc1:` before the rename).
  *
  * Design choices:
  * - No extra dependency (Tink / deprecated EncryptedSharedPreferences not needed for two strings).
@@ -25,6 +25,7 @@ import javax.crypto.spec.GCMParameterSpec
 object DexSecretBox {
 
     private const val PREFIX = "purrenc1:"
+    private const val LEGACY_PREFIX = "dexenc1:"
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "purr_secret_box_v1"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
@@ -39,7 +40,8 @@ object DexSecretBox {
     @Volatile
     private var memo2: Pair<String, String>? = null
 
-    fun isSealed(stored: String?): Boolean = stored?.startsWith(PREFIX) == true
+    fun isSealed(stored: String?): Boolean =
+        stored != null && (stored.startsWith(PREFIX) || stored.startsWith(LEGACY_PREFIX))
 
     /** Encrypts [plain]. Returns [plain] itself when blank or when the Keystore is unavailable. */
     fun seal(plain: String): String {
@@ -64,6 +66,8 @@ object DexSecretBox {
      */
     fun open(stored: String?): String {
         if (stored.isNullOrEmpty()) return ""
+        // A pre-rename sealed value can't be decrypted (different Keystore alias) and must never be used as a key.
+        if (stored.startsWith(LEGACY_PREFIX)) return ""
         if (!stored.startsWith(PREFIX)) return stored
         memo?.let { if (it.first == stored) return it.second }
         memo2?.let { if (it.first == stored) return it.second }

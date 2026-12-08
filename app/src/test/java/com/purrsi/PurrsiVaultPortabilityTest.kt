@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 /**
  * [testing-setup] skill: unit tests for business logic (vault portability), not Activities.
  *
- * Guards the .dexvault secret-free export contract and import validation:
+ * Guards the .purrvault (old: .dexvault) secret-free export contract and import validation:
  *  - API keys / GitHub tokens must NEVER leak into an exported vault.
  *  - Memories and Quick Notes must survive an export -> wipe -> import round trip.
  *  - Malformed or foreign JSON must be rejected without mutating stored state.

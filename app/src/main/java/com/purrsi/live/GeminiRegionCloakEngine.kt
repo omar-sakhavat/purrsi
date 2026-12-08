@@ -835,6 +835,8 @@ object GeminiRegionCloakEngine {
 
     /** Ask the fast model too when the first one hasn't answered by then (≈ the slow tail; Flash-Lite usually answers in 1–3 s). */
     const val HEDGE_AFTER_MS = 8_000L
+    /** Settings → connection test: a 16-token ping normally answers in 1–2.5 s through the relay. */
+    const val CONN_TEST_HEDGE_MS = 3_000L
     /** A model that lost a hedge is tried behind the others for a short while (a stuck model is usually stuck for minutes). */
     const val HEDGE_LOSER_COOLDOWN_MS = 2 * 60_000L
 
@@ -968,18 +970,40 @@ object GeminiRegionCloakEngine {
         val candidates = buildSmartModelChain(context, cleanKey, PurrsiPreferences.getChatModel(context).modelId)
 
         var lastQuotaReason: String? = null
-        for (modelId in candidates.take(5)) {
+        fun pingPayloadFor(m: String): String {
             val genCfg = JSONObject().put("maxOutputTokens", 16)
-            defaultThinkingLevel(modelId)?.let { genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
-            val pingPayload = JSONObject().apply {
+            defaultThinkingLevel(m)?.let { genCfg.put("thinkingConfig", JSONObject().put("thinkingLevel", it)) }
+            return JSONObject().apply {
                 put("contents", JSONArray().put(JSONObject().apply {
                     put("role", "user")
                     put("parts", JSONArray().put(JSONObject().put("text", "ping")))
                 }))
                 put("generationConfig", genCfg)
             }.toString()
-
-            val res = executeGeminiPost(
+        }
+        val tried = candidates.take(5)
+        val attempted = HashSet<String>()
+        for ((idx, firstChoice) in tried.withIndex()) {
+            if (!attempted.add(firstChoice)) continue   // already answered for by the hedge
+            var modelId = firstChoice
+            val pingPayload = pingPayloadFor(modelId)
+            // v1.0.1: the ping has no side effects, so the FIRST attempt is hedged — after an idle phone the first
+            // request through the relay once took 11.6 s (the next one 1.5 s). If it is silent for
+            // CONN_TEST_HEDGE_MS, the same ping also goes to the next healthy model and the first answer wins.
+            val hedgeWith = if (idx == 0) tried.drop(1).firstOrNull { isModelHealthyNow(it) } else null
+            val res = if (hedgeWith != null) {
+                val h = kotlinx.coroutines.runBlocking {
+                    executeGeminiPostHedged(
+                        context = context, apiKey = cleanKey,
+                        primaryModel = modelId, primaryPayload = pingPayload,
+                        hedgeModel = hedgeWith, hedgePayload = pingPayloadFor(hedgeWith),
+                        hedgeAfterMs = CONN_TEST_HEDGE_MS
+                    )
+                }
+                modelId = h.model
+                attempted.add(h.model)
+                h.result
+            } else executeGeminiPost(
                 context = context,
                 v1betaPath = "/v1beta/models/$modelId:generateContent",
                 apiKey = cleanKey,
