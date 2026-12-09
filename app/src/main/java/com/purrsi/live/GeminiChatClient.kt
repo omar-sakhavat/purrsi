@@ -102,8 +102,13 @@ class GeminiChatClient(
         try {
             val arr = JSONArray(raw)
             val parsedList = ArrayList<ChatMessage>(arr.length())
+            var historyWasSanitized = false
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
+                val isUser = o.optBoolean("isUser", false)
+                val savedText = o.optString("text", "")
+                val visibleText = if (isUser) savedText else DexChatText.withoutPictographs(savedText)
+                if (visibleText != savedText) historyWasSanitized = true
                 val srcArr = o.optJSONArray("sources")
                 val srcList = ArrayList<WebSource>()
                 if (srcArr != null) {
@@ -124,8 +129,8 @@ class GeminiChatClient(
                 parsedList.add(
                     ChatMessage(
                         id = o.optString("id", UUID.randomUUID().toString()),
-                        isUser = o.optBoolean("isUser", false),
-                        text = o.optString("text", ""),
+                        isUser = isUser,
+                        text = visibleText,
                         isError = false,
                         actionBadge = o.optString("actionBadge", "").takeIf { it.isNotBlank() },
                         routeBadge = o.optString("routeBadge", "").takeIf { it.isNotBlank() },
@@ -134,9 +139,10 @@ class GeminiChatClient(
                     )
                 )
             }
-            if (parsedList.map { it.id } != messages.map { it.id }) {
+            if (parsedList != messages.toList()) {
                 messages.clear()
                 messages.addAll(parsedList)
+                if (historyWasSanitized) persistHistory()
             }
         } catch (e: Exception) {
             // v13.8: never swallow silently — corrupted chat history is now visible in /dex diag logs
@@ -220,19 +226,22 @@ class GeminiChatClient(
                         val now = System.currentTimeMillis()
                         if (now - lastShown >= 70L) {
                             lastShown = now
-                            DexSseAccumulator.preview(acc).takeIf { it.isNotBlank() }?.let { streamingText.value = it }
+                            DexChatText.withoutPictographs(DexSseAccumulator.preview(acc))
+                                .takeIf { it.isNotBlank() }?.let { streamingText.value = it }
                         }
                     }
                 )
+                val replyText = DexChatText.withoutPictographs(parsed.cleanReply)
+                val actionBadge = parsed.executedBadge?.let { DexChatText.withoutPictographs(it) }
 
                 // v14.3.4: local / quick / offline answers count too («ساعت چنده» → «اینو برای علی بفرست»);
                 // Purrsi's own share-action replies are never what the user means by "this".
-                if (parsed.cleanReply.trimStart().let { r ->
+                if (replyText.trimStart().let { r ->
                     !r.startsWith("ارسال:") && !r.startsWith("Share:") &&
                         !r.startsWith("صفحه:") && !r.startsWith("Screen:") &&
                         !r.startsWith("یادداشت:") && !r.startsWith("Note:")
                 }) {
-                    com.purrsi.feature.control.DexMedia.rememberReply(parsed.cleanReply)
+                    com.purrsi.feature.control.DexMedia.rememberReply(replyText)
                 }
                 withContext(Dispatchers.Main.immediate) {
                     streamingText.value = null
@@ -241,19 +250,19 @@ class GeminiChatClient(
                     messages.add(
                         ChatMessage(
                             isUser = false,
-                            text = parsed.cleanReply,
-                            actionBadge = parsed.executedBadge,
+                            text = replyText,
+                            actionBadge = actionBadge,
                             routeBadge = routeUsed,
                             sources = webSources
                         )
                     )
                     persistHistory()
                     latestBubbleText.value = buildString {
-                        if (!parsed.executedBadge.isNullOrBlank()) {
-                            append(parsed.executedBadge)
+                        if (!actionBadge.isNullOrBlank()) {
+                            append(actionBadge)
                             append(" • ")
                         }
-                        append(parsed.cleanReply)
+                        append(replyText)
                     }.take(165)
                 }
             } catch (_: CancellationException) {
@@ -266,11 +275,11 @@ class GeminiChatClient(
                 withContext(Dispatchers.Main.immediate) {
                     streamingText.value = null
                     isLoading.value = false
-                    val msg = e.message ?: if (isFa) {
+                    val msg = DexChatText.withoutPictographs(e.message ?: if (isFa) {
                         "خطا در ارتباط؛ کلید جمنای خود را در تنظیمات بررسی کنید."
                     } else {
                         "Connection error — check your Gemini API key in Settings."
-                    }
+                    })
                     messages.add(ChatMessage(isUser = false, text = msg, isError = true))
                     latestBubbleText.value = msg
                 }

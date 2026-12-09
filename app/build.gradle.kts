@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("io.github.takahirom.roborazzi")
 }
 
 val keystorePropsFile = rootProject.file("keystore.properties")
@@ -32,8 +33,8 @@ android {
         // v13.2: targetSdk 36 (Android 16). App already uses enableEdgeToEdge + OnBackInvokedCallback,
         // so the enforced edge-to-edge / predictive-back behaviour changes are handled.
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.2.4"
+        versionCode = 9
+        versionName = "1.2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -159,6 +160,10 @@ android {
     }
 }
 
+roborazzi {
+    outputDir.set(file("src/test/snapshots/images"))
+}
+
 // Audit L6: kotlinOptions{} is deprecated in Kotlin 2.x → compilerOptions DSL
 kotlin {
     compilerOptions {
@@ -218,6 +223,9 @@ dependencies {
     // Local Headless Android Runtime Verification (Robolectric + AndroidX Test + JUnit4)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Roborazzi 1.60.0 is the newest line compatible with the project's Kotlin 2.1 compiler metadata.
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.60.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.60.0")
     // v14.3.4: a fake Gemini server for the streaming / hedged-request tests (real OkHttp stack, no network)
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("androidx.test:core:1.6.1")

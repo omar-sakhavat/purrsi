@@ -6,4 +6,6 @@ plugins {
     id("com.android.application") version "8.9.3" apply false
     id("org.jetbrains.kotlin.android") version "2.1.20" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.20" apply false
+    // Roborazzi 1.60.0 uses Kotlin 2.0 metadata, readable by this project's Kotlin 2.1.20 compiler.
+    id("io.github.takahirom.roborazzi") version "1.60.0" apply false
 }
