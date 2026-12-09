@@ -13,6 +13,12 @@ SUITE="${QA_SUITE:-all}"
 want() { [ "$SUITE" = all ] || [[ ",$SUITE," == *",$1,"* ]]; }
 mkdir -p "$OUT/shots" "$OUT/ui"
 TL="$OUT/timeline.txt"; : > "$TL"
+# An empty or missing APK used to fail silently: adb printed a warning, the app was
+# never installed, and every later check ran against the launcher.
+if [ -z "${APK:-}" ] || [ ! -f "$APK" ]; then
+  echo "[FATAL] APK not found: '${APK:-}'" | tee -a "$TL"
+  exit 1
+fi
 
 log()   { echo "[$(date +%H:%M:%S)] $*" | tee -a "$TL"; }
 shot()  { adb exec-out screencap -p > "$OUT/shots/$1.png" 2>/dev/null; }

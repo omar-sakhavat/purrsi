@@ -130,8 +130,19 @@ jobs:
           df -h / | tail -1
       - name: Pick APK (x86_64 on ATD, arm64 elsewhere)
         run: |
-          ls -la apk
-          if [ "${{ matrix.suite }}" = "perf" ]; then A=$(ls apk/*arm64-v8a*.apk | head -1); else A=$(ls apk/*x86_64*.apk | head -1); fi
+          set -euo pipefail
+          # The artifact keeps the Gradle output path (apk/app/build/outputs/apk/release/...),
+          # so a plain glob on apk/ finds nothing. Search the whole tree and stop on a miss.
+          find apk -name '*.apk' -print
+          if [ "${{ matrix.suite }}" = "perf" ]; then
+            A=$(find apk -name '*arm64-v8a*.apk' | head -1)
+          else
+            A=$(find apk -name '*x86_64*.apk' | head -1)
+          fi
+          if [ -z "$A" ]; then
+            echo "::error::No APK for $EMU_TARGET in the qa-apk artifact"
+            exit 1
+          fi
           echo "APK for $EMU_TARGET: $A"
           echo "QA_APK=$A" >> "$GITHUB_ENV"
       - name: Enable KVM
