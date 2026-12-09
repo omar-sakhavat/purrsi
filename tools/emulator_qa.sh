@@ -21,7 +21,10 @@ if [ -z "${APK:-}" ] || [ ! -f "$APK" ]; then
 fi
 
 log()   { echo "[$(date +%H:%M:%S)] $*" | tee -a "$TL"; }
-shot()  { adb exec-out screencap -p > "$OUT/shots/$1.png" 2>/dev/null; }
+# A sleeping display gives a black screencap (and no pixels for a visual check).
+# Wake the device and keep it awake before every capture.
+wake()  { adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; adb shell wm dismiss-keyguard >/dev/null 2>&1; }
+shot()  { wake; sleep 0.4; adb exec-out screencap -p > "$OUT/shots/$1.png" 2>/dev/null; }
 apppid(){ adb shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
 focus() { adb shell dumpsys window 2>/dev/null | grep -m1 -E "mCurrentFocus" | tr -d '\r'; }
 cpu()   { adb shell top -b -n 1 2>/dev/null | grep -E "$PKG" | head -3 | tr -s ' ' | tee -a "$OUT/cpu_samples.txt" >/dev/null; }
@@ -31,6 +34,11 @@ launch(){ adb shell am start -W -n "$PKG/$ACT" >/dev/null 2>&1; }
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 log "Device API=$API model=$(adb shell getprop ro.product.model | tr -d '\r')"
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell svc power stayon true
+adb shell settings put system screen_off_timeout 2147483647
+wake
+tl0=$(adb shell dumpsys power 2>/dev/null | grep -m1 -E "Display Power: state=|mWakefulness=" | tr -d '\r')
+log "display: ${tl0:-unknown}"
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
@@ -412,6 +420,7 @@ def visit(depth, path):
                     if len(m)==4:
                         x1,y1,x2,y2=map(int,m); sh(f"adb shell input tap {(x1+x2)//2} {(y1+y2)//2}"); tl(f"  ANR dialog after '{label}' -> Wait"); time.sleep(2)
         shots+=1
+        sh("adb shell input keyevent KEYCODE_WAKEUP"); time.sleep(0.3)   # a sleeping display captures black
         sh(f"adb exec-out screencap -p > {out}/shots/crawl_{shots:03d}.png")
         if not alive():
             deaths+=1; tl(f"!!! APP DIED after tapping '{label}' at {x},{y} (path {path})")

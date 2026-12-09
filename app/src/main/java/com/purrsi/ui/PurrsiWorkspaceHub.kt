@@ -1019,6 +1019,7 @@ fun PurrsiWorkspaceHub(
                                         color = DexTextMuted,
                                         fontSize = 10.sp,
                                         maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                         lineHeight = 14.sp
                                     )
                                 }
@@ -1568,7 +1569,8 @@ private fun HubStatusTile(
                 text = title,
                 color = DexTextMuted,
                 fontSize = 10.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
