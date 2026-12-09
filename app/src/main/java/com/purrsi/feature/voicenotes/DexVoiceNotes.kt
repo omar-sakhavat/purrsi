@@ -21,6 +21,7 @@ import com.purrsi.live.GeminiLiveClient
 import com.purrsi.net.DexConnectivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -253,7 +254,7 @@ object DexVoiceNotes {
         val file = File(dir(app), "note_$id.wav")
         _rec.value = RecState(recording = true, startedAt = id)
         recJob = scope.launch {
-            runCatching { Thread.sleep(350L) } // let a paused voice session release the mic
+            runCatching { delay(350L) } // let a paused voice session release the mic (suspends, does not block the IO thread)
             val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(3200)
             val ar = runCatching {
                 AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 4)
