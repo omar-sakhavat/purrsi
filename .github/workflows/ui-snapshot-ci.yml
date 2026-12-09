@@ -1,9 +1,9 @@
 name: UI Snapshot CI
 
 on:
-  push:
-    branches:
-      - "agent/privacy-sanitizer-20261208"
+  workflow_dispatch:
+  pull_request:
+    branches: [ main ]
 
 permissions:
   contents: read

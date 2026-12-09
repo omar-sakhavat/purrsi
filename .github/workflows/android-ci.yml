@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout Source
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # full history + tags: the version guard compares against released tags
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -63,6 +65,9 @@ jobs:
 
       - name: Enforce emoji-free production UI policy
         run: python3 tools/check_no_emoji.py
+
+      - name: Block version downgrade
+        run: python3 tools/check_version_bump.py
 
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
         env:
