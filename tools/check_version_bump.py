@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Fail if the app version goes backwards.
+"""Fail if the app version or the release branch is wrong.
 
 Rules:
 1. versionCode must be greater than the versionCode of every existing release tag.
    (Purrsi 1.3.0 shipped versionCode 5 while 1.2.5 already shipped 9, so Android
    refused to install it as an update.)
 2. On a tag push, the tag must be "v" + versionName.
+3. On a tag push, the tagged commit must be on main. main holds tested code;
+   dev holds code under development. A release never comes from dev.
 """
 import os
 import re
@@ -48,6 +50,44 @@ def release_tags() -> list[str]:
     return [t.strip() for t in out.splitlines() if t.strip()]
 
 
+MAIN_REF = "refs/remotes/origin/main"
+
+
+def main_ref() -> "str | None":
+    """Find a local ref for main. Fetch it once if it is missing."""
+    candidates = (MAIN_REF, "refs/heads/main")
+    for ref in candidates:
+        found = subprocess.call(
+            ["git", "rev-parse", "--verify", "--quiet", ref],
+            stderr=subprocess.DEVNULL,
+            cwd=ROOT,
+        )
+        if found == 0:
+            return ref
+    subprocess.call(
+        ["git", "fetch", "--quiet", "--depth=1", "origin", f"main:{MAIN_REF}"],
+        cwd=ROOT,
+    )
+    found = subprocess.call(
+        ["git", "rev-parse", "--verify", "--quiet", MAIN_REF],
+        stderr=subprocess.DEVNULL,
+        cwd=ROOT,
+    )
+    return MAIN_REF if found == 0 else None
+
+
+def on_main(commit: str) -> "bool | None":
+    """True if commit is in main, False if not, None if main is not available."""
+    ref = main_ref()
+    if ref is None:
+        return None
+    code = subprocess.call(
+        ["git", "merge-base", "--is-ancestor", commit, ref],
+        cwd=ROOT,
+    )
+    return code == 0
+
+
 def main() -> None:
     code, name = parse_version((ROOT / GRADLE).read_text())
     print(f"[INFO] Current build: versionName={name} versionCode={code}")
@@ -59,6 +99,18 @@ def main() -> None:
 
     if current_tag and not (current_tag.startswith("v") and current_tag[1:] == name):
         fail(f"Tag {current_tag} does not match versionName {name} (expected v{name})")
+
+    if current_tag:
+        in_main = on_main("HEAD")
+        if in_main is None:
+            print("[WARN] origin/main is not available; skipped the main-branch check")
+        elif not in_main:
+            fail(
+                f"Tag {current_tag} is not on main. Merge dev into main after the tests "
+                "pass, then tag main; a release never comes from dev"
+            )
+        else:
+            print(f"[PASS] Tag {current_tag} is on main (tested code)")
 
     highest_tag, highest_code = "", 0
     for tag in release_tags():

@@ -37,5 +37,11 @@ Android 8.0+ (minSdk 26, targetSdk 36). Releases provide two signed APKs: `arm64
 Kotlin + Jetpack Compose. Built and signed by GitHub Actions (`.github/workflows/android-ci.yml`).
 Local build: `./gradlew :app:assembleRelease` (without `keystore.properties` it is debug-signed).
 
+## Branches
+- `dev` — code under development. Every push builds and runs the tests.
+- `main` — tested code. Merge `dev` into `main` only after the tests pass.
+- A release is a tag `vX.Y.Z` on `main`. CI stops a tag that is not on `main`, a tag whose name
+  does not match `versionName`, or a `versionCode` that is not higher than an older release.
+
 ## License
 MIT — see [LICENSE](LICENSE).

@@ -34,5 +34,11 @@
 ## ساخت
 Kotlin و Jetpack Compose. ساخت و امضا با GitHub Actions انجام می‌شود (`.github/workflows/android-ci.yml`).
 
+## شاخه‌ها
+- `dev` — کد در حال توسعه. با هر push بیلد و تست‌ها اجرا می‌شوند.
+- `main` — کد تست‌شده. `dev` را فقط وقتی تست‌ها سبز شدند به `main` merge کنید.
+- انتشار یعنی تگ `vX.Y.Z` روی `main`. CI تگی را که روی `main` نیست، تگی که نامش با `versionName`
+  نمی‌خواند، و `versionCode` پایین‌تر از Release قدیمی را رد می‌کند.
+
 ## مجوز
 MIT. فایل [LICENSE](LICENSE) را ببینید.
