@@ -757,7 +757,8 @@ fun PurrsiWorkspaceHub(
                                         color = if (sel) dexInk() else DexTextMuted,
                                         fontSize = 10.sp,
                                         fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1011,7 +1012,8 @@ fun PurrsiWorkspaceHub(
                                         color = dexInk(),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
                                     Text(
@@ -1080,7 +1082,8 @@ fun PurrsiWorkspaceHub(
                                         },
                                         color = if (sel) dexInk() else DexTextMuted,
                                         fontSize = 10.sp,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1108,7 +1111,8 @@ fun PurrsiWorkspaceHub(
                                         text = snd.localized(isFa),
                                         color = if (sel) dexInk() else DexTextMuted,
                                         fontSize = 10.sp,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1136,7 +1140,8 @@ fun PurrsiWorkspaceHub(
                                         text = if (isFa) "عبارت فراخوانی (مثلاً: نوبت کدنویسی)" else "Trigger phrase (e.g. Coding Sprint)",
                                         color = DexTextMuted,
                                         fontSize = 11.sp,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 BasicTextField(
@@ -1251,7 +1256,8 @@ private fun HubSubTabPill(
             color = if (active) dexInk() else DexTextMuted,
             fontSize = 12.sp,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         if (showDot && !active) {
             Spacer(modifier = Modifier.width(5.dp))

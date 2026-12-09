@@ -58,7 +58,7 @@ import com.purrsi.audio.PurrsiSoundEngine
 import com.purrsi.ui.Purrsi3DAtlasEngine
 
 /**
- * v13.7 theme picker: 10 app skins with miniature previews, 14 Dynamic Island styles and the
+ * v13.7 theme picker: 13 app skins with miniature previews, 16 Dynamic Island styles and the
  * "animated effects" switch. Selecting applies instantly (no restart).
  */
 @Composable

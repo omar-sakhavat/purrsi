@@ -428,7 +428,90 @@ fun DexSkinHeader(
                 DexIconPaw(size = 18.dp, tint = p.primaryGlow)
             }
         }
+        DexSkin.EMBER -> WarmSkinHeader(skin, isFa, onSettings, onStudio)
+        DexSkin.OCEAN -> OceanSkinHeader(skin, isFa, onSettings, onStudio)
+        DexSkin.GOLD -> GoldSkinHeader(skin, isFa, onSettings, onStudio)
         DexSkin.CLASSIC -> Unit
+    }
+}
+
+@Composable
+private fun WarmSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    val p = skin.palette
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(p.primaryBright.copy(alpha = 0.10f))
+                .border(1.dp, p.primaryBright.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).clickable(onClick = onSettings)
+        ) { DexIconSettings(size = 18.dp, tint = p.primaryGlow) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(
+                if (isFa) "پرسی" else "PURRSI", fontSize = 27.sp, fontFamily = if (isFa) null else DexSkinFonts.orbitron, fontWeight = FontWeight.Black,
+                style = TextStyle(
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFDBA74), Color(0xFFF97316), Color(0xFFEF4444))),
+                    shadow = Shadow(Color(0xFFF97316).copy(alpha = 0.7f), Offset.Zero, 18f)
+                )
+            )
+            Text(if (isFa) "گرم و آرام" else "SLOW BURN", color = p.primaryGlow.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 2.sp)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(p.primaryBright.copy(alpha = 0.10f))
+                .border(1.dp, p.primaryBright.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).clickable(onClick = onStudio)
+        ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
+    }
+}
+
+@Composable
+private fun OceanSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    val p = skin.palette
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.12f))
+                .border(1.dp, p.accent.copy(alpha = 0.45f), CircleShape).clickable(onClick = onSettings)
+        ) { DexIconSettings(size = 18.dp, tint = p.primaryGlow) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(
+                if (isFa) "پرسی" else "PURRSI", color = p.text, fontSize = 26.sp,
+                fontFamily = if (isFa) null else DexSkinFonts.mono, fontWeight = FontWeight.Bold, letterSpacing = 4.sp,
+                style = TextStyle(shadow = Shadow(p.primaryBright.copy(alpha = 0.8f), Offset.Zero, 20f))
+            )
+            Text(if (isFa) "جریان آرام" else "DEEP CURRENT", color = p.accent.copy(alpha = 0.8f), fontSize = 10.sp, letterSpacing = 3.sp, fontFamily = DexSkinFonts.mono)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.12f))
+                .border(1.dp, p.accent.copy(alpha = 0.45f), CircleShape).clickable(onClick = onStudio)
+        ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
+    }
+}
+
+@Composable
+private fun GoldSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    val p = skin.palette
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(p.primaryBright.copy(alpha = 0.08f))
+                .border(1.dp, p.primaryGlow.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).clickable(onClick = onSettings)
+        ) { DexIconSettings(size = 18.dp, tint = p.primaryGlow) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(
+                if (isFa) "پرسی" else "PURRSI", fontSize = 24.sp, fontFamily = if (isFa) null else DexSkinFonts.orbitron, fontWeight = FontWeight.Bold,
+                letterSpacing = 5.sp,
+                style = TextStyle(
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFFF1C1), Color(0xFFE9C46A), Color(0xFFB08D57))),
+                    shadow = Shadow(Color(0xFFE9C46A).copy(alpha = 0.5f), Offset.Zero, 16f)
+                )
+            )
+            Text(if (isFa) "نسخهٔ لوکس" else "LUXE EDITION", color = p.muted, fontSize = 9.sp, letterSpacing = 3.sp, fontFamily = DexSkinFonts.mono)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(p.primaryBright.copy(alpha = 0.08f))
+                .border(1.dp, p.primaryGlow.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).clickable(onClick = onStudio)
+        ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
     }
 }
 
@@ -620,7 +703,10 @@ private fun Modifier.tabThumb(skin: DexSkin): Modifier {
         DexSkin.SYNTHWAVE -> this.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFFDB2777), Color(0xFFF97316))))
         DexSkin.MATRIX -> this.background(p.primary.copy(alpha = 0.45f))
         DexSkin.SAKURA -> this.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFFDB2777), Color(0xFFF472B6))))
-        DexSkin.CLASSIC -> this.clip(RoundedCornerShape(9.dp)).background(p.primary)
+        DexSkin.EMBER -> this.clip(RoundedCornerShape(14.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFC2410C), Color(0xFFEF4444))))
+        DexSkin.OCEAN -> this.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFF0E7490), Color(0xFF22D3EE))))
+        DexSkin.GOLD -> this.clip(RoundedCornerShape(10.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFB08D57), Color(0xFFF4D58D))))
+        else -> this.clip(RoundedCornerShape(9.dp)).background(p.primary)
     }
 }
 
@@ -629,6 +715,7 @@ private fun tabThumbContent(skin: DexSkin): Color = when (skin) {
     DexSkin.BRUTAL -> Color(0xFFFFD23F)
     DexSkin.MATRIX -> skin.palette.primaryGlow
     DexSkin.HOLO -> skin.palette.text
+    DexSkin.OCEAN, DexSkin.GOLD -> Color(0xFF0A0803)
     else -> Color.White
 }
 

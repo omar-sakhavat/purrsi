@@ -1006,10 +1006,11 @@ private fun PurrsiFlagshipApp(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 } else {
-                    // At narrow widths or enlarged system text, split controls across two rows so
-                    // no tab/action silently gets pushed beyond the screen edge.
-                    val compactBar = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 ||
-                        androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+                    // The single-row bar needs ~460dp for the mark, the three tabs and the three 48dp
+                    // actions. Below that, split the controls across two rows so nothing is clipped
+                    // at the screen edge (most phones are 360–430dp wide).
+                    val compactBar = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 470 ||
+                        androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.05f
                     if (compactBar) {
                         CompactClassicToolbar(
                             isFa = isFa,

@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +53,9 @@ fun DexSkinBackdrop(skin: DexSkin, modifier: Modifier = Modifier, animate: Boole
             DexSkin.SYNTHWAVE -> SynthBackdrop(fx)
             DexSkin.MATRIX -> MatrixBackdrop(fx)
             DexSkin.SAKURA -> SakuraBackdrop(fx)
+            DexSkin.EMBER -> EmberBackdrop(fx)
+            DexSkin.OCEAN -> OceanBackdrop(fx)
+            DexSkin.GOLD -> GoldBackdrop(fx)
             DexSkin.CLASSIC -> Unit
         }
     }
@@ -231,6 +235,120 @@ private fun SynthBackdrop(fx: Boolean) {
 }
 
 private const val RainGlyphs = "01アイウエオカキクケコサシスセソ<>/=+*پرسی"
+
+@Composable
+private fun EmberBackdrop(fx: Boolean) {
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            onDrawBehind {
+                drawRect(Brush.verticalGradient(listOf(Color(0xFF120A07), Color(0xFF1B0D08), Color(0xFF090504))))
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(Color(0xFFF97316).copy(alpha = 0.24f), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 1.05f), radius = size.width * 0.95f
+                    )
+                )
+            }
+        }
+    )
+    val sparks = remember { val r = Random(23); List(16) { Triple(r.nextFloat(), 5200 + r.nextInt(4200), r.nextInt(5000)) } }
+    val t = if (fx) rememberInfiniteTransition(label = "embers") else null
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wPx = with(LocalDensity.current) { maxWidth.toPx() }
+        val hPx = with(LocalDensity.current) { maxHeight.toPx() }
+        sparks.forEachIndexed { i, (x0, dur, delayMs) ->
+            val a = t?.animateFloat(0f, 1f, infiniteRepeatable(tween(dur, easing = LinearEasing), initialStartOffset = StartOffset(delayMs)), label = "e$i")
+            Spacer(
+                Modifier.align(Alignment.TopStart).size(4.dp)
+                    .graphicsLayer {
+                        val p = a?.value ?: ((i * 0.13f) % 1f)
+                        translationX = x0 * wPx + kotlin.math.sin(p * 6.28f * 1.5f) * 18f * density
+                        translationY = hPx * 0.95f - p * (hPx * 0.95f)
+                        alpha = (1f - p) * 0.9f
+                    }
+                    .drawWithCache { onDrawBehind { drawCircle(Color(0xFFFDBA74), radius = size.minDimension / 2) } }
+            )
+        }
+    }
+}
+
+@Composable
+private fun OceanBackdrop(fx: Boolean) {
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            val glow = Offset(size.width * 0.30f, size.height * 0.18f)
+            onDrawBehind {
+                drawRect(Brush.verticalGradient(listOf(Color(0xFF04141F), Color(0xFF03101A), Color(0xFF020A12))))
+                drawRect(Brush.radialGradient(listOf(Color(0xFF22D3EE).copy(alpha = 0.16f), Color.Transparent), center = glow, radius = size.width * 0.85f))
+                // slow caustic bands, static so the screen stays cheap
+                var y = 0f
+                var k = 0
+                val step = 34.dp.toPx()
+                while (y < size.height) {
+                    val wave = Path().apply {
+                        moveTo(0f, y)
+                        var x = 0f
+                        val amp = 8.dp.toPx() * (1f + (k % 3) * 0.35f)
+                        while (x <= size.width) {
+                            lineTo(x, y + kotlin.math.sin((x / size.width) * 6.28f + k) * amp)
+                            x += 18.dp.toPx()
+                        }
+                    }
+                    drawPath(wave, Color(0xFF38BDF8).copy(alpha = 0.07f), style = androidx.compose.ui.graphics.drawscope.Stroke(1f * density))
+                    y += step; k++
+                }
+            }
+        }
+    )
+    if (fx) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val hPx = with(LocalDensity.current) { maxHeight.toPx() }
+            val t = rememberInfiniteTransition(label = "seaShine")
+            val y = t.animateFloat(-0.3f, 1.1f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "shineY")
+            Spacer(
+                Modifier.fillMaxWidth().height(160.dp)
+                    .graphicsLayer { translationY = y.value * hPx }
+                    .drawWithCache {
+                        val b = Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF22D3EE).copy(alpha = 0.06f), Color.Transparent))
+                        onDrawBehind { drawRect(b) }
+                    }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GoldBackdrop(fx: Boolean) {
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            val step = 22.dp.toPx()
+            onDrawBehind {
+                drawRect(Color(0xFF0A0803))
+                drawRect(Brush.radialGradient(listOf(Color(0xFFE9C46A).copy(alpha = 0.14f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.22f), radius = size.width * 0.9f))
+                var x = -size.height
+                while (x < size.width) {
+                    drawLine(Color(0xFFE9C46A).copy(alpha = 0.05f), Offset(x, 0f), Offset(x + size.height, size.height), 1f)
+                    x += step
+                }
+            }
+        }
+    )
+    if (fx) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val wPx = with(LocalDensity.current) { maxWidth.toPx() }
+            val t = rememberInfiniteTransition(label = "goldSheen")
+            val x = t.animateFloat(-0.4f, 1.2f, infiniteRepeatable(tween(11000, easing = LinearEasing)), label = "sheenX")
+            Spacer(
+                Modifier.fillMaxHeight().width(140.dp)
+                    .graphicsLayer { translationX = x.value * wPx; rotationZ = 18f }
+                    .drawWithCache {
+                        val b = Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFF4D58D).copy(alpha = 0.07f), Color.Transparent))
+                        onDrawBehind { drawRect(b) }
+                    }
+            )
+        }
+    }
+}
 
 @Composable
 private fun MatrixBackdrop(fx: Boolean) {
