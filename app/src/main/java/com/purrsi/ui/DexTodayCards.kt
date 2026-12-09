@@ -141,7 +141,7 @@ fun DexDayCard(isFa: Boolean) {
                 text = if (isFa) {
                     "${DexCalendar.weekdays[cal.get(Calendar.DAY_OF_WEEK) - 1]} · ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).format(cal.time)}"
                 } else {
-                    DexCalendar.fullDate(cal, afghan)
+                    DexCalendar.fullDate(cal, afghan, isFa)
                 },
                 color = DexTextMuted, fontSize = 11.sp,
                 style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
