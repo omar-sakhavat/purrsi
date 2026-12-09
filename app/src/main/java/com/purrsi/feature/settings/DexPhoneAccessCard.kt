@@ -328,7 +328,7 @@ private fun PermsBlock(isFa: Boolean, missing: List<String>) {
 @Composable
 private fun StatusLine(ok: Boolean, okText: String, badText: String) {
     Text(
-        text = (if (ok) "" else "") + (if (ok) okText else badText),
+        text = (if (ok) "✓ " else "✕ ") + (if (ok) okText else badText),
         color = if (ok) DexTealDot else Color(0xFFFBBF24),
         fontSize = 12.sp
     )

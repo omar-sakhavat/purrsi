@@ -137,7 +137,7 @@ fun DexHijriOccasionBlock(isFa: Boolean, city: DexCity, date: LocalDate) {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { open = !open }) {
             Text(
-                "" + DexHijri.format(hijri, isFa) + if (open) "  ▴" else "  ▾",
+                DexHijri.format(hijri, isFa) + if (open) "  ▴" else "  ▾",
                 color = DexTextMuted, fontSize = 11.sp, style = style
             )
         }

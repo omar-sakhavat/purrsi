@@ -212,10 +212,10 @@ fun DexIslandToolsCard(isFa: Boolean) {
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TChip((if (dlOn) "" else "") + (if (isFa) "دانلودها" else "Downloads"), dlOn) {
+                TChip((if (dlOn) "✓ " else "") + (if (isFa) "دانلودها" else "Downloads"), dlOn) {
                     dlOn = !dlOn; DexLiveActivities.setDownloadsOn(context, dlOn)
                 }
-                TChip((if (navOn) "" else "") + (if (isFa) "مسیریابی گوگل‌مپ" else "Maps navigation"), navOn) {
+                TChip((if (navOn) "✓ " else "") + (if (isFa) "مسیریابی گوگل‌مپ" else "Maps navigation"), navOn) {
                     navOn = !navOn; DexLiveActivities.setNavOn(context, navOn)
                 }
             }
