@@ -6,6 +6,10 @@ on:
     # happens only for a tag on main; see tools/check_version_bump.py.
     branches: [ main, dev ]
     tags: [ 'v*' ]
+  pull_request:
+    # main accepts code only from dev. The guard job below is a required check
+    # in the branch protection rule for main.
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       test_build:
@@ -17,8 +21,27 @@ permissions:
   contents: write
 
 jobs:
+  source-guard:
+    name: PR source must be dev
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the head branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [ "$BASE_REF" = "main" ] && [ "$HEAD_REF" != "dev" ]; then
+            echo "::error::main accepts code only from dev. This pull request comes from '$HEAD_REF'."
+            exit 1
+          fi
+          echo "Source branch '$HEAD_REF' is allowed."
+
   build-test-sign:
     name: Build, Native Skia Test & Sign APK
+    # A pull request only runs the source guard above; the build runs on dev pushes.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
