@@ -301,7 +301,7 @@ fun DexSkinVitalityChip(skin: DexSkin, mood: String, energy: Int, isFa: Boolean,
             DexSkin.MATRIX -> "> " + mood
             else -> mood
         }
-        Text(label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(8.dp))
         SkinSegments(skin, energy)
         Spacer(Modifier.width(7.dp))
@@ -453,7 +453,7 @@ private fun GlassHero(mood: String, energy: Int, isFa: Boolean, focusActive: Boo
 @Composable
 private fun GlassChip(text: String) {
     Text(
-        text, color = Color.White, fontSize = 10.sp, maxLines = 1,
+        text, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))
             .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 4.dp)
     )
@@ -616,7 +616,7 @@ internal fun HoloPanel(title: String, value: String, valueColor: Color, modifier
             .border(1.dp, p.primaryBright.copy(alpha = 0.28f), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 5.dp)
     ) {
         Text(title, color = p.primaryBright.copy(alpha = 0.7f), fontSize = 9.sp)
-        Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

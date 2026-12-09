@@ -982,7 +982,7 @@ private fun ColumnScope.ArcadeHome(s: DexHomeState, a: DexHomeActions) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.weight(1f).height(46.dp).pixelBox(if (sel) Color(0xFFFFD23F) else Color(0xFF2B2A6B)).clickable(onClick = click)
-                    ) { Text(label, color = if (sel) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    ) { Text(label, color = if (sel) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
         }
@@ -1055,7 +1055,7 @@ private fun ColumnScope.BrutalHome(s: DexHomeState, a: DexHomeActions, sprite: @
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.weight(1f).height(68.dp).brutalBox(colors[r * 2 + c], radius = 18.dp, offset = 5.dp).clickable(onClick = ti.onClick)
                     ) {
-                        Text(ti.label, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                        Text(ti.label, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.width(8.dp))
                         ti.icon(Ink, 22.dp)
                     }
@@ -1155,7 +1155,7 @@ fun DexSkinDock(
             ) {
                 DexIconBolt(size = 18.dp, tint = Color.Black)
                 Spacer(Modifier.width(8.dp))
-                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             CyberDockBtn(onStudio, studioOpen) { pawIcon(p.primaryBright) }
         }
@@ -1186,7 +1186,7 @@ fun DexSkinDock(
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (petActive) Color(0xFFD71921) else Color(0xFF9A9A9A)))
                 Spacer(Modifier.width(9.dp))
-                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1201,7 +1201,7 @@ fun DexSkinDock(
             Row(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f).height(60.dp).brutalBox(Ink, radius = 22.dp, shadow = Color(0xFFFF5CA8), offset = 6.dp).clickable(onClick = onPet)
-            ) { Text("$petLabel ", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1) }
+            ) { Text("$petLabel ", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(60.dp).brutalBox(Color(0xFFB8FF3C), radius = 20.dp, offset = 5.dp).clickable(onClick = onMic)
@@ -1233,7 +1233,7 @@ fun DexSkinDock(
                 ) {
                     if (skin == DexSkin.MATRIX) Text(">_", color = priFg, fontSize = 13.sp, fontFamily = DexSkinFonts.mono) else markIcon(priFg)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, studioOpen).clickable(onClick = onStudio)) { pawIcon(btnFg) }
             }
@@ -1267,7 +1267,7 @@ private fun HoloSidePill(label: String, active: Boolean, onClick: () -> Unit, mo
         contentAlignment = Alignment.Center,
         modifier = modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(50)).background(p.primaryBright.copy(alpha = if (active) 0.16f else 0.04f))
             .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.3f), RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick)
-    ) { Text(label, color = if (active) p.primaryBright else p.text.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(label, color = if (active) p.primaryBright else p.text.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
