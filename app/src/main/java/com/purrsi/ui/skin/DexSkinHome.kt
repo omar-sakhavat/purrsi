@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -604,7 +605,8 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
 @Composable
 private fun TilesRow(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
     val tiles = skinTiles(skin)
-    if (skinTilesInGrid(skin)) {
+    val largeText = LocalDensity.current.fontScale >= 1.3f
+    if (skinTilesInGrid(skin) || largeText) {
         Column(Modifier.fillMaxWidth()) {
             tiles.chunked(2).forEachIndexed { r, pair ->
                 if (r > 0) Spacer(Modifier.height(if (skin == DexSkin.BRUTAL) 14.dp else 9.dp))

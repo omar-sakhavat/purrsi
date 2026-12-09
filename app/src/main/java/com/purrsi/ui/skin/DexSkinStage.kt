@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
@@ -759,7 +760,10 @@ fun DexSkinTile(
     onClick: () -> Unit,
     icon: @Composable (Color) -> Unit
 ) {
-    val tall = skin == DexSkin.CYBER || skin == DexSkin.GLASS || skin == DexSkin.HOLO || skin == DexSkin.SYNTHWAVE || skin == DexSkin.SAKURA
+    // At enlarged accessibility text sizes, a four-column horizontal tile clips both labels and icons.
+    // The caller switches to two columns; stack each tile's icon and label so the full label remains readable.
+    val tall = skin == DexSkin.CYBER || skin == DexSkin.GLASS || skin == DexSkin.HOLO || skin == DexSkin.SYNTHWAVE || skin == DexSkin.SAKURA ||
+        LocalDensity.current.fontScale >= 1.3f
     val fg = skinContent(skin, SkinRole.TILE, active)
     val tint = skinIconTint(skin, index, active)
     if (tall) {

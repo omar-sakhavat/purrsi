@@ -5,6 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.fetchSemanticsNode
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -127,6 +132,17 @@ class V137SkinScreenshotTest {
             for ((name, tab, sheet) in screens) {
                 DexUiTestHooks.request(tab = tab, sheet = sheet)
                 val sig = shot(prefix + "${skin.ordinal.toString().padStart(2, '0')}_${skin.id}_$name")
+                if (fontScale >= 1.3f && skin == DexSkin.CLASSIC && name == "home") {
+                    val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+                    for (description in listOf("سراسر", "کپی هوشمند", "تنظیمات")) {
+                        compose.onNodeWithContentDescription(description).assertIsDisplayed()
+                        val bounds = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
+                        assertTrue("$description must remain within the screen at fontScale=$fontScale", bounds.left >= root.left && bounds.right <= root.right)
+                    }
+                    for (label in listOf("صدا", "گفتگو", "میز کار")) {
+                        compose.onNodeWithText(label).assertIsDisplayed()
+                    }
+                }
                 if (name == "home") homeSigs += sig
                 allSigs += sig
             }
