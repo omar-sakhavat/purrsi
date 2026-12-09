@@ -131,9 +131,14 @@ class V137SkinScreenshotTest {
             for ((name, tab, sheet) in screens) {
                 DexUiTestHooks.request(tab = tab, sheet = sheet)
                 val sig = shot(prefix + "${skin.ordinal.toString().padStart(2, '0')}_${skin.id}_$name")
-                if (fontScale >= 1.3f && skin == DexSkin.CLASSIC && name == "home") {
+                if (fontScale >= 1.3f && name == "home") {
+                    val descriptions = if (skin == DexSkin.CLASSIC) {
+                        listOf("سراسر", "کپی هوشمند", "تنظیمات")
+                    } else {
+                        listOf("تنظیمات", "استودیو", "جستجو", "کلیپ‌بورد")
+                    }
                     val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
-                    for (description in listOf("سراسر", "کپی هوشمند", "تنظیمات")) {
+                    for (description in descriptions) {
                         compose.onNodeWithContentDescription(description).assertIsDisplayed()
                         val bounds = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
                         assertTrue("$description must remain within the screen at fontScale=$fontScale", bounds.left >= root.left && bounds.right <= root.right)

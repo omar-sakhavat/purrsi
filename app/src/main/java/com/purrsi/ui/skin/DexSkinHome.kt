@@ -290,7 +290,10 @@ fun DexSkinHeader(
     onStudio: () -> Unit
 ) {
     val p = skin.palette
-    when (skin) {
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
+    if (compact) {
+        CompactSkinHeader(skin, isFa, onSettings, onStudio)
+    } else when (skin) {
         DexSkin.CYBER -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -430,6 +433,39 @@ fun DexSkinHeader(
 }
 
 @Composable
+private fun CompactSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        CompactSkinHeaderAction(skin, if (isFa) "تنظیمات" else "Settings", onSettings) {
+            DexIconSettings(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
+        }
+        Text(
+            text = if (isFa) "پرسی" else "PURRSI",
+            color = skin.palette.primaryBright,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+        )
+        CompactSkinHeaderAction(skin, if (isFa) "استودیو" else "Studio", onStudio) {
+            DexIconPaw(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
+        }
+    }
+}
+
+@Composable
+private fun CompactSkinHeaderAction(skin: DexSkin, label: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(48.dp)
+            .skinSurface(skin, SkinRole.BUTTON)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick)
+    ) { icon() }
+}
+
+@Composable
 private fun HoloSquare(onClick: () -> Unit, content: @Composable () -> Unit) {
     val p = DexSkin.HOLO.palette
     Box(
@@ -468,43 +504,83 @@ fun DexSkinTabs(
     onIsland: () -> Unit
 ) {
     val labels = if (isFa) listOf("صدا", "گفتگو", "میز کار") else listOf("Voice", "Chat", "Hub")
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
+    val iconTint = skinContent(skin, SkinRole.BUTTON)
+    val brutal = skin == DexSkin.BRUTAL
+
+    if (compact) {
+        // Give the three navigation labels the full row; keep utility actions on their own row.
+        // This prevents scaled Persian labels and fixed-size icon buttons from colliding.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.fillMaxWidth())
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
+                TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
+                if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
+            }
+        }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (brutal) 10.dp else 7.dp),
+            modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp)
+        ) {
+            SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.weight(1f))
+            TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
+            TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
+            if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
+        }
+    }
+}
+
+@Composable
+private fun SkinTabTrack(
+    skin: DexSkin,
+    labels: List<String>,
+    mainTab: Int,
+    hubDot: Boolean,
+    onTab: (Int) -> Unit,
+    modifier: Modifier
+) {
     val fg = skinContent(skin, SkinRole.CHIP)
     val brutal = skin == DexSkin.BRUTAL
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (brutal) 10.dp else 7.dp),
-        modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp)
+        // Fixed height avoids fillMaxHeight expanding the selected pill to the parent's full height.
+        modifier = modifier.height(if (brutal) 58.dp else 54.dp)
+            .tabTrack(skin).selectableGroup().padding(if (brutal) 5.dp else 3.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            // Keep a bounded track height: fillMaxHeight() on each tab otherwise expands the selected
-            // pill to the parent's full available height (visible as a giant vertical capsule).
-            modifier = Modifier.weight(1f).height(if (brutal) 58.dp else 54.dp).tabTrack(skin).selectableGroup().padding(if (brutal) 5.dp else 3.dp)
-        ) {
-            labels.forEachIndexed { i, label ->
-                val sel = i == mainTab
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.weight(1f).fillMaxHeight().then(if (sel) Modifier.tabThumb(skin) else Modifier).selectable(selected = sel, role = Role.Tab) { onTab(i) }
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            label,
-                            color = if (sel) tabThumbContent(skin) else fg.copy(alpha = 0.65f),
-                            fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1
-                        )
-                        if (i == 2 && hubDot) {
-                            Spacer(Modifier.width(4.dp))
-                            Box(Modifier.size(5.dp).clip(CircleShape).background(skin.palette.accent2))
-                        }
+        labels.forEachIndexed { i, label ->
+            val selected = i == mainTab
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .then(if (selected) Modifier.tabThumb(skin) else Modifier)
+                    .selectable(selected = selected, role = Role.Tab) { onTab(i) }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        label,
+                        color = if (selected) tabThumbContent(skin) else fg.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (i == 2 && hubDot) {
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(skin.palette.accent2))
                     }
                 }
             }
         }
-        val iconTint = skinContent(skin, SkinRole.BUTTON)
-        TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
-        TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
-        if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
     }
 }
 
