@@ -52,7 +52,8 @@ class DexApplication : Application() {
                     val sw = StringWriter()
                     throwable.printStackTrace(PrintWriter(sw))
                     val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-                    val trace = "[$stamp] Thread=${thread.name}\n$sw".take(8000)
+                    // Mask API keys and tokens: exception messages and stack frames can carry request data.
+                    val trace = com.purrsi.diag.DexDiagLog.sanitizeFreeText("[$stamp] Thread=${thread.name}\n$sw", 8000)
                     Log.e("DexCrashGuard", trace)
                     appContext.getSharedPreferences(PREF_CRASH, Context.MODE_PRIVATE)
                         .edit()
