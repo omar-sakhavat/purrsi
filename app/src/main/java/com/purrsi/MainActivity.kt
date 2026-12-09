@@ -38,6 +38,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,6 +46,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -100,6 +102,7 @@ import com.purrsi.ui.rememberDexClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -1002,15 +1005,36 @@ private fun PurrsiFlagshipApp(
                         }
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                } else Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    // v13.7.1: on narrow screens / large system fonts the title pushed the Settings button off-screen
+                } else {
+                    // At narrow widths or enlarged system text, split controls across two rows so
+                    // no tab/action silently gets pushed beyond the screen edge.
                     val compactBar = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 ||
                         androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
-                    PixelPurrsiMark(size = 18.dp)
-                    if (!compactBar) {
+                    if (compactBar) {
+                        CompactClassicToolbar(
+                            isFa = isFa,
+                            hasAnyKey = hasAnyKey,
+                            mainTab = mainTab,
+                            hubDot = focusRemainingSecs > 0 || quickNotes.any { !it.done },
+                            onVoice = { mainTab = 0 },
+                            onChat = {
+                                if (mainTab != 1) GeminiLiveClient.pauseAnyActiveVoiceSession("switched to Chat tab")
+                                mainTab = 1
+                            },
+                            onHub = {
+                                if (mainTab == 0) GeminiLiveClient.pauseAnyActiveVoiceSession("switched to Hub tab")
+                                mainTab = 2
+                            },
+                            onSearch = { showSpotlight = true },
+                            onClipboard = { showClipboardPanel = true },
+                            onSettings = { showSettingsSheet = true }
+                        )
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                        PixelPurrsiMark(size = 18.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (isFa) "پرسی" else "Purrsi",
@@ -1018,99 +1042,100 @@ private fun PurrsiFlagshipApp(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
-                    }
-                    Spacer(modifier = Modifier.width(7.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(if (hasAnyKey) DexTealDot else DexTextMuted.copy(alpha = 0.45f))
-                    )
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    // Segmented Switcher: Voice | Chat | Hub
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(dexShape(11.dp))
-                            .background(DexSurface)
-                            .border(dexStroke(), DexBorder, dexShape(11.dp))
-                            .padding(3.dp)
-                    ) {
-                        ModeSegmentButton(
-                            label = if (isFa) "صدا" else "Voice",
-                            selected = mainTab == 0,
-                            onClick = { mainTab = 0 }
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (hasAnyKey) DexTealDot else DexTextMuted.copy(alpha = 0.45f))
                         )
-                        ModeSegmentButton(
-                            label = if (isFa) "گفتگو" else "Chat",
-                            selected = mainTab == 1,
-                            onClick = {
-                                if (mainTab != 1) {
-                                    GeminiLiveClient.pauseAnyActiveVoiceSession("switched to Chat tab")
+
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        // Segmented Switcher: Voice | Chat | Hub
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(dexShape(11.dp))
+                                .background(DexSurface)
+                                .border(dexStroke(), DexBorder, dexShape(11.dp))
+                                .padding(3.dp)
+                        ) {
+                            ModeSegmentButton(
+                                label = if (isFa) "صدا" else "Voice",
+                                selected = mainTab == 0,
+                                onClick = { mainTab = 0 }
+                            )
+                            ModeSegmentButton(
+                                label = if (isFa) "گفتگو" else "Chat",
+                                selected = mainTab == 1,
+                                onClick = {
+                                    if (mainTab != 1) {
+                                        GeminiLiveClient.pauseAnyActiveVoiceSession("switched to Chat tab")
+                                    }
+                                    mainTab = 1
                                 }
-                                mainTab = 1
-                            }
-                        )
-                        ModeSegmentButton(
-                            label = if (isFa) "میز کار" else "Hub",
-                            selected = mainTab == 2,
-                            showDot = focusRemainingSecs > 0 || quickNotes.any { !it.done },
-                            onClick = {
-                                if (mainTab == 0) {
-                                    GeminiLiveClient.pauseAnyActiveVoiceSession("switched to Hub tab")
+                            )
+                            ModeSegmentButton(
+                                label = if (isFa) "میز کار" else "Hub",
+                                selected = mainTab == 2,
+                                showDot = focusRemainingSecs > 0 || quickNotes.any { !it.done },
+                                onClick = {
+                                    if (mainTab == 0) {
+                                        GeminiLiveClient.pauseAnyActiveVoiceSession("switched to Hub tab")
+                                    }
+                                    mainTab = 2
                                 }
-                                mainTab = 2
-                            }
-                        )
-                    }
+                            )
+                        }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                    // v13.0.0: Purrsi Spotlight trigger
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(dexShape(10.dp))
-                            .background(DexSurface)
-                            .border(dexStroke(), DexBorder, dexShape(10.dp))
-                            .semantics { contentDescription = if (isFa) "سراسر" else "Spotlight" }
-                            .clickable { showSpotlight = true }
-                    ) {
-                        com.purrsi.ui.DexIconSearch(size = 17.dp, tint = DexTextPrimary)
-                    }
+                        // v13.0.0: Purrsi Spotlight trigger
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(dexShape(10.dp))
+                                .background(DexSurface)
+                                .border(dexStroke(), DexBorder, dexShape(10.dp))
+                                .semantics { contentDescription = if (isFa) "سراسر" else "Spotlight" }
+                                .clickable { showSpotlight = true }
+                        ) {
+                            com.purrsi.ui.DexIconSearch(size = 17.dp, tint = DexTextPrimary)
+                        }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                    // v13.0.0: Smart Clipboard trigger
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(dexShape(10.dp))
-                            .background(DexSurface)
-                            .border(dexStroke(), DexBorder, dexShape(10.dp))
-                            .semantics { contentDescription = if (isFa) "کپی هوشمند" else "Clipboard" }
-                            .clickable { showClipboardPanel = true }
-                    ) {
-                        com.purrsi.ui.DexIconCopy(size = 17.dp, tint = DexTextPrimary)
-                    }
+                        // v13.0.0: Smart Clipboard trigger
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(dexShape(10.dp))
+                                .background(DexSurface)
+                                .border(dexStroke(), DexBorder, dexShape(10.dp))
+                                .semantics { contentDescription = if (isFa) "کپی هوشمند" else "Clipboard" }
+                                .clickable { showClipboardPanel = true }
+                        ) {
+                            com.purrsi.ui.DexIconCopy(size = 17.dp, tint = DexTextPrimary)
+                        }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(dexShape(10.dp))
-                            .background(DexSurface)
-                            .border(dexStroke(), DexBorder, dexShape(10.dp))
-                            .semantics { contentDescription = if (isFa) "تنظیمات" else "Settings" }
-                            .clickable { showSettingsSheet = true }
-                    ) {
-                        DexIconSettings(size = 17.dp, tint = DexTextPrimary)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(dexShape(10.dp))
+                                .background(DexSurface)
+                                .border(dexStroke(), DexBorder, dexShape(10.dp))
+                                .semantics { contentDescription = if (isFa) "تنظیمات" else "Settings" }
+                                .clickable { showSettingsSheet = true }
+                        ) {
+                            DexIconSettings(size = 17.dp, tint = DexTextPrimary)
+                        }
+                        }
                     }
                 }
 
@@ -1745,15 +1770,95 @@ private fun PurrsiFlagshipApp(
 }
 
 @Composable
+private fun CompactClassicToolbar(
+    isFa: Boolean,
+    hasAnyKey: Boolean,
+    mainTab: Int,
+    hubDot: Boolean,
+    onVoice: () -> Unit,
+    onChat: () -> Unit,
+    onHub: () -> Unit,
+    onSearch: () -> Unit,
+    onClipboard: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            PixelPurrsiMark(size = 18.dp)
+            Spacer(Modifier.width(7.dp))
+            Box(
+                Modifier.size(6.dp).clip(CircleShape)
+                    .background(if (hasAnyKey) DexTealDot else DexTextMuted.copy(alpha = 0.45f))
+            )
+            Spacer(Modifier.weight(1f))
+            CompactClassicToolbarAction(if (isFa) "سراسر" else "Spotlight", onSearch) {
+                com.purrsi.ui.DexIconSearch(size = 17.dp, tint = DexTextPrimary)
+            }
+            Spacer(Modifier.width(8.dp))
+            CompactClassicToolbarAction(if (isFa) "کپی هوشمند" else "Clipboard", onClipboard) {
+                com.purrsi.ui.DexIconCopy(size = 17.dp, tint = DexTextPrimary)
+            }
+            Spacer(Modifier.width(8.dp))
+            CompactClassicToolbarAction(if (isFa) "تنظیمات" else "Settings", onSettings) {
+                DexIconSettings(size = 17.dp, tint = DexTextPrimary)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+                .clip(dexShape(11.dp))
+                .background(DexSurface)
+                .border(dexStroke(), DexBorder, dexShape(11.dp))
+                .padding(3.dp)
+        ) {
+            ModeSegmentButton(
+                label = if (isFa) "صدا" else "Voice",
+                selected = mainTab == 0,
+                modifier = Modifier.weight(1f),
+                onClick = onVoice
+            )
+            ModeSegmentButton(
+                label = if (isFa) "گفتگو" else "Chat",
+                selected = mainTab == 1,
+                modifier = Modifier.weight(1f),
+                onClick = onChat
+            )
+            ModeSegmentButton(
+                label = if (isFa) "میز کار" else "Hub",
+                selected = mainTab == 2,
+                showDot = hubDot,
+                modifier = Modifier.weight(1f),
+                onClick = onHub
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactClassicToolbarAction(label: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(48.dp)
+            .clip(dexShape(10.dp))
+            .background(DexSurface)
+            .border(dexStroke(), DexBorder, dexShape(10.dp))
+            .semantics { contentDescription = label }
+            .clickable(onClick = onClick)
+    ) { icon() }
+}
+
+@Composable
 private fun ModeSegmentButton(
     label: String,
     selected: Boolean,
     showDot: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .clip(dexShape(9.dp))
             .background(
                 if (selected) {
@@ -1767,13 +1872,14 @@ private fun ModeSegmentButton(
                 color = if (selected) DexPurpleGlow.copy(alpha = 0.65f) else Color.Transparent,
                 shape = dexShape(9.dp)
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(
             text = label,
             color = if (selected) dexInk() else DexTextMuted,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
         if (showDot) {
@@ -2013,7 +2119,7 @@ private fun CompanionVoiceStage(
             val camCtx = androidx.compose.ui.platform.LocalContext.current
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (isFa) "📷 نشان دادن با دوربین" else "📷 Show with camera",
+                text = if (isFa) "نشان دادن با دوربین" else "Show with camera",
                 color = DexTextPrimary,
                 fontSize = 11.sp,
                 modifier = Modifier

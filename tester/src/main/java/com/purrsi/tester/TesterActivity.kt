@@ -6,6 +6,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.graphics.BitmapFactory
+import android.widget.ImageView
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.Button
@@ -19,6 +21,7 @@ class TesterActivity : Activity() {
 
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
+    private lateinit var screenPreview: ImageView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +31,8 @@ class TesterActivity : Activity() {
         fun label(t: String) = TextView(this).apply { text = t; textSize = 14f }.also { col.addView(it) }
 
         label("Purrsi Tester — runs the owner's test commands on the Purrsi test build.\n" +
-            "Works only with a Purrsi test build signed with the same key.")
+            "Works only with a Purrsi test build signed with the same key.\n" +
+            "Visual QA: tap Capture target screen, switch to the screen under test within 6 seconds, then return and tap Show latest capture. Requires Android 11+, Purrsi QA mode, and its accessibility service.")
         fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }.also { col.addView(it) }
 
         label("\n① Cloudflare channel (fast) — paste the pairing line (host#CODE):")
@@ -66,6 +70,19 @@ class TesterActivity : Activity() {
             show("saved")
         }
         button("Ping Purrsi") { Thread { val r = PurrsiLink.ping(this); TesterService.status(this, "Purrsi: $r"); ui.post { show("Purrsi: $r") } }.start() }
+        button("Capture target screen in 6 seconds") {
+            TesterService.status(this, "Switch to the target app now; screenshot starts in 6 seconds")
+            val intent = Intent(this, TesterService::class.java).setAction(TesterService.ACTION_CAPTURE_DELAYED)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+            show("Switch to the target screen now. The capture will be saved here.")
+        }
+        screenPreview = ImageView(this).apply {
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            maxHeight = (420 * resources.displayMetrics.density).toInt()
+            contentDescription = "Captured Purrsi screen preview"
+        }.also { col.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        button("Show latest capture") { loadLatestCapture() }
         button("Start (3 h)") {
             if (!TesterStore.hasCf(this) && (!GitHubChannel.validRepo(TesterStore.repo(this)) || !TesterStore.hasToken(this))) {
                 show("pair the Cloudflare channel (or save a GitHub token + repo) first"); return@button
@@ -80,6 +97,21 @@ class TesterActivity : Activity() {
     }
 
     private fun show(s: String) { status.text = "\nstatus: $s" }
+
+    private fun loadLatestCapture() {
+        val file = java.io.File(filesDir, TesterService.LAST_CAPTURE_FILE)
+        val image = if (file.isFile) BitmapFactory.decodeFile(file.absolutePath) else null
+        screenPreview.setImageBitmap(image)
+        show(if (image == null) "No saved capture yet. Tap Capture target screen, then switch away during the countdown." else "Latest screen capture (${image.width}×${image.height})")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::screenPreview.isInitialized) {
+            val file = java.io.File(filesDir, TesterService.LAST_CAPTURE_FILE)
+            if (file.isFile) screenPreview.setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+        }
+    }
 
     private fun tick() {
         ui.postDelayed({

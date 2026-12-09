@@ -444,6 +444,61 @@ fun DexIconBattery(
     }
 }
 
+
+@Composable
+fun DexWeatherIcon(
+    code: Int,
+    isDay: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    tint: Color = DexTealDot
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val sw = w * 0.075f
+        val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val snow = code in 71..77 || code == 85 || code == 86
+        val wet = code in 51..67 || code in 80..82 || code in 95..99
+        if (code == 0 && isDay) {
+            drawCircle(tint, radius = w * 0.19f, center = Offset(w * 0.5f, h * 0.46f), style = stroke)
+            for (i in 0 until 8) {
+                val a = i * Math.PI / 4.0
+                val x1 = w * 0.5f + kotlin.math.cos(a).toFloat() * w * 0.29f
+                val y1 = h * 0.46f + kotlin.math.sin(a).toFloat() * h * 0.29f
+                val x2 = w * 0.5f + kotlin.math.cos(a).toFloat() * w * 0.41f
+                val y2 = h * 0.46f + kotlin.math.sin(a).toFloat() * h * 0.41f
+                drawLine(tint, Offset(x1, y1), Offset(x2, y2), sw, cap = StrokeCap.Round)
+            }
+        } else {
+            val cloud = Path().apply {
+                moveTo(w * 0.19f, h * 0.65f)
+                quadraticTo(w * 0.08f, h * 0.63f, w * 0.10f, h * 0.51f)
+                quadraticTo(w * 0.12f, h * 0.40f, w * 0.27f, h * 0.40f)
+                quadraticTo(w * 0.33f, h * 0.19f, w * 0.51f, h * 0.28f)
+                quadraticTo(w * 0.65f, h * 0.13f, w * 0.76f, h * 0.34f)
+                quadraticTo(w * 0.94f, h * 0.35f, w * 0.91f, h * 0.52f)
+                quadraticTo(w * 0.90f, h * 0.65f, w * 0.78f, h * 0.65f)
+                close()
+            }
+            drawPath(cloud, tint, style = stroke)
+            if (snow) {
+                for (x in listOf(0.34f, 0.50f, 0.66f)) {
+                    drawLine(tint, Offset(w * x, h * 0.77f), Offset(w * x, h * 0.94f), sw, cap = StrokeCap.Round)
+                    drawLine(tint, Offset(w * (x - 0.06f), h * 0.81f), Offset(w * (x + 0.06f), h * 0.90f), sw, cap = StrokeCap.Round)
+                    drawLine(tint, Offset(w * (x + 0.06f), h * 0.81f), Offset(w * (x - 0.06f), h * 0.90f), sw, cap = StrokeCap.Round)
+                }
+            } else if (wet) {
+                for (x in listOf(0.32f, 0.53f, 0.74f)) {
+                    drawLine(tint, Offset(w * x, h * 0.76f), Offset(w * (x - 0.05f), h * 0.91f), sw, cap = StrokeCap.Round)
+                }
+            } else if (code == 0 && !isDay) {
+                drawArc(tint, 35f, 285f, false, Offset(w * 0.68f, h * 0.04f), androidx.compose.ui.geometry.Size(w * 0.24f, h * 0.24f), style = stroke)
+            }
+        }
+    }
+}
+
 @Composable
 fun DexIconPaw(
     modifier: Modifier = Modifier,

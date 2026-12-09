@@ -23,6 +23,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,6 +69,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -105,8 +108,8 @@ private val IslandAmber: Color get() = IslandSpec.amber
 private val IslandBlue: Color get() = IslandSpec.blue
 private val IslandRed: Color get() = IslandSpec.red
 private val IslandMuted: Color get() = IslandSpec.muted
-/** v13.9: adhan countdown accent (teal reads well on every island skin body). */
-private val IslandTeal: Color get() = Color(0xFF2DD4BF)
+/** Prayer / captions accent follows the selected island skin (and the app palette in Match App mode). */
+private val IslandTeal: Color get() = IslandSpec.accent
 
 private fun islandShape(style: com.purrsi.ui.skin.IslandShapeStyle, cornerDp: Float): androidx.compose.ui.graphics.Shape = when (style) {
     com.purrsi.ui.skin.IslandShapeStyle.ROUND -> RoundedCornerShape(cornerDp.dp)
@@ -187,7 +190,7 @@ fun DynamicIslandNotchBar(
     /** v13.13: live captions (the text is in the separate caption bubble); long-press stops them. */
     captions: com.purrsi.feature.translate.CaptionState? = null,
     onCaptionsLongPress: () -> Unit = {},
-    /** v13.13: non-null while the voice loop runs as the two-way interpreter, e.g. "🌍 انگلیسی". */
+    /** v13.13: non-null while the voice loop runs as the two-way interpreter, e.g. "انگلیسی". */
     interpreterLabel: String? = null,
     /** v14.0: voice note being recorded — tap saves, long-press cancels. */
     recording: com.purrsi.feature.voicenotes.RecState? = null,
@@ -256,9 +259,13 @@ fun DynamicIslandNotchBar(
     )
     val islandSize = DexIslandModel.sizeFor(primary, hasMedia, hasFocus)
     // v13.6.1: never wider than the screen, and give large system fonts room so tiles never clip
-    val screenWDp = LocalConfiguration.current.screenWidthDp.toFloat().coerceAtLeast(240f)
+    val screenConfig = LocalConfiguration.current
+    val screenWDp = screenConfig.screenWidthDp.toFloat().coerceAtLeast(240f)
+    val screenHDp = screenConfig.screenHeightDp.toFloat().coerceAtLeast(240f)
     val fontScale = LocalDensity.current.fontScale.coerceIn(0.85f, 1.6f)
     val maxIslandW = screenWDp - 16f
+    val compactExpanded = primary == IslandMode.EXPANDED && screenHDp < 430f
+    val maxIslandH = (screenHDp - 28f).coerceAtLeast(180f)
 
     // Little "bump" when Purrsi jumps into / out of the island.
     var bumpBoost by remember { mutableStateOf(false) }
@@ -277,7 +284,9 @@ fun DynamicIslandNotchBar(
         IslandMode.EVENT -> 26f * (fontScale - 1f)
         else -> 0f
     }.coerceAtLeast(0f)
-    val targetH = islandSize.heightDp + textGrow + if (bumpBoost && primary != IslandMode.EXPANDED) 6f else 0f
+    val expandedCompactHeight = 144f + (if (hasMedia) 52f else 0f) + (if (hasFocus) 10f else 0f) + 30f * (fontScale - 1f).coerceAtLeast(0f)
+    val targetH = (if (compactExpanded) expandedCompactHeight else islandSize.heightDp + textGrow + if (bumpBoost && primary != IslandMode.EXPANDED) 6f else 0f)
+        .coerceAtMost(maxIslandH)
     val targetCorner = if (primary == IslandMode.EXPANDED) 30f else minOf(targetH / 2f, 30f)
 
     // v13.7.1: the split bubble must never push the pill sideways (that was the "jerk to the left" when an event
@@ -307,7 +316,7 @@ fun DynamicIslandNotchBar(
     val dens = androidx.compose.ui.platform.LocalDensity.current.density
 
     LaunchedEffect(targetW, targetH, targetCorner) {
-        holdH = max(max(holdH, hAnim.value), targetH * 1.07f + 4f)
+        holdH = max(max(holdH, hAnim.value), targetH * 1.07f + 4f).coerceAtMost(maxIslandH)
         coroutineScope {
             launch { wAnim.animateTo(targetW, spring(dampingRatio = 0.66f, stiffness = 430f)) }
             launch { hAnim.animateTo(targetH, spring(dampingRatio = 0.72f, stiffness = 430f)) }
@@ -444,7 +453,8 @@ fun DynamicIslandNotchBar(
                                     onToggleVoice = onToggleVoice, onToggleFocusTimer = onToggleFocusTimer,
                                     onToggleBeatSync = onToggleBeatSync, onCycleSkin = onCycleSkin,
                                     onMediaControl = onMediaControl, onTriggerPose = onTriggerPose,
-                                    onPointDemo = onPointDemo, onOpenFullHud = onOpenFullHud
+                                    onPointDemo = onPointDemo, onOpenFullHud = onOpenFullHud,
+                                    compact = compactExpanded
                                 )
                                 IslandMode.EVENT -> EventIsland(islandEvent ?: lastEvent.value, isFa)
                                 IslandMode.GAME -> GameIsland(game, isFa)
@@ -631,11 +641,11 @@ private fun CompactIsland(
             IslandMode.PRAYER -> Box(
                 modifier = Modifier.size(22.dp).clip(CircleShape).background(IslandTeal.copy(alpha = 0.20f)),
                 contentAlignment = Alignment.Center
-            ) { Text("🕌", fontSize = 11.sp) }
+            ) { DexIconPortal(size = 12.dp, tint = IslandTeal) }
             IslandMode.TASBIH -> Box(
                 modifier = Modifier.size(22.dp).clip(CircleShape).background(IslandGreen.copy(alpha = 0.20f)),
                 contentAlignment = Alignment.Center
-            ) { Text("📿", fontSize = 11.sp) }
+            ) { DexIconGrid(size = 12.dp, tint = IslandGreen) }
             IslandMode.CLOCK -> ClockLeading(clock)
             IslandMode.NAV -> Box(
                 modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(IslandGreen.copy(alpha = 0.22f)),
@@ -647,7 +657,7 @@ private fun CompactIsland(
             IslandMode.CAPTIONS -> Box(
                 modifier = Modifier.size(width = 26.dp, height = 20.dp).clip(RoundedCornerShape(6.dp)).background(IslandTeal),
                 contentAlignment = Alignment.Center
-            ) { Text("CC", color = Color(0xFF04201C), fontSize = 9.sp, fontWeight = FontWeight.Black) }
+            ) { Text("CC", color = com.purrsi.ui.skin.DexContrast.onColor(IslandTeal), fontSize = 9.sp, fontWeight = FontWeight.Black) }
             IslandMode.RECORDING -> Box(
                 modifier = Modifier.size(22.dp).clip(CircleShape).background(IslandRed.copy(alpha = 0.20f)),
                 contentAlignment = Alignment.Center
@@ -766,7 +776,8 @@ private fun CompactIsland(
                 val hearing = captions?.hearing == true || captions?.busy == true
                 Box(Modifier.size(6.dp).clip(CircleShape).background(if (hearing) IslandTeal else IslandMuted.copy(alpha = 0.6f)))
                 Spacer(modifier = Modifier.width(5.dp))
-                Text(if (captions?.source == com.purrsi.feature.translate.CaptionSource.MEDIA) "🔊" else "🎙", fontSize = 11.sp)
+                if (captions?.source == com.purrsi.feature.translate.CaptionSource.MEDIA) DexIconMusicNote(size = 12.dp, tint = IslandTeal)
+                else DexIconMic(size = 12.dp, tint = IslandTeal)
             }
             IslandMode.RECORDING -> {
                 val ms = recording?.elapsedMs ?: 0L
@@ -819,9 +830,9 @@ private fun EventIsland(event: IslandEvent?, isFa: Boolean) {
                 IslandEventKind.DOWNLOAD_DONE -> DexIconCheck(size = 19.dp, tint = accent)
                 IslandEventKind.TRANSLATED -> DexIconGlobe(size = 19.dp, tint = accent)
                 IslandEventKind.MEMORY -> DexIconCheck(size = 19.dp, tint = accent)
-                IslandEventKind.VOICE_NOTE -> Text("🎙", fontSize = 17.sp)
-                IslandEventKind.SCREEN -> Text("👁", fontSize = 17.sp)
-                IslandEventKind.GAME_OVER -> Text("⭐", fontSize = 17.sp)
+                IslandEventKind.VOICE_NOTE -> DexIconMic(size = 18.dp, tint = accent)
+                IslandEventKind.SCREEN -> DexIconEye(size = 18.dp, tint = accent)
+                IslandEventKind.GAME_OVER -> DexIconSparkle(size = 18.dp, tint = accent)
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -907,7 +918,8 @@ private fun ExpandedIsland(
     onMediaControl: (String) -> Unit,
     onTriggerPose: (PurrsiPose) -> Unit,
     onPointDemo: () -> Unit,
-    onOpenFullHud: () -> Unit
+    onOpenFullHud: () -> Unit,
+    compact: Boolean
 ) {
     val context = LocalContext.current
     val voiceOn = liveState == LiveState.LISTENING || liveState == LiveState.SPEAKING ||
@@ -917,14 +929,14 @@ private fun ExpandedIsland(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF07070D), Color(0xFF0E0B1A))))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+                .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = if (compact) 6.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 9.dp)
         ) {
             // header
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(if (compact) 32.dp else 38.dp)
                         .clip(CircleShape)
                         .background(Brush.radialGradient(listOf(IslandViolet.copy(alpha = 0.45f), Color.Transparent))),
                     contentAlignment = Alignment.Center
@@ -939,7 +951,7 @@ private fun ExpandedIsland(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.width(9.dp))
+                Spacer(modifier = Modifier.width(if (compact) 6.dp else 9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isFa) "پرسی" else "Purrsi",
@@ -982,16 +994,16 @@ private fun ExpandedIsland(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color.White.copy(alpha = 0.05f))
-                        .padding(8.dp)
+                        .padding(horizontal = if (compact) 6.dp else 8.dp, vertical = if (compact) 5.dp else 8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(if (compact) 30.dp else 38.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFFEC4899), Color(0xFFF59E0B)))),
                         contentAlignment = Alignment.Center
-                    ) { DexIconMusicNote(size = 18.dp, tint = Color.White) }
-                    Spacer(modifier = Modifier.width(9.dp))
+                    ) { DexIconMusicNote(size = if (compact) 16.dp else 18.dp, tint = Color.White) }
+                    Spacer(modifier = Modifier.width(if (compact) 6.dp else 9.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             nowPlaying.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -1006,11 +1018,11 @@ private fun ExpandedIsland(
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RoundIslandBtn(onClick = { onMediaControl("PREV") }) { DexIconSkipPrev(size = 12.dp, tint = Color.White) }
-                            RoundIslandBtn(onClick = { onMediaControl("PLAY_PAUSE") }, big = true) {
+                            RoundIslandBtn(label = if (isFa) "قبلی" else "Previous", onClick = { onMediaControl("PREV") }, compact = compact) { DexIconSkipPrev(size = 12.dp, tint = Color.White) }
+                            RoundIslandBtn(label = if (nowPlaying.isPlaying) (if (isFa) "مکث" else "Pause") else (if (isFa) "پخش" else "Play"), onClick = { onMediaControl("PLAY_PAUSE") }, big = true, compact = compact) {
                                 if (nowPlaying.isPlaying) DexIconPause(size = 13.dp, tint = Color.Black) else DexIconPlay(size = 13.dp, tint = Color.Black)
                             }
-                            RoundIslandBtn(onClick = { onMediaControl("NEXT") }) { DexIconSkipNext(size = 12.dp, tint = Color.White) }
+                            RoundIslandBtn(label = if (isFa) "بعدی" else "Next", onClick = { onMediaControl("NEXT") }, compact = compact) { DexIconSkipNext(size = 12.dp, tint = Color.White) }
                         }
                     }
                 }
@@ -1021,7 +1033,7 @@ private fun ExpandedIsland(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(5.dp)
+                        .height(if (compact) 4.dp else 5.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.08f))
                 ) {
@@ -1035,36 +1047,36 @@ private fun ExpandedIsland(
                 }
             }
 
-            // quick controls — two rows of 4
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                IslandTile(if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"), voiceOn, IslandGreen, Modifier.weight(1f), onToggleVoice) {
+            // quick controls — compact on short/landscape screens so both rows stay inside the island.
+            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp), modifier = Modifier.fillMaxWidth()) {
+                IslandTile(if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"), voiceOn, IslandGreen, Modifier.weight(1f), onToggleVoice, compact = compact) {
                     if (voiceOn) DexIconStop(size = 15.dp, tint = Color.White) else DexIconMic(size = 15.dp, tint = IslandGreen)
                 }
-                IslandTile(if (isFa) "فرمان" else "Ask", false, IslandPurple, Modifier.weight(1f), onOpenFullHud) {
+                IslandTile(if (isFa) "فرمان" else "Ask", false, IslandPurple, Modifier.weight(1f), onOpenFullHud, compact = compact) {
                     DexIconChat(size = 15.dp, tint = IslandPurple)
                 }
                 IslandTile(
                     if (hasFocus) DexBidi.clock(focusRemainingSecs / 60, focusRemainingSecs % 60, isFa) else (if (isFa) "تمرکز" else "Focus"),
-                    hasFocus, IslandAmber, Modifier.weight(1f), onToggleFocusTimer
+                    hasFocus, IslandAmber, Modifier.weight(1f), onToggleFocusTimer, compact = compact
                 ) { DexIconClock(size = 15.dp, tint = IslandAmber) }
-                IslandTile(if (isFa) "ظاهر" else "Style", false, Color(0xFFF472B6), Modifier.weight(1f), onCycleSkin) {
+                IslandTile(if (isFa) "ظاهر" else "Style", false, Color(0xFFF472B6), Modifier.weight(1f), onCycleSkin, compact = compact) {
                     DexIconCrown(size = 15.dp, tint = Color(0xFFF472B6))
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp), modifier = Modifier.fillMaxWidth()) {
                 IslandTile(
                     if (catInside) (if (isFa) "بیا بیرون" else "Drop out") else (if (isFa) "برو تو" else "Hide"),
                     catInside, IslandGreen, Modifier.weight(1f),
-                    if (catInside) onCatDropOut else onRecallCatInside
+                    if (catInside) onCatDropOut else onRecallCatInside, compact = compact
                 ) { if (catInside) DexIconPaw(size = 15.dp, tint = IslandGreen) else DexIconArrowUp(size = 15.dp, tint = IslandGreen) }
-                IslandTile(if (isFa) "رقص" else "Dance", beatSyncActive, Color(0xFFEC4899), Modifier.weight(1f), onToggleBeatSync) {
+                IslandTile(if (isFa) "رقص" else "Dance", beatSyncActive, Color(0xFFEC4899), Modifier.weight(1f), onToggleBeatSync, compact = compact) {
                     DexIconMusicNote(size = 15.dp, tint = Color(0xFFEC4899))
                 }
                 IslandTile(if (isFa) "حرکت" else "Trick", false, IslandBlue, Modifier.weight(1f), {
                     val tricks = listOf(PurrsiPose.BACKFLIP, PurrsiPose.SIU, PurrsiPose.DANCE, PurrsiPose.JUTSU, PurrsiPose.IDEA, PurrsiPose.WAVE)
                     onTriggerPose(tricks[(System.currentTimeMillis() / 997L % tricks.size).toInt()])
-                }) { DexIconSparkle(size = 15.dp, tint = IslandBlue) }
-                IslandTile(if (isFa) "نشون بده" else "Point", false, IslandAmber, Modifier.weight(1f), onPointDemo) {
+                }, compact = compact) { DexIconSparkle(size = 15.dp, tint = IslandBlue) }
+                IslandTile(if (isFa) "نشون بده" else "Point", false, IslandAmber, Modifier.weight(1f), onPointDemo, compact = compact) {
                     DexIconEye(size = 15.dp, tint = IslandAmber)
                 }
             }
@@ -1079,6 +1091,7 @@ private fun IslandTile(
     accent: Color,
     modifier: Modifier,
     onClick: () -> Unit,
+    compact: Boolean = false,
     icon: @Composable () -> Unit
 ) {
     Column(
@@ -1088,30 +1101,35 @@ private fun IslandTile(
             .background(if (active) accent.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.05f))
             .border(1.dp, if (active) accent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.07f), RoundedCornerShape(14.dp))
             .clickable { onClick() }
-            .padding(vertical = 7.dp)
+            .padding(vertical = if (compact) 4.dp else 7.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(26.dp)
+                .size(if (compact) 21.dp else 26.dp)
                 .clip(CircleShape)
                 .background(Brush.radialGradient(listOf(accent.copy(alpha = if (active) 0.45f else 0.22f), Color.Transparent))),
             contentAlignment = Alignment.Center
         ) { icon() }
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(label, color = if (active) Color.White else Color(0xFFD1D5DB), fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(modifier = Modifier.height(if (compact) 2.dp else 3.dp))
+        Text(label, color = if (active) Color.White else Color(0xFFD1D5DB), fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun RoundIslandBtn(onClick: () -> Unit, big: Boolean = false, icon: @Composable () -> Unit) {
+private fun RoundIslandBtn(label: String, onClick: () -> Unit, big: Boolean = false, compact: Boolean = false, icon: @Composable () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(if (big) 32.dp else 27.dp)
-            .clip(CircleShape)
-            .background(if (big) Color.White else Color.White.copy(alpha = 0.10f))
-            .clickable { onClick() }
-    ) { icon() }
+            .size(if (compact) 38.dp else 48.dp)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(if (compact) { if (big) 27.dp else 23.dp } else { if (big) 32.dp else 27.dp }).clip(CircleShape)
+                .background(if (big) Color.White else Color.White.copy(alpha = 0.10f))
+        ) { icon() }
+    }
 }
 
 // ============================================================================================
@@ -1292,9 +1310,9 @@ private fun ClockLeading(clock: com.purrsi.feature.island.ClockState?) {
     val c = clock ?: return
     val now = rememberTickingNow(clockRunning(c), 500L)
     if (c.showsTimer) {
-        LiveRing(c.timer.progress(now), IslandOrange, 22.dp) { Text("⏳", fontSize = 9.sp) }
+        LiveRing(c.timer.progress(now), IslandOrange, 22.dp) { DexIconClock(size = 12.dp, tint = IslandOrange) }
     } else {
-        LiveRing((c.stopwatch.elapsed(now) % 60_000L) / 60_000f, IslandOrange, 22.dp) { Text("⏱", fontSize = 9.sp) }
+        LiveRing((c.stopwatch.elapsed(now) % 60_000L) / 60_000f, IslandOrange, 22.dp) { DexIconClock(size = 12.dp, tint = IslandOrange) }
     }
 }
 
@@ -1422,7 +1440,7 @@ private fun GameIsland(game: com.purrsi.feature.pet.StarGameState?, isFa: Boolea
                 fontSize = if (waiting) 13.sp else 18.sp, fontWeight = FontWeight.Black, style = font, maxLines = 1
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🏆", fontSize = 8.sp)
+                DexIconCrown(size = 9.dp, tint = Color(0xFFFFC53D))
                 Spacer(Modifier.width(2.dp))
                 Text(DexBidi.num(g.best, isFa), color = IslandMuted, fontSize = 9.sp, maxLines = 1)
             }

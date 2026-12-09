@@ -42,13 +42,13 @@ object DexDirectSend {
         val pkg = open(c, uri, pkgs) ?: return null
         DexDiagLog.record("MSG", "direct: chat opened in ${pkg.substringAfterLast('.')}")
         if (DexAccessibilityService.get() == null) {
-            return t(c, "💬 چت $chatName در $appLabel با متن آماده باز شد؛ دکمهٔ ارسال را بزنید.", "💬 The $appLabel chat with $chatName is open with the text ready — press send.")
+            return t(c, "چت $chatName در $appLabel با متن آماده باز شد؛ دکمهٔ ارسال را بزنید.", "The $appLabel chat with $chatName is open with the text ready — press send.")
         }
         scope.launch {
             val r = prepare(c, pkg, body, dry = false, chatName = chatName, appLabel = appLabel)
             if (r.startsWith("FALLBACK")) withContext(Dispatchers.Main) { fallback(c)?.let { msg -> runCatching { DexPhoneOut.toast(c, msg.take(120)) } } }
         }
-        return t(c, "💬 چت $chatName در $appLabel باز شد؛ قبل از ارسال از شما می‌پرسم.", "💬 Opened the $appLabel chat with $chatName — I'll ask before sending.")
+        return t(c, "چت $chatName در $appLabel باز شد؛ قبل از ارسال از شما می‌پرسم.", "Opened the $appLabel chat with $chatName — I'll ask before sending.")
     }
 
     /**
@@ -83,7 +83,7 @@ object DexDirectSend {
         withContext(Dispatchers.Main) {
             DexConfirm.ask(
                 c, NOTIF,
-                t(c, "💬 به «$title» در $appLabel بفرستم؟", "💬 Send to \"$title\" on $appLabel?"), body,
+                t(c, "به «$title» در $appLabel بفرستم؟", "Send to \"$title\" on $appLabel?"), body,
                 t(c, "ارسال", "Send")
             ) { cc -> scope.launch { sendNow(cc, pkg, body, title) } }
             runCatching { DexSpeak.say(c, t(c, "بفرستم؟", "Send it?")) }
@@ -108,7 +108,7 @@ object DexDirectSend {
         }
         DexDiagLog.record("MSG", "direct send ok=$ok")
         withContext(Dispatchers.Main) {
-            DexPhoneOut.toast(c, if (ok) t(c, "💬 برای «$title» فرستاده شد", "💬 Sent to \"$title\"")
+            DexPhoneOut.toast(c, if (ok) t(c, "برای «$title» فرستاده شد", "Sent to \"$title\"")
                 else t(c, "فرستاده نشد — صفحهٔ چت عوض شده بود. پیام در کادر مانده است.", "Not sent — the chat screen changed. The text is still in the box."))
         }
     }

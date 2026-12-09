@@ -133,16 +133,16 @@ class DexTodayWidgetProvider : AppWidgetProvider() {
             val region = OccRegion.of(city)
             val todays = DexOccasions.on(date, region, hijriOffset)
             val footer = when {
-                todays.isNotEmpty() -> (if (isFa) "امروز: " else "Today: ") + todays.joinToString(" · ") { it.emoji + " " + it.name(isFa) }
+                todays.isNotEmpty() -> (if (isFa) "امروز: " else "Today: ") + todays.joinToString(" · ") { it.name(isFa) }
                 ramadanAuto && DexRamadan.isRamadan(date, hijriOffset) -> {
                     val d = DexRamadan.dayOf(date, hijriOffset)
-                    if (isFa) "🌙 رمضان، روز ${fa(d.toString(), true)}، افطار ${fa(day.hhmm(PrayerSlot.MAGHRIB), true)}"
-                    else "🌙 Ramadan day $d · Iftar ${day.hhmm(PrayerSlot.MAGHRIB)}"
+                    if (isFa) "رمضان، روز ${fa(d.toString(), true)}، افطار ${fa(day.hhmm(PrayerSlot.MAGHRIB), true)}"
+                    else "Ramadan day $d · Iftar ${day.hhmm(PrayerSlot.MAGHRIB)}"
                 }
                 else -> DexOccasions.next(date, region, hijriOffset, 45)?.let { (nd, o) ->
                     val days = (nd.toEpochDay() - date.toEpochDay()).toInt()
                     val w = if (isFa) (if (days == 1) "فردا" else "${fa(days.toString(), true)} روز دیگر") else (if (days == 1) "Tomorrow" else "In $days days")
-                    "📅 $w: " + o.joinToString(" · ") { it.emoji + " " + it.name(isFa) }
+                    "$w: " + o.joinToString(" · ") { it.name(isFa) }
                 } ?: ""
             }
 
@@ -163,11 +163,11 @@ class DexTodayWidgetProvider : AppWidgetProvider() {
             if (r == null) return ""
             val base = if (OccRegion.of(city) == OccRegion.IR) "IRT" else "AFN"
             val v = r.convert(1.0, "USD", base) ?: return ""
-            return if (isFa) "💵 ${DexRatesRepo.fmt(v, true)}" else "💵 ${DexRatesRepo.fmt(v, false)} $base"
+            return if (isFa) "${DexRatesRepo.fmt(v, true)}" else "${DexRatesRepo.fmt(v, false)} $base"
         }
 
         private fun weatherLine(w: DexWeather?, isFa: Boolean): String =
-            w?.let { "${it.emoji()} ${fa(it.tempC.roundToInt().toString(), isFa)}°" } ?: ""
+            w?.let { "${fa(it.tempC.roundToInt().toString(), isFa)}° ${it.label(isFa)}" } ?: ""
 
         fun build(context: Context, now: ZonedDateTime = ZonedDateTime.now()): Pair<RemoteViews, TodayWidgetState> {
             val isFa = PurrsiPreferences.getUiLanguage(context) == UiLanguage.FA

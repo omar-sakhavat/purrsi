@@ -40,7 +40,7 @@ class V137SkinTest {
     fun everySkin_isReadable() {
         DexSkin.entries.forEach { skin ->
             val p = skin.palette
-            assertTrue("${skin.id}: white on primary too weak", DexContrast.ratio(Color.White, p.primary) >= 3.0)
+            assertTrue("${skin.id}: white on primary must meet AA contrast", DexContrast.ratio(Color.White, p.primary) >= 4.5)
             assertTrue("${skin.id}: text on bg too weak", DexContrast.ratio(p.text, p.bg) >= 7.0)
             assertTrue("${skin.id}: text on card too weak", DexContrast.ratio(p.text, p.card) >= 7.0)
             assertTrue("${skin.id}: muted on bg too weak", DexContrast.ratio(p.muted, p.bg) >= 4.5)

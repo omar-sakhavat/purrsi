@@ -65,8 +65,8 @@ fun dexAgeLabel(fetchedAtMs: Long, nowMs: Long, isFa: Boolean, online: Boolean, 
         min < 48 * 60 -> if (isFa) "${faNum(min / 60, true)} ساعت پیش" else "${min / 60} h ago"
         else -> if (isFa) "${faNum(min / 1440, true)} روز پیش" else "${min / 1440} days ago"
     }
-    return if (isFa) "🕘 به‌روزرسانی: $ago" + (if (!online) "، آفلاین" else "")
-    else "🕘 Updated $ago" + (if (!online) " · offline" else "")
+    return if (isFa) "به‌روزرسانی: $ago" + (if (!online) "، آفلاین" else "")
+    else "Updated $ago" + (if (!online) " · offline" else "")
 }
 
 /** "45%" / "۴۵٪" */
@@ -111,7 +111,7 @@ fun DexOfflineCard(isFa: Boolean) {
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("📴", fontSize = 16.sp)
+            DexIconBolt(size = 16.dp, tint = DexTealDot)
             Spacer(Modifier.width(8.dp))
             Text(
                 if (isFa) "آفلاین و رایگان" else "Offline & free",
@@ -133,7 +133,7 @@ fun DexOfflineCard(isFa: Boolean) {
 
         // --- speech packs
         Spacer(Modifier.height(12.dp))
-        SectionTitle(if (isFa) "🎙 فرمان صوتی آفلاین" else "🎙 Offline voice commands", style)
+        SectionTitle(if (isFa) "فرمان صوتی آفلاین" else "Offline voice commands", style)
         OfflinePack.entries.forEach { p ->
             Spacer(Modifier.height(6.dp))
             PackRow(isFa, p, packs[p] ?: PackState(installed = DexOfflinePacks.isInstalled(context, p)), online, style)
@@ -141,13 +141,13 @@ fun DexOfflineCard(isFa: Boolean) {
 
         // --- offline translation
         Spacer(Modifier.height(12.dp))
-        SectionTitle(if (isFa) "🌍 ترجمهٔ آفلاین (هر زبان حدود ۳۰ مگ)" else "🌍 Offline translation (~30 MB each)", style)
+        SectionTitle(if (isFa) "ترجمهٔ آفلاین (هر زبان حدود ۳۰ مگ)" else "Offline translation (~30 MB each)", style)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DexOfflineTranslate.SUPPORTED.filter { it != "en" }.forEach { code ->
                 val have = code in mlHave
                 val busy = code in mlBusy
-                val label = (if (have) "✓ " else if (busy) "… " else "⬇ ") + DexTranslate.langName(code, isFa)
+                val label = (if (have) "✓ " else if (busy) "… " else "") + DexTranslate.langName(code, isFa)
                 Text(
                     label,
                     color = if (have) dexInk() else DexTextPrimary,
@@ -175,7 +175,7 @@ fun DexOfflineCard(isFa: Boolean) {
 
         // --- offline voice lines
         Spacer(Modifier.height(12.dp))
-        SectionTitle(if (isFa) "🔊 صدای آفلاین پرسی" else "🔊 Purrsi's offline voice", style)
+        SectionTitle(if (isFa) "صدای آفلاین پرسی" else "Purrsi's offline voice", style)
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
@@ -440,8 +442,8 @@ private fun GlassHero(mood: String, energy: Int, isFa: Boolean, focusActive: Boo
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                GlassChip(if (focusActive) (if (isFa) "⏱ تمرکز" else "⏱ Focus") else (if (isFa) "🎧 آماده" else "🎧 Ready"))
-                GlassChip(if (isFa) "✨ شاد" else "✨ Happy")
+                GlassChip(if (focusActive) (if (isFa) "تمرکز" else "Focus") else (if (isFa) "آماده" else "Ready"))
+                GlassChip(if (isFa) "شاد" else "Happy")
             }
         }
         Box(Modifier.wrapContentSize(), contentAlignment = Alignment.Center) { sprite() }
@@ -593,7 +595,7 @@ private fun BrutalHero(fx: Boolean, energy: Int, level: Int, isFa: Boolean, spri
                 .brutalBox(Color.White, radius = 14.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 11.dp, vertical = 7.dp)
         )
         Text(
-            (if (isFa) "انرژی ${DexBidi.num(energy, true)}٪ ⚡" else "Energy $energy% ⚡"),
+            (if (isFa) "انرژی ${DexBidi.num(energy, true)}٪ " else "Energy $energy% "),
             color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.BottomStart).padding(14.dp).graphicsLayer { rotationZ = -7f }
                 .brutalBox(Color(0xFFB8FF3C), radius = 10.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 8.dp, vertical = 3.dp)
@@ -758,14 +760,17 @@ fun DexSkinTile(
     onClick: () -> Unit,
     icon: @Composable (Color) -> Unit
 ) {
-    val tall = skin == DexSkin.CYBER || skin == DexSkin.GLASS || skin == DexSkin.HOLO || skin == DexSkin.SYNTHWAVE || skin == DexSkin.SAKURA
+    // At enlarged accessibility text sizes, a four-column horizontal tile clips both labels and icons.
+    // The caller switches to two columns; stack each tile's icon and label so the full label remains readable.
+    val tall = skin == DexSkin.CYBER || skin == DexSkin.GLASS || skin == DexSkin.HOLO || skin == DexSkin.SYNTHWAVE || skin == DexSkin.SAKURA ||
+        LocalDensity.current.fontScale >= 1.3f
     val fg = skinContent(skin, SkinRole.TILE, active)
     val tint = skinIconTint(skin, index, active)
     if (tall) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = modifier.height(74.dp).skinSurface(skin, SkinRole.TILE, active).clickable(onClick = onClick).padding(6.dp)
+            modifier = modifier.height(74.dp).skinSurface(skin, SkinRole.TILE, active).clickable(role = Role.Button, onClick = onClick).padding(6.dp)
         ) {
             icon(tint)
             Spacer(Modifier.height(6.dp))
@@ -776,7 +781,7 @@ fun DexSkinTile(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = modifier.height(h).skinSurface(skin, SkinRole.TILE, active).clickable(onClick = onClick).padding(horizontal = 10.dp)
+            modifier = modifier.height(h).skinSurface(skin, SkinRole.TILE, active).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp)
         ) {
             icon(tint)
             Spacer(Modifier.width(8.dp))

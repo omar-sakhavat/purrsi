@@ -1,0 +1,55 @@
+name: UI Snapshot CI
+
+on:
+  push:
+    branches:
+      - "agent/privacy-sanitizer-20261208"
+
+permissions:
+  contents: read
+
+jobs:
+  ui-snapshot:
+    name: Robolectric tests and UI snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run focused unit test
+        run: |
+          chmod +x gradlew
+          mkdir -p app/build/diagnostics
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --tests com.purrsi.live.DexChatTextTest \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.workers.max=4 --stacktrace 2>&1 | tee app/build/diagnostics/focused-unit-test.log
+
+      - name: Record expanded-island snapshot
+        run: |
+          ./gradlew :app:recordRoborazziDebug --tests com.purrsi.ui.AgentUiPreviewTest \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.workers.max=4 --stacktrace
+
+      - name: Upload snapshot and test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: purrsi-ui-snapshot
+          path: |
+            app/src/test/snapshots/images/
+            app/build/reports/tests/
+            app/build/outputs/roborazzi/
+            app/build/diagnostics/
+          if-no-files-found: warn
+          retention-days: 14

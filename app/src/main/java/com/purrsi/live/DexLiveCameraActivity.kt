@@ -79,7 +79,7 @@ class DexLiveCameraActivity : Activity() {
         tv = TextureView(this)
         status = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER
-            text = if (fa) "📷 دوربین زنده — دارم آماده می‌شوم…" else "📷 Live camera — getting ready…"
+            text = if (fa) "دوربین زنده — دارم آماده می‌شوم…" else "Live camera — getting ready…"
         }
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         root.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
@@ -91,7 +91,7 @@ class DexLiveCameraActivity : Activity() {
         }
         bar.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        row.addView(pill(if (fa) "🔄 چرخش دوربین" else "🔄 Flip", 0xFF2A2A3A.toInt()) { back = !back; reopen() })
+        row.addView(pill(if (fa) "چرخش دوربین" else "Flip", 0xFF2A2A3A.toInt()) { back = !back; reopen() })
         row.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
         row.addView(pill(if (fa) "بستن دوربین" else "Close camera", 0xFF7C3AED.toInt()) { finish() })
         bar.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
@@ -234,7 +234,7 @@ class DexLiveCameraActivity : Activity() {
         if (retries < MAX_RETRIES) {
             retries++
             DexDiagLog.record("LIVECAM", "busy ($why) → retry $retries")
-            status.text = if (fa) "📷 دوربین مشغول است؛ دوباره امتحان می‌کنم…" else "📷 The camera is busy — trying again…"
+            status.text = if (fa) "دوربین مشغول است؛ دوباره امتحان می‌کنم…" else "The camera is busy — trying again…"
             closeCamera()
             ui.postDelayed({ if (!isFinishing && resumed && device == null) startWhenReady() }, retryDelayMs(retries))
         } else fail(why)
@@ -268,8 +268,8 @@ class DexLiveCameraActivity : Activity() {
                         status.setOnClickListener(null)
                         DexLiveVision.setActive(true)
                         DexDiagLog.record("LIVECAM", "preview ${previewSize.width}x${previewSize.height} back=$back")
-                        status.text = if (fa) "📷 پرسی می‌بیند — بپرس: «این چیه؟»، «چی نوشته؟»"
-                        else "📷 Purrsi can see — ask \"what is this?\", \"what does it say?\""
+                        status.text = if (fa) "پرسی می‌بیند — بپرس: «این چیه؟»، «چی نوشته؟»"
+                        else "Purrsi can see — ask \"what is this?\", \"what does it say?\""
                     }
                 }
                 // v1.0.1: a session that can't be configured is usually the same "camera still held" moment → retry
@@ -292,7 +292,7 @@ class DexLiveCameraActivity : Activity() {
         status.text = if (fa) "دوربین باز نشد — برای تلاش دوباره اینجا بزنید." else "Couldn't open the camera — tap here to try again."
         status.setOnClickListener {
             status.setOnClickListener(null)
-            status.text = if (fa) "📷 دوباره دارم امتحان می‌کنم…" else "📷 Trying again…"
+            status.text = if (fa) "دوباره دارم امتحان می‌کنم…" else "Trying again…"
             DexDiagLog.record("LIVECAM", "manual retry")
             reopen()
         }

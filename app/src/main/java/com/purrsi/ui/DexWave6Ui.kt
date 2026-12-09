@@ -100,7 +100,7 @@ private fun W6TextBox(text: String, style: TextStyle, accent: Color = DexBorder)
 
 // ======================================================================================= look at my screen
 
-/** v14.0 — 👁 «صفحه‌ام را ببین»: how to use it + the last answer. */
+/** v14.0 —  «صفحه‌ام را ببین»: how to use it + the last answer. */
 @Composable
 fun DexScreenSeeCard(isFa: Boolean) {
     val context = LocalContext.current
@@ -109,11 +109,11 @@ fun DexScreenSeeCard(isFa: Boolean) {
     val scope = rememberCoroutineScope()
 
     W5Card {
-        W5Header("👁", if (isFa) "صفحه‌ام را ببین" else "Look at my screen", style = style)
+        W5Header(if (isFa) "صفحه‌ام را ببین" else "Look at my screen", style = style)
         Spacer(Modifier.height(6.dp))
         W5Muted(
-            if (isFa) "در هر برنامه‌ای بگو «صفحه‌ام رو ببین» (یا «این چیه؟ به صفحه نگاه کن») یا دکمهٔ 👁 زیر پرسی را بزن. اندروید یک بار اجازه می‌پرسد، پرسی فقط یک عکس از صفحه می‌گیرد و جواب می‌دهد. عکس جایی ذخیره نمی‌شود."
-            else "In any app say \"look at my screen\" (or \"what's this?\"), or tap 👁 under Purrsi. Android asks once, Purrsi takes a single screenshot and answers. The picture is never saved.",
+            if (isFa) "در هر برنامه‌ای بگو «صفحه‌ام رو ببین» (یا «این چیه؟ به صفحه نگاه کن») یا دکمهٔ  زیر پرسی را بزن. اندروید یک بار اجازه می‌پرسد، پرسی فقط یک عکس از صفحه می‌گیرد و جواب می‌دهد. عکس جایی ذخیره نمی‌شود."
+            else "In any app say \"look at my screen\" (or \"what's this?\"), or tap  under Purrsi. Android asks once, Purrsi takes a single screenshot and answers. The picture is never saved.",
             style
         )
         Spacer(Modifier.height(4.dp))
@@ -124,7 +124,7 @@ fun DexScreenSeeCard(isFa: Boolean) {
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniButton(if (isFa) "👁 صفحهٔ قبلی را ببین" else "👁 See the previous screen") {
+            MiniButton(if (isFa) "صفحهٔ قبلی را ببین" else "See the previous screen") {
                 // leave Purrsi's app first so the picture shows what you were looking at
                 (context as? Activity)?.moveTaskToBack(true)
                 scope.launch {
@@ -135,7 +135,7 @@ fun DexScreenSeeCard(isFa: Boolean) {
             Spacer(Modifier.weight(1f))
             val phase = when (st.phase) {
                 SeePhase.ASKING -> if (isFa) "منتظر اجازه…" else "Waiting for permission…"
-                SeePhase.CAPTURING -> if (isFa) "📸 عکس…" else "📸 Capturing…"
+                SeePhase.CAPTURING -> if (isFa) "عکس…" else "Capturing…"
                 SeePhase.THINKING -> if (isFa) "دارم نگاه می‌کنم…" else "Looking…"
                 else -> ""
             }
@@ -160,7 +160,7 @@ fun DexScreenSeeCard(isFa: Boolean) {
 
 // ======================================================================================= camera text + translation
 
-/** v14.0 — 📷 picture → text (on the phone) → translation; optional ✨ AI reading. */
+/** v14.0 —  picture → text (on the phone) → translation; optional  AI reading. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DexCameraTranslateCard(
@@ -204,7 +204,7 @@ fun DexCameraTranslateCard(
         scope.launch {
             val t0 = System.currentTimeMillis()
             // v14.0.3: Tesseract is poor on real Persian photos (light, angle, fonts) — online, the AI reads
-            // the picture (free Gemini key, same as «✨»); English found by ML Kit stays on the phone.
+            // the picture (free Gemini key, same as «»); English found by ML Kit stays on the phone.
             val online = DexConnectivity.isOnline(context)
             if (online && script != OcrScript.LATIN) {
                 busy = if (isFa) "در حال خواندن عکس…" else "Reading the picture…"
@@ -262,7 +262,7 @@ fun DexCameraTranslateCard(
     LaunchedEffect(autoCamera) { if (autoCamera) openCamera() }
 
     W5Card {
-        W5Header("📷", if (isFa) "اسکن متن و ترجمه" else "Scan text & translate", style = style)
+        W5Header(if (isFa) "اسکن متن و ترجمه" else "Scan text & translate", style = style)
         Spacer(Modifier.height(6.dp))
         W5Muted(
             if (isFa) "از تابلو، منو، نامه یا کتاب عکس بگیرید؛ متن روی خود گوشی و بدون اینترنت خوانده می‌شود (فارسی، عربی و انگلیسی) و به زبانی که بخواهید ترجمه می‌شود."
@@ -271,8 +271,8 @@ fun DexCameraTranslateCard(
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            MiniButton(if (isFa) "📷 عکس بگیر" else "📷 Take photo") { openCamera() }
-            MiniButton(if (isFa) "🖼 از گالری" else "🖼 Gallery") {
+            MiniButton(if (isFa) "عکس بگیر" else "Take photo") { openCamera() }
+            MiniButton(if (isFa) "از گالری" else "Gallery") {
                 runCatching { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             }
             if (onClose != null) {
@@ -347,7 +347,7 @@ fun DexCameraTranslateCard(
         val b = bmp
         if (b != null && DexConnectivity.isOnline(context)) {
             Spacer(Modifier.height(8.dp))
-            MiniButton(if (isFa) "✨ دقیق‌تر با هوش مصنوعی" else "✨ More precise with AI") {
+            MiniButton(if (isFa) "دقیق‌تر با هوش مصنوعی" else "More precise with AI") {
                 scope.launch {
                     busy = if (isFa) "جمنای در حال خواندن…" else "Gemini is reading…"
                     err = null
@@ -397,7 +397,7 @@ fun DexCameraTranslateCard(
 
 // ======================================================================================= voice notes
 
-/** v14.0 — 🎙 voice notes: record, automatic text + one-line summary, search, playback. */
+/** v14.0 —  voice notes: record, automatic text + one-line summary, search, playback. */
 @Composable
 fun DexVoiceNotesCard(isFa: Boolean) {
     val context = LocalContext.current
@@ -416,7 +416,7 @@ fun DexVoiceNotesCard(isFa: Boolean) {
     }
 
     W5Card {
-        W5Header("🎙", if (isFa) "یادداشت صوتی" else "Voice notes", trailing = if (notes.isNotEmpty()) w6n(notes.size, isFa) else null, style = style)
+        W5Header(if (isFa) "یادداشت صوتی" else "Voice notes", trailing = if (notes.isNotEmpty()) w6n(notes.size, isFa) else null, style = style)
         Spacer(Modifier.height(6.dp))
         W5Muted(
             if (isFa) "حرف بزنید، پرسی ضبط می‌کند، متنش را می‌نویسد و یک خلاصهٔ یک‌خطی می‌سازد. در هر جای گوشی بگویید «یادداشت صوتی بگیر»؛ روی جزیره تایمر قرمز می‌آید و با زدن روی جزیره تمام می‌شود."
@@ -448,7 +448,7 @@ fun DexVoiceNotesCard(isFa: Boolean) {
                 Modifier.fillMaxWidth().clip(dexShape(10.dp)).background(DexCard).border(dexStroke(), DexBorder, dexShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
-                if (query.isEmpty()) Text(if (isFa) "🔎 جستجو در یادداشت‌ها…" else "🔎 Search notes…", color = DexTextMuted, fontSize = 11.5.sp, style = style)
+                if (query.isEmpty()) Text(if (isFa) "جستجو در یادداشت‌ها…" else "Search notes…", color = DexTextMuted, fontSize = 11.5.sp, style = style)
                 BasicTextField(
                     value = query, onValueChange = { query = it.take(60) }, singleLine = true,
                     textStyle = TextStyle(color = dexInk(), fontSize = 11.5.sp, fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content),

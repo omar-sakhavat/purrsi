@@ -45,7 +45,7 @@ class DexRatesWidgetProvider : AppWidgetProvider() {
             val v = RemoteViews(context.packageName, R.layout.dex_rates_widget)
             v.setInt(R.id.rates_root, "setLayoutDirection", if (isFa) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
 
-            v.setTextViewText(R.id.rates_title, if (isFa) "💱 نرخ ارز" else "💱 Exchange rates")
+            v.setTextViewText(R.id.rates_title, if (isFa) "نرخ ارز" else "Exchange rates")
 
             val r = DexRatesRepo.cached(context)
             val region = OccRegion.of(city)

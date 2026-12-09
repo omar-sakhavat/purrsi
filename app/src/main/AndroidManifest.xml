@@ -257,7 +257,7 @@
                 android:resource="@xml/dex_accessibility" />
         </service>
 
-        <!-- v14.1 (b) Purrsi as the phone's assistant + the lock-screen «🎙 talk to Purrsi» button (never unlocks) -->
+        <!-- v14.1 (b) Purrsi as the phone's assistant + the lock-screen « talk to Purrsi» button (never unlocks) -->
         <activity
             android:name=".feature.control.DexAssistActivity"
             android:exported="true"
@@ -309,7 +309,7 @@
             android:noHistory="true"
             android:theme="@style/Theme.Purrsi.Invisible" />
 
-        <!-- v13.15 morning brief: the «🔊 پخش» button on its notification -->
+        <!-- v13.15 morning brief: the « پخش» button on its notification -->
         <receiver
             android:name=".feature.brief.DexBriefReceiver"
             android:exported="false" />

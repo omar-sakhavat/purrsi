@@ -94,7 +94,7 @@ fun DexIslandToolsCard(isFa: Boolean) {
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🏝️", fontSize = 16.sp)
+            DexIconGrid(size = 16.dp, tint = DexTealDot)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (isFa) "ابزارهای جزیره" else "Island tools", color = DexTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -108,7 +108,10 @@ fun DexIslandToolsCard(isFa: Boolean) {
         // ------------------------------------------------------------------ timer
         Spacer(Modifier.height(10.dp))
         Section {
-            Text(if (isFa) "⏳ تایمر" else "⏳ Timer", color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DexIconClock(size = 14.dp, tint = DexTextPrimary)
+                Text(if (isFa) "تایمر" else "Timer", color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.height(6.dp))
             val t = clock.timer
             if (t.active) {
@@ -122,7 +125,7 @@ fun DexIslandToolsCard(isFa: Boolean) {
                     modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TChip(if (t.paused) (if (isFa) "▶ ادامه" else "▶ Resume") else (if (isFa) "⏸ مکث" else "⏸ Pause"), false) { DexTimers.toggleTimer(context) }
+                    TChip(if (t.paused) (if (isFa) "▶ ادامه" else "▶ Resume") else (if (isFa) "مکث" else "Pause"), false) { DexTimers.toggleTimer(context) }
                     TChip(if (isFa) "+۱ دقیقه" else "+1 min", false) { DexTimers.addMinute(context) }
                     TChip(if (isFa) "✕ لغو" else "✕ Cancel", false) { DexTimers.cancelTimer(context) }
                 }
@@ -159,7 +162,10 @@ fun DexIslandToolsCard(isFa: Boolean) {
         // ------------------------------------------------------------------ stopwatch
         Spacer(Modifier.height(8.dp))
         Section {
-            Text(if (isFa) "⏱ کرنومتر" else "⏱ Stopwatch", color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DexIconClock(size = 14.dp, tint = DexTextPrimary)
+                Text(if (isFa) "کرنومتر" else "Stopwatch", color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.height(4.dp))
             val sw = clock.stopwatch
             Text(
@@ -170,10 +176,10 @@ fun DexIslandToolsCard(isFa: Boolean) {
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TChip(
-                    if (sw.running) (if (isFa) "⏸ توقف" else "⏸ Stop") else (if (sw.accMs > 0) (if (isFa) "▶ ادامه" else "▶ Resume") else (if (isFa) "▶ شروع" else "▶ Start")),
+                    if (sw.running) (if (isFa) "توقف" else "Stop") else (if (sw.accMs > 0) (if (isFa) "▶ ادامه" else "▶ Resume") else (if (isFa) "▶ شروع" else "▶ Start")),
                     sw.running
                 ) { DexTimers.toggleStopwatch(context) }
-                if (sw.running) TChip(if (isFa) "🏁 دور" else "🏁 Lap", false) { DexTimers.lap(context) }
+                if (sw.running) TChip(if (isFa) "دور" else "Lap", false) { DexTimers.lap(context) }
                 if (sw.active && !sw.running) TChip(if (isFa) "↺ صفر" else "↺ Reset", false) { DexTimers.resetStopwatch(context) }
             }
             if (sw.laps.isNotEmpty()) {
@@ -200,13 +206,16 @@ fun DexIslandToolsCard(isFa: Boolean) {
         // ------------------------------------------------------------------ live activities
         Spacer(Modifier.height(10.dp))
         Section {
-            Text(if (isFa) "📡 از برنامه‌های دیگر" else "📡 From other apps", color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DexIconGlobe(size = 14.dp, tint = DexTextPrimary)
+                Text(if (isFa) "از برنامه‌های دیگر" else "From other apps", color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TChip((if (dlOn) "✓ " else "") + (if (isFa) "⬇️ دانلودها" else "⬇️ Downloads"), dlOn) {
+                TChip((if (dlOn) "" else "") + (if (isFa) "دانلودها" else "Downloads"), dlOn) {
                     dlOn = !dlOn; DexLiveActivities.setDownloadsOn(context, dlOn)
                 }
-                TChip((if (navOn) "✓ " else "") + (if (isFa) "🗺️ مسیریابی گوگل‌مپ" else "🗺️ Maps navigation"), navOn) {
+                TChip((if (navOn) "" else "") + (if (isFa) "مسیریابی گوگل‌مپ" else "Maps navigation"), navOn) {
                     navOn = !navOn; DexLiveActivities.setNavOn(context, navOn)
                 }
             }
@@ -224,7 +233,7 @@ fun DexIslandToolsCard(isFa: Boolean) {
                     color = DexTextMuted, fontSize = 10.sp, style = style
                 )
                 Spacer(Modifier.height(5.dp))
-                TChip(if (isFa) "🔓 دادن دسترسی اعلان‌ها" else "🔓 Grant notification access", true) {
+                TChip(if (isFa) "دادن دسترسی اعلان‌ها" else "Grant notification access", true) {
                     DexNotificationListenerService.openNotificationAccessSettings(context)
                 }
             }

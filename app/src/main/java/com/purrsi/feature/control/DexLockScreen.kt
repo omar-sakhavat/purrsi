@@ -27,7 +27,7 @@ data class LockCard(val title: String, val text: String, val countdownToMs: Long
 
 /**
  * v14.1 — a live Purrsi card on the lock screen: countdown to the next prayer (ticks by itself), the weather,
- * the time of the next reminder (never its text) and a «🎙 با پرسی حرف بزن» button. No private data, and it
+ * the time of the next reminder (never its text) and a « با پرسی حرف بزن» button. No private data, and it
  * never unlocks the phone.
  */
 object DexLockScreen {
@@ -47,7 +47,7 @@ object DexLockScreen {
         val st = DexTodayWidgetProvider.computeState(
             city, now, fa, DexDayPrefs.isAfghanCalendar(c), DexFaithPrefs.hijriOffset(c), DexFaithPrefs.ramadan(c).auto
         )
-        val wx = DexDayPrefs.cachedWeather(c, city)?.let { "${it.emoji()} ${digits(it.tempC.roundToInt().toString(), fa)}° ${it.label(fa)}" }
+        val wx = DexDayPrefs.cachedWeather(c, city)?.let { "${digits(it.tempC.roundToInt().toString(), fa)}° ${it.label(fa)}" }
         val nowMs = now.toInstant().toEpochMilli()
         val nextRem = runCatching {
             PurrsiPreferences.getSmartReminders(c).filter { !it.fired && it.triggerAtMs > nowMs }.minOfOrNull { it.triggerAtMs }
@@ -60,10 +60,10 @@ object DexLockScreen {
         val tf = SimpleDateFormat("HH:mm", Locale.US)
         val parts = ArrayList<String>()
         weather?.takeIf { it.isNotBlank() }?.let { parts += it }
-        nextReminderAtMs?.let { parts += (if (fa) "⏰ یادآور بعدی " else "⏰ Next reminder ") + digits(tf.format(Date(it)), fa) }
+        nextReminderAtMs?.let { parts += (if (fa) "یادآور بعدی " else "Next reminder ") + digits(tf.format(Date(it)), fa) }
         val text = parts.joinToString(if (fa) "  ،  " else "  ·  ").ifBlank { if (fa) "پرسی آماده است" else "Purrsi is ready" }
         val refresh = minOf(prayerRefreshAtMs, nowMs + 30 * 60_000L, (nextReminderAtMs ?: Long.MAX_VALUE) + 2_000L)
-        return LockCard("🕌 $nextLabel", text, nextAtMs, refresh)
+        return LockCard("$nextLabel", text, nextAtMs, refresh)
     }
 
     /** Posts / refreshes the card when the switch is on, removes it when off. Safe from anywhere. */
@@ -106,7 +106,7 @@ object DexLockScreen {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setContentIntent(talk)
-                .addAction(Notification.Action.Builder(null, if (fa) "🎙 با پرسی حرف بزن" else "🎙 Talk to Purrsi", talk).build())
+                .addAction(Notification.Action.Builder(null, if (fa) "با پرسی حرف بزن" else "Talk to Purrsi", talk).build())
                 .build()
             nm.notify(NOTIF_ID, n)
             schedule(c, card.refreshAtMs)

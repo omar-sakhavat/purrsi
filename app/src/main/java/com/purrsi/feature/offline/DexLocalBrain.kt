@@ -284,7 +284,7 @@ object DexLocalBrain {
                 } else ""
                 val text = if (isFa) "هوای ${city.name(true)} حدود ${fa(t.toString())} درجه و ${w.label(true)} است$range.${ageNote(w.fetchedAtMs, true)}"
                 else "${city.name(false)}: about $t°C, ${w.label(false)}$range.${ageNote(w.fetchedAtMs, false)}"
-                info(text, "${w.emoji()} $t°", intent)
+                info(text, "$t° ${w.label(isFa)}", intent)
             }
             LocalIntent.RATES -> {
                 val r = DexRatesRepo.cached(c) ?: return null
@@ -357,7 +357,7 @@ object DexLocalBrain {
         if (intent !in PRIVATE_WHEN_LOCKED || !com.purrsi.feature.control.DexPhoneControl.locked(c)) return null
         val fa = isFa(c, raw)
         return LocalReply(
-            ActionParseResult(if (fa) "🔒 گوشی قفل است؛ برای این کار اول گوشی را باز کنید." else "🔒 The phone is locked — unlock it first for that."),
+            ActionParseResult(if (fa) "گوشی قفل است؛ برای این کار اول گوشی را باز کنید." else "The phone is locked — unlock it first for that."),
             intent, DexOfflinePhrases.DONE
         )
     }
@@ -436,7 +436,7 @@ object DexLocalBrain {
         }
         val out = DexOfflineTranslate.translate(spec.text, spec.target, src).getOrNull()?.takeIf { it.isNotBlank() } ?: return null
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { DexTranslate.announce(c, spec.target, out) }
-        val badge = "🌍 " + DexTranslate.langName(spec.target, isFa) + ": " + out.take(60)
+        val badge = "" + DexTranslate.langName(spec.target, isFa) + ": " + out.take(60)
         val note = if (isFa) "\n\n(ترجمهٔ روی گوشی)" else "\n\n(on-device translation)"
         return LocalReply(ActionParseResult(out + note, badge), LocalIntent.TRANSLATE, DexOfflinePhrases.ON_SCREEN)
     }
@@ -482,7 +482,7 @@ object DexLocalBrain {
             }
             PurrsiPreferences.addQuickNote(c, note) ?: return null
             return LocalReply(
-                ActionParseResult(if (isFa) "📝 $what در یادداشت‌ها ذخیره شد." else "📝 Saved $what to Notes.", if (isFa) "یادداشت" else "Note"),
+                ActionParseResult(if (isFa) "یادداشت: $what در یادداشت‌ها ذخیره شد." else "Note: Saved $what to Notes.", if (isFa) "یادداشت" else "Note"),
                 LocalIntent.SCREEN_THIS, DexOfflinePhrases.DONE
             )
         }
@@ -494,10 +494,10 @@ object DexLocalBrain {
         com.purrsi.feature.vision.DexScreenSee.start(c, raw)
         val app = scr?.let { sc.appLabel(c, it.first) }
         val text = when {
-            app != null && isFa -> "👀 دارم «$app» را می‌خوانم؛ جواب روی جزیره و در اعلان می‌آید."
-            app != null -> "👀 Reading $app — the answer will show on the island and in a notification."
-            isFa -> "👀 دارم به صفحه نگاه می‌کنم؛ جواب روی جزیره می‌آید."
-            else -> "👀 Looking at your screen — the answer will show on the island."
+            app != null && isFa -> "صفحه: دارم «$app» را می‌خوانم؛ جواب روی جزیره و در اعلان می‌آید."
+            app != null -> "Screen: Reading $app — the answer will show on the island and in a notification."
+            isFa -> "صفحه: دارم به صفحه نگاه می‌کنم؛ جواب روی جزیره می‌آید."
+            else -> "Screen: Looking at your screen — the answer will show on the island."
         }
         return LocalReply(ActionParseResult(text, if (isFa) "صفحه‌ام را ببین" else "Look at my screen"), LocalIntent.SCREEN_THIS, DexOfflinePhrases.ON_SCREEN)
     }

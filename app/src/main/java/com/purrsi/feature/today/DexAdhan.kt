@@ -283,7 +283,7 @@ class DexAdhanReceiver : BroadcastReceiver() {
         val speak = s.voice && ringerOn
 
         DexAdhan.ensureChannels(app, isFa)
-        DexAdhan.notify(app, if (isFa) "🕌 یادآور اذان" else "🕌 Adhan", text, voiceChannel = speak || !ringerOn)
+        DexAdhan.notify(app, if (isFa) "یادآور اذان" else "Adhan", text, voiceChannel = speak || !ringerOn)
         runCatching {
             PurrsiPreferences.pushReminderOverlayAlert(app, text)
             PurrsiPreferences.triggerPoseFromApp(app, PurrsiPose.IDEA)

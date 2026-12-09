@@ -5,6 +5,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -71,7 +75,12 @@ class V137SkinScreenshotTest {
     /** v13.7.1: small screen + large system font (accessibility) — catches clipped / overlapping text. */
     @Test
     @Config(qualifiers = "w360dp-h760dp-xhdpi")
-    fun renderSmallLargeFont() = renderMatrix("s360f13_", fontScale = 1.3f, screens = listOf(Triple("home", 0, ""), Triple("hub", 2, "")), strict = false)
+    fun renderSmallLargeFont() = renderMatrix("s360f13_", fontScale = 1.3f, screens = listOf(Triple("home", 0, ""), Triple("hub", 2, ""), Triple("settings", 0, "settings")), strict = false)
+
+    /** Large text should remain usable on compact phones, including the settings sheet and overlays. */
+    @Test
+    @Config(qualifiers = "w360dp-h760dp-xhdpi")
+    fun renderSmallExtraLargeFont() = renderMatrix("s360f18_", fontScale = 1.8f, screens = listOf(Triple("home", 0, ""), Triple("settings", 0, "settings"), Triple("studio", 0, "studio")), strict = false)
 
     private fun renderMatrix(prefix: String, fontScale: Float, screens: List<Triple<String, Int, String>>, strict: Boolean) {
         if (fontScale != 1f) org.robolectric.RuntimeEnvironment.setFontScale(fontScale)
@@ -122,6 +131,26 @@ class V137SkinScreenshotTest {
             for ((name, tab, sheet) in screens) {
                 DexUiTestHooks.request(tab = tab, sheet = sheet)
                 val sig = shot(prefix + "${skin.ordinal.toString().padStart(2, '0')}_${skin.id}_$name")
+                if (fontScale >= 1.3f && name == "home") {
+                    val descriptions = if (skin == DexSkin.CLASSIC) {
+                        listOf("سراسر", "کپی هوشمند", "تنظیمات")
+                    } else {
+                        listOf("تنظیمات", "استودیو", "جستجو", "کلیپ‌بورد")
+                    }
+                    val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+                    for (description in descriptions) {
+                        compose.onNodeWithContentDescription(description).assertIsDisplayed()
+                        val bounds = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
+                        assertTrue("$description must remain within the screen at fontScale=$fontScale", bounds.left >= root.left && bounds.right <= root.right)
+                    }
+                    for (label in listOf("صدا", "گفتگو", "میز کار")) {
+                        val nodes = compose.onAllNodesWithText(label).fetchSemanticsNodes()
+                        assertTrue("$label must remain visible at fontScale=$fontScale", nodes.any {
+                            val bounds = it.boundsInRoot
+                            bounds.left >= root.left && bounds.right <= root.right && bounds.top >= root.top && bounds.bottom <= root.bottom
+                        })
+                    }
+                }
                 if (name == "home") homeSigs += sig
                 allSigs += sig
             }

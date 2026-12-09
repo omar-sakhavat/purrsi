@@ -58,7 +58,7 @@ object DexAgent {
     fun stop(c: Context, why: String? = null) {
         job?.cancel(); job = null
         stopToken?.let { DexConfirm.resolve(c, it, false) }; stopToken = null
-        why?.let { DexPhoneOut.show(c, if (DexPhoneOut.isFa(c)) "🤖 دستیار" else "🤖 Agent", it, NOTIF_PROGRESS) }
+        why?.let { DexPhoneOut.show(c, if (DexPhoneOut.isFa(c)) "دستیار" else "Agent", it, NOTIF_PROGRESS) }
     }
 
     private fun t(c: Context, fa: String, en: String) = if (DexPhoneOut.isFa(c)) fa else en
@@ -145,7 +145,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
         val c = c0.applicationContext
         val goal = goal0.trim()
         if (goal.isBlank()) return t(c, "چه کاری انجام بدهم؟", "What should I do?")
-        if (DexPhoneControl.locked(c)) return t(c, "🔒 اول گوشی را باز کنید.", "🔒 Unlock the phone first.")
+        if (DexPhoneControl.locked(c)) return t(c, "اول گوشی را باز کنید.", "Unlock the phone first.")
         if (DexAccessibilityService.get() == null) {
             DexPhoneControl.openAccessibilitySettings(c)
             return t(c, "برای این کار، «پرسی» را در «دسترس‌پذیری» روشن کنید (صفحه باز شد).", "Turn on Purrsi in Accessibility for this (the page is open).")
@@ -153,12 +153,12 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
         if (!DexConnectivity.isOnline(c)) return t(c, "دستیار چندمرحله‌ای به اینترنت نیاز دارد.", "The multi-step agent needs internet.")
         stop(c)
         DexDiagLog.record("AGENT", "start (${goal.length}ch)")
-        stopToken = DexConfirm.ask(c, NOTIF_PROGRESS, t(c, "🤖 پرسی دارد کار را انجام می‌دهد…", "🤖 Purrsi is working on it…"), goal, t(c, "توقف", "Stop")) { cc ->
+        stopToken = DexConfirm.ask(c, NOTIF_PROGRESS, t(c, "پرسی دارد کار را انجام می‌دهد…", "Purrsi is working on it…"), goal, t(c, "توقف", "Stop")) { cc ->
             stopToken = null; stop(cc, t(cc, "متوقف شد.", "Stopped."))
         }
         runCatching { PurrsiPreferences.triggerPoseFromApp(c, PurrsiPose.LAPTOP) }
         job = scope.launch { runLoop(c, goal) }
-        return t(c, "🤖 باشه، قدم‌به‌قدم انجامش می‌دهم (هر وقت خواستید «توقف» را بزنید): $goal", "🤖 OK, doing it step by step (tap Stop any time): $goal")
+        return t(c, "باشه، قدم‌به‌قدم انجامش می‌دهم (هر وقت خواستید «توقف» را بزنید): $goal", "OK, doing it step by step (tap Stop any time): $goal")
     }
 
     private suspend fun <T> onMain(f: () -> T): T = withContext(Dispatchers.Main) { f() }
@@ -204,11 +204,11 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             DexRoutines.find(c, goal)?.let { (r, fill) ->
                 val out = replay(c, goal, r, fill, log, history, rec)
                 if (out != null) {
-                    result = if (out.startsWith("✅")) {
+                    result = if (out.startsWith("")) {
                         val (pkgNow, sigNow) = currentSig() ?: ("" to "")
                         val v = verifyDone(history.count { !it.startsWith("waited") }, sigNow != startSig, appPackagesInGoal(goal), pkgNow)
                         if (v != "ok") { DexRoutines.failed(c, r.template); log += "verify: $v" }
-                        verdictText(c, v, out.removePrefix("✅ "))
+                        verdictText(c, v, out.removePrefix(""))
                     } else out
                     return
                 }
@@ -291,7 +291,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                 lastAction = s.action
                 if (s.progress.isNotBlank()) progress = s.progress
                 lastExpect = s.expect
-                if (s.say.isNotBlank()) runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "🤖 " + s.say) }
+                if (s.say.isNotBlank()) runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "" + s.say) }
                 DexDiagLog.record("AGENT", "step $step ${s.action}")
                 val node = nodes.firstOrNull { it.id == s.id }
                 val nodeKind = node?.let { u -> when { u.edit -> "edit"; u.click -> "button"; u.scroll -> "list"; else -> "text" } } ?: "-"
@@ -382,8 +382,8 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             if (r != null) {
                 DexDiagLog.record("AGENT", "end (${r.length}ch)")
                 stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }
-                main.post { DexPhoneOut.show(c, t(c, "🤖 دستیار", "🤖 Agent"), r, NOTIF_PROGRESS + 10) }
-                runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "🤖 " + r.take(150)) }
+                main.post { DexPhoneOut.show(c, t(c, "دستیار", "Agent"), r, NOTIF_PROGRESS + 10) }
+                runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "" + r.take(150)) }
             }
             job = null
         }
@@ -430,9 +430,9 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
     }
 
     private fun verdictText(c: Context, verdict: String, say: String): String = when (verdict) {
-        "noeffect" -> t(c, "⚠️ احتمالاً انجام نشد — صفحه بعد از کارهایم عوض نشد. ", "⚠️ Probably not done — the screen didn't change after my steps. ") + say
-        "wrongapp" -> t(c, "⚠️ مطمئن نیستم انجام شد — برنامه‌ای که گفتید جلوی صفحه نیست. ", "⚠️ Not sure it's done — the app you named isn't on screen. ") + say
-        else -> "✅ $say"
+        "noeffect" -> t(c, "احتمالاً انجام نشد — صفحه بعد از کارهایم عوض نشد. ", "Probably not done — the screen didn't change after my steps. ") + say
+        "wrongapp" -> t(c, "مطمئن نیستم انجام شد — برنامه‌ای که گفتید جلوی صفحه نیست. ", "Not sure it's done — the app you named isn't on screen. ") + say
+        else -> "$say"
     }
 
     /** Packages of the messenger / app names that appear in the goal (empty = the goal names no known app). */
@@ -541,7 +541,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             prev = st.a
         }
         DexRoutines.used(c, r.template)
-        return "✅ " + r.done.ifBlank { t(c, "انجام شد (از حافظهٔ کارها).", "Done (from routine memory).") }
+        return "" + r.done.ifBlank { t(c, "انجام شد (از حافظهٔ کارها).", "Done (from routine memory).") }
     }
 
     /** "In: <screen title>\n" — the top-most readable label (chat name…), so the user sees WHERE the tap happens. */
@@ -713,7 +713,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
     private suspend fun confirm(c: Context, title: String, body: String): Boolean {
         val d = CompletableDeferred<Boolean>()
         onMain {
-            DexConfirm.ask(c, NOTIF_CONFIRM, "🤖 $title", body, t(c, "انجام بده", "Do it"), onCancel = { d.complete(false) }) { d.complete(true) }
+            DexConfirm.ask(c, NOTIF_CONFIRM, "$title", body, t(c, "انجام بده", "Do it"), onCancel = { d.complete(false) }) { d.complete(true) }
         }
         runCatching { DexSpeak.say(c, title) }
         return withTimeoutOrNull(120_000) { d.await() } ?: false

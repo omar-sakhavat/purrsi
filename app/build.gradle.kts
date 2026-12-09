@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("io.github.takahirom.roborazzi")
 }
 
 val keystorePropsFile = rootProject.file("keystore.properties")
@@ -32,13 +33,13 @@ android {
         // v13.2: targetSdk 36 (Android 16). App already uses enableEdgeToEdge + OnBackInvokedCallback,
         // so the enforced edge-to-edge / predictive-back behaviour changes are handled.
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 10
+        versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // v13.13: the owner's personal Cloudflare relay (Gemini REST + Live without VPN). Injected from the
-        // DEX_RELAY_URL CI secret so it never sits in the public repo; empty → the public proxy nodes are used.
+        // DEX_RELAY_URL CI secret so it never sits in the public repo; empty → requests use Google's official API directly.
         val relayUrl = (System.getenv("DEX_RELAY_URL") ?: "").trim().replace("\"", "")
         buildConfigField("String", "DEX_RELAY_URL", "\"$relayUrl\"")
         // v14.3.6 security: only the emulator QA build (-PdexQaX86=true) lets adb's «prefill_prompt» auto-send
@@ -49,25 +50,19 @@ android {
         val updateUrl = (System.getenv("PURRSI_UPDATE_URL") ?: "").trim().trimEnd('/').replace("\"", "")
         buildConfigField("String", "PURRSI_UPDATE_URL", "\"$updateUrl\"")
 
-        // v13.14: offline speech (Vosk) + offline translation (ML Kit) ship native code — phones only (ARM), which
-        // keeps the APK small. Emulators / x86 Chromebooks are not targets for this app.
-        // v14.3.5 fast QA: -PdexQaX86=true (emulator workflow only) builds per-ABI APKs incl. x86_64 for the light ATD
-        // emulator; the shipped build (no property) stays one universal ARM APK, exactly as before.
-        if (!qaX86) {
-            ndk {
-                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-            }
-        }
+        // Offline speech (Vosk) and translation native libraries target ARM phones only.
+        // The public release is split into one APK per supported phone ABI; x86_64 is QA-only.
     }
 
-    if (qaX86) {
-        splits {
-            abi {
-                isEnable = true
-                reset()
-                include("arm64-v8a", "armeabi-v7a", "x86_64")
-                isUniversalApk = false
-            }
+    // ABI splits are the single source of truth for packaged native libraries. Do not also set
+    // ndk.abiFilters here: Android Gradle Plugin rejects combining that with split filters.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            if (qaX86) include("arm64-v8a", "armeabi-v7a", "x86_64")
+            else include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
@@ -165,6 +160,10 @@ android {
     }
 }
 
+roborazzi {
+    outputDir.set(file("src/test/snapshots/images"))
+}
+
 // Audit L6: kotlinOptions{} is deprecated in Kotlin 2.x → compilerOptions DSL
 kotlin {
     compilerOptions {
@@ -224,6 +223,9 @@ dependencies {
     // Local Headless Android Runtime Verification (Robolectric + AndroidX Test + JUnit4)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Roborazzi 1.60.0 is the newest line compatible with the project's Kotlin 2.1 compiler metadata.
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.60.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.60.0")
     // v14.3.4: a fake Gemini server for the streaming / hedged-request tests (real OkHttp stack, no network)
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("androidx.test:core:1.6.1")

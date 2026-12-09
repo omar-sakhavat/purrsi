@@ -82,7 +82,7 @@ object DexLiveActivities {
         return when {
             t.contains("u-turn") || t.contains("u turn") || t.contains("دور بزن") || t.contains("دوربرگردان") -> "↶"
             t.contains("roundabout") || t.contains("میدان") || t.contains("فلکه") -> "⟳"
-            t.contains("arriv") || t.contains("destination") || t.contains("مقصد") || t.contains("رسیدید") -> "🏁"
+            t.contains("arriv") || t.contains("destination") || t.contains("مقصد") || t.contains("رسیدید") -> ""
             (t.contains("keep") || t.contains("slight") || t.contains("کمی") || t.contains("fork")) && has(leftWords) -> "↖"
             (t.contains("keep") || t.contains("slight") || t.contains("کمی") || t.contains("fork")) && has(rightWords) -> "↗"
             has(leftWords) -> "↰"

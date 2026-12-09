@@ -9,10 +9,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -38,6 +41,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -50,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -283,7 +290,10 @@ fun DexSkinHeader(
     onStudio: () -> Unit
 ) {
     val p = skin.palette
-    when (skin) {
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
+    if (compact) {
+        CompactSkinHeader(skin, isFa, onSettings, onStudio)
+    } else when (skin) {
         DexSkin.CYBER -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -412,7 +422,7 @@ fun DexSkinHeader(
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Text(if (isFa) "پرسی" else "Purrsi", color = Color(0xFFFCE7F3), fontSize = 28.sp, fontWeight = FontWeight.Black,
                     style = TextStyle(shadow = Shadow(Color(0xFFF472B6).copy(alpha = 0.7f), Offset.Zero, 20f)))
-                Text(if (isFa) "🌸 باغ آرام" else "🌸 Quiet garden", color = p.primaryGlow.copy(alpha = 0.8f), fontSize = 11.sp)
+                Text(if (isFa) "باغ آرام" else "Quiet garden", color = p.primaryGlow.copy(alpha = 0.8f), fontSize = 11.sp)
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(46.dp).skinSurface(skin, SkinRole.BUTTON).clickable(onClick = onStudio)) {
                 DexIconPaw(size = 18.dp, tint = p.primaryGlow)
@@ -420,6 +430,39 @@ fun DexSkinHeader(
         }
         DexSkin.CLASSIC -> Unit
     }
+}
+
+@Composable
+private fun CompactSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        CompactSkinHeaderAction(skin, if (isFa) "تنظیمات" else "Settings", onSettings) {
+            DexIconSettings(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
+        }
+        Text(
+            text = if (isFa) "پرسی" else "PURRSI",
+            color = skin.palette.primaryBright,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+        )
+        CompactSkinHeaderAction(skin, if (isFa) "استودیو" else "Studio", onStudio) {
+            DexIconPaw(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
+        }
+    }
+}
+
+@Composable
+private fun CompactSkinHeaderAction(skin: DexSkin, label: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(48.dp)
+            .skinSurface(skin, SkinRole.BUTTON)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick)
+    ) { icon() }
 }
 
 @Composable
@@ -461,47 +504,94 @@ fun DexSkinTabs(
     onIsland: () -> Unit
 ) {
     val labels = if (isFa) listOf("صدا", "گفتگو", "میز کار") else listOf("Voice", "Chat", "Hub")
-    val fg = skinContent(skin, SkinRole.CHIP)
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
+    val iconTint = skinContent(skin, SkinRole.BUTTON)
     val brutal = skin == DexSkin.BRUTAL
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (brutal) 10.dp else 7.dp),
-        modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f).height(38.dp).tabTrack(skin).padding(if (brutal) 5.dp else 3.dp)
+
+    if (compact) {
+        // Give the three navigation labels the full row; keep utility actions on their own row.
+        // This prevents scaled Persian labels and fixed-size icon buttons from colliding.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            labels.forEachIndexed { i, label ->
-                val sel = i == mainTab
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.weight(1f).fillMaxHeight().then(if (sel) Modifier.tabThumb(skin) else Modifier).clickable { onTab(i) }
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            label,
-                            color = if (sel) tabThumbContent(skin) else fg.copy(alpha = 0.65f),
-                            fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1
-                        )
-                        if (i == 2 && hubDot) {
-                            Spacer(Modifier.width(4.dp))
-                            Box(Modifier.size(5.dp).clip(CircleShape).background(skin.palette.accent2))
-                        }
-                    }
-                }
+            SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.fillMaxWidth())
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
+                TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
+                if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
             }
         }
-        val iconTint = skinContent(skin, SkinRole.BUTTON)
-        TabIconButton(skin, onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
-        TabIconButton(skin, onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
-        if (showIslandButton) TabIconButton(skin, onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (brutal) 10.dp else 7.dp),
+            modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp)
+        ) {
+            SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.weight(1f))
+            TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
+            TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
+            if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
+        }
     }
 }
 
 @Composable
-private fun TabIconButton(skin: DexSkin, onClick: () -> Unit, active: Boolean = false, content: @Composable () -> Unit) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp).skinSurface(skin, SkinRole.BUTTON, active).clickable(onClick = onClick)) { content() }
+private fun SkinTabTrack(
+    skin: DexSkin,
+    labels: List<String>,
+    mainTab: Int,
+    hubDot: Boolean,
+    onTab: (Int) -> Unit,
+    modifier: Modifier
+) {
+    val fg = skinContent(skin, SkinRole.CHIP)
+    val brutal = skin == DexSkin.BRUTAL
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        // Fixed height avoids fillMaxHeight expanding the selected pill to the parent's full height.
+        modifier = modifier.height(if (brutal) 58.dp else 54.dp)
+            .tabTrack(skin).selectableGroup().padding(if (brutal) 5.dp else 3.dp)
+    ) {
+        labels.forEachIndexed { i, label ->
+            val selected = i == mainTab
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .then(if (selected) Modifier.tabThumb(skin) else Modifier)
+                    .selectable(selected = selected, role = Role.Tab) { onTab(i) }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        label,
+                        color = if (selected) tabThumbContent(skin) else fg.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (i == 2 && hubDot) {
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(skin.palette.accent2))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabIconButton(skin: DexSkin, label: String, onClick: () -> Unit, active: Boolean = false, content: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON, active)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick)
+    ) { content() }
 }
 
 private fun Modifier.tabTrack(skin: DexSkin): Modifier {
@@ -573,7 +663,7 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
     if (s.liveState == LiveState.LISTENING) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(onClick = a.onForceSend).padding(horizontal = 14.dp, vertical = 7.dp)
+            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(role = Role.Button, onClick = a.onForceSend).defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             DexIconSend(size = 12.dp, tint = fg)
             Spacer(Modifier.width(6.dp))
@@ -583,7 +673,7 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
         Text(
             if (s.isFa) "فعال‌سازی مجوز نمایش روی برنامه‌ها" else "Enable overlay permission",
             color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(onClick = a.onOverlayPerm).padding(horizontal = 14.dp, vertical = 7.dp)
+            modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(role = Role.Button, onClick = a.onOverlayPerm).defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp)
         )
     }
 }
@@ -591,7 +681,8 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
 @Composable
 private fun TilesRow(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
     val tiles = skinTiles(skin)
-    if (skinTilesInGrid(skin)) {
+    val largeText = LocalDensity.current.fontScale >= 1.3f
+    if (skinTilesInGrid(skin) || largeText) {
         Column(Modifier.fillMaxWidth()) {
             tiles.chunked(2).forEachIndexed { r, pair ->
                 if (r > 0) Spacer(Modifier.height(if (skin == DexSkin.BRUTAL) 14.dp else 9.dp))
@@ -682,8 +773,8 @@ private fun ColumnScope.GlassHome(s: DexHomeState, a: DexHomeActions, sprite: @C
                 color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
-            GlassPill(if (s.live) "🎧 " + s.statusLabel else if (s.isFa) "🎧 گوش به زنگ" else "🎧 On call")
-            GlassPill(if (s.focusActive) (if (s.isFa) "⏱ حالت تمرکز" else "⏱ Focus mode") else (if (s.isFa) "✨ حالت شاد" else "✨ Happy mode"))
+            GlassPill(if (s.live) s.statusLabel else if (s.isFa) "گوش به زنگ" else "On call")
+            GlassPill(if (s.focusActive) (if (s.isFa) "حالت تمرکز" else "Focus mode") else (if (s.isFa) "حالت شاد" else "Happy mode"))
         }
         Box(contentAlignment = Alignment.Center) { sprite(124.dp) }
     }
@@ -939,7 +1030,7 @@ private fun ColumnScope.BrutalHome(s: DexHomeState, a: DexHomeActions, sprite: @
                 .brutalBox(Color.White, radius = 14.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 11.dp, vertical = 7.dp)
         )
         Text(
-            (if (s.isFa) "انرژی ${DexBidi.num(s.energy, true)}٪ ⚡" else "Energy ${s.energy}% ⚡"),
+            (if (s.isFa) "انرژی ${DexBidi.num(s.energy, true)}٪ " else "Energy ${s.energy}% "),
             color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 46.dp).graphicsLayer { rotationZ = -8f }
                 .brutalBox(Color(0xFFB8FF3C), radius = 10.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 9.dp, vertical = 3.dp)
@@ -1110,7 +1201,7 @@ fun DexSkinDock(
             Row(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f).height(60.dp).brutalBox(Ink, radius = 22.dp, shadow = Color(0xFFFF5CA8), offset = 6.dp).clickable(onClick = onPet)
-            ) { Text("$petLabel ✦", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1) }
+            ) { Text("$petLabel ", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1) }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(60.dp).brutalBox(Color(0xFFB8FF3C), radius = 20.dp, offset = 5.dp).clickable(onClick = onMic)
@@ -1165,7 +1256,7 @@ private fun CyberDockBtn(onClick: () -> Unit, active: Boolean, content: @Composa
 private fun RowScope.GlassNavBtn(active: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(46.dp).clip(CircleShape).background(if (active) Color(0xFFF472B6).copy(alpha = 0.35f) else Color.Transparent).clickable(onClick = onClick)
+        modifier = Modifier.size(48.dp).clip(CircleShape).background(if (active) Color(0xFFF472B6).copy(alpha = 0.35f) else Color.Transparent).clickable(role = Role.Button, onClick = onClick)
     ) { content() }
 }
 
@@ -1174,8 +1265,8 @@ private fun HoloSidePill(label: String, active: Boolean, onClick: () -> Unit, mo
     val p = DexSkin.HOLO.palette
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.height(38.dp).clip(RoundedCornerShape(50)).background(p.primaryBright.copy(alpha = if (active) 0.16f else 0.04f))
-            .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.3f), RoundedCornerShape(50)).clickable(onClick = onClick)
+        modifier = modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(50)).background(p.primaryBright.copy(alpha = if (active) 0.16f else 0.04f))
+            .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.3f), RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick)
     ) { Text(label, color = if (active) p.primaryBright else p.text.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 

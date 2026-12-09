@@ -151,6 +151,19 @@ class V136MotionAndIslandTest {
     }
 
     @Test
+    fun island_gameOwnsPlayfield_andSplitNeverStealsRecording() {
+        assertEquals(IslandMode.GAME, DexIslandModel.primaryMode(
+            expanded = true, hasEvent = true, liveState = LiveState.SPEAKING,
+            isLoadingChat = true, focusRemainingSecs = 30, mediaPlaying = true,
+            hasStatus = true, catInside = true, gameActive = true
+        ))
+        assertEquals(IslandMode.RECORDING, DexIslandModel.secondaryMode(
+            IslandMode.LISTENING, 60, true, recordingActive = true
+        ))
+        assertNull(DexIslandModel.secondaryMode(IslandMode.GAME, 60, true, recordingActive = true))
+    }
+
+    @Test
     fun island_split_showsSecondActivityAsBubble() {
         assertEquals(IslandMode.FOCUS, DexIslandModel.secondaryMode(IslandMode.LISTENING, 120, false))
         assertEquals(IslandMode.MEDIA, DexIslandModel.secondaryMode(IslandMode.FOCUS, 120, true))

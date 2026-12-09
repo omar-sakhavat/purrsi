@@ -27,11 +27,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,9 +125,9 @@ private val Muted = Color(0xFF9A9AA8)
 @Composable
 private fun Onboarding(onFinish: () -> Unit) {
     val context = LocalContext.current
-    var lang by remember { mutableStateOf(PurrsiPreferences.getUiLanguage(context)) }
+    var lang by rememberSaveable { mutableStateOf(PurrsiPreferences.getUiLanguage(context)) }
     val fa = lang == UiLanguage.FA
-    var page by remember { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
     val pages = 4
 
     CompositionLocalProvider(LocalLayoutDirection provides if (fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -137,7 +141,7 @@ private fun Onboarding(onFinish: () -> Unit) {
                     }
                 }
                 if (page < pages - 1) {
-                    Text(if (fa) "رد کردن" else "Skip", color = Muted, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onFinish() }.padding(8.dp))
+                    Text(if (fa) "رد کردن" else "Skip", color = Muted, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onFinish() }.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = 10.dp, vertical = 14.dp))
                 }
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -152,7 +156,7 @@ private fun Onboarding(onFinish: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 if (page > 0) Button(if (fa) "قبلی" else "Back", Card, Modifier.weight(1f)) { page-- }
                 Button(
-                    text = when (page) { pages - 1 -> if (fa) "شروع کنیم 🐾" else "Let's go 🐾"; else -> if (fa) "بعدی" else "Next" },
+                    text = when (page) { pages - 1 -> if (fa) "شروع کنیم " else "Let's go "; else -> if (fa) "بعدی" else "Next" },
                     bg = Violet, modifier = Modifier.weight(2f)
                 ) { if (page < pages - 1) page++ else onFinish() }
             }
@@ -170,15 +174,15 @@ private fun CatPicture(atlas: Int, frame: Int, sizeDp: Int = 150) {
 }
 
 @Composable
-private fun Title(t: String) = Text(t, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+private fun Title(t: String) = Text(t, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
 
 @Composable
-private fun Body(t: String) = Text(t, color = Muted, fontSize = 14.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+private fun Body(t: String) = Text(t, color = Muted, fontSize = 15.sp, lineHeight = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
 
 @Composable
 private fun WelcomePage(fa: Boolean, onLang: (UiLanguage) -> Unit) {
     CatPicture(R.drawable.atlas_thumbs_up, 6)
-    Title(if (fa) "سلام! من پرسی‌ام 🐾" else "Hi! I'm Purrsi 🐾")
+    Title(if (fa) "سلام! من پرسی‌ام " else "Hi! I'm Purrsi ")
     Body(
         if (fa) "گربهٔ دستیارت روی گوشی: حرف می‌زنیم، کارهات رو یادم می‌مونه، روی صفحه کنارت راه می‌رم و کمکت می‌کنم. چند قدم کوتاه تا شروع."
         else "Your assistant cat: we talk, I remember your stuff, I walk around your screen and help out. A few short steps to start."
@@ -195,9 +199,10 @@ private fun WelcomePage(fa: Boolean, onLang: (UiLanguage) -> Unit) {
 @Composable
 private fun KeyPage(fa: Boolean) {
     val context = LocalContext.current
+    // Never save a raw API key in Android saved-instance state.
     var key by remember { mutableStateOf("") }
-    var saved by remember { mutableStateOf(PurrsiPreferences.getApiKey(context).isNotBlank()) }
-    var err by remember { mutableStateOf<String?>(null) }
+    var saved by rememberSaveable { mutableStateOf(PurrsiPreferences.getApiKey(context).isNotBlank()) }
+    var err by rememberSaveable { mutableStateOf<String?>(null) }
     CatPicture(R.drawable.atlas_idea, 8, 120)
     Title(if (fa) "کلید رایگان Gemini" else "Free Gemini key")
     Body(
@@ -286,7 +291,7 @@ private fun PermRow(fa: Boolean, title: String, sub: String, ok: Boolean, onGran
         if (ok) Text("✓", color = Teal, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         else Text(
             if (fa) "اجازه" else "Allow", color = Color.White, fontSize = 13.sp,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Violet).clickable(onClick = onGrant).padding(horizontal = 14.dp, vertical = 8.dp)
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Violet).clickable(role = Role.Button, onClick = onGrant).sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = 14.dp, vertical = 12.dp)
         )
     }
 }
@@ -306,7 +311,9 @@ private fun Chip(text: String, sel: Boolean, onClick: () -> Unit) {
     Text(
         text, color = if (sel) Color.White else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (sel) Violet else Card)
-            .border(1.dp, if (sel) VioletBright else Line, RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+            .border(1.dp, if (sel) VioletBright else Line, RoundedCornerShape(12.dp))
+            .selectable(selected = sel, role = Role.RadioButton, onClick = onClick)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .padding(horizontal = 22.dp, vertical = 10.dp)
     )
 }
@@ -315,6 +322,6 @@ private fun Chip(text: String, sel: Boolean, onClick: () -> Unit) {
 private fun Button(text: String, bg: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick).padding(vertical = 14.dp)
+        modifier = modifier.clip(RoundedCornerShape(14.dp)).background(bg).clickable(role = Role.Button, onClick = onClick).sizeIn(minHeight = 48.dp).padding(vertical = 14.dp)
     ) { Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
 }

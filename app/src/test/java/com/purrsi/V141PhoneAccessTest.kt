@@ -107,10 +107,10 @@ class V141PhoneAccessTest {
     @Test
     fun lockScreenCardIsPublicOnly() {
         val now = 1_700_000_000_000L
-        val card = DexLockScreen.compose(true, "تا اذان مغرب", now + 3_600_000L, "☀️ ۱۲° صاف", now + 7_200_000L, now, now + 3_601_500L)
+        val card = DexLockScreen.compose(true, "تا اذان مغرب", now + 3_600_000L, "۱۲° صاف", now + 7_200_000L, now, now + 3_601_500L)
         assertTrue(card.title.contains("مغرب"))
         assertTrue(card.text.contains("یادآور بعدی"))
-        assertTrue(card.text.contains("☀️"))
+        assertTrue(card.text.contains("۱۲°"))
         assertTrue("refresh ≤ 30 min", card.refreshAtMs <= now + 30 * 60_000L)
         val empty = DexLockScreen.compose(false, "Maghrib in", now + 60_000L, null, null, now, now + 61_500L)
         assertEquals("Purrsi is ready", empty.text)
@@ -129,9 +129,9 @@ class V141PhoneAccessTest {
         DexPhoneControl.lockedOverride = true
         assertTrue(DexPhoneControl.locked(ctx))
         val r = DexPhoneControl.execute(ctx, "READ_SMS", "")
-        assertTrue(r, r.contains("🔒"))
+        assertTrue(r, r.contains("قفل") || r.contains("locked"))
         val mem = DexLocalBrain.offline(ctx, "چه چیزهایی از من یادت هست؟")
-        assertTrue(mem.result.cleanReply, mem.result.cleanReply.contains("🔒"))
+        assertTrue(mem.result.cleanReply, mem.result.cleanReply.contains("قفل") || mem.result.cleanReply.contains("locked"))
         val prompt = PurrsiActionExecutor.buildLiveDeviceTelemetryPrompt(ctx)
         assertTrue(prompt.contains("THE PHONE IS LOCKED"))
         DexPhoneControl.lockedOverride = false

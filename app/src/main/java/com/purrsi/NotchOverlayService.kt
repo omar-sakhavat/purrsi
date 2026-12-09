@@ -349,7 +349,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
         isEdgePeekedRight.value = false
         val fa = isFaState.value
         com.purrsi.diag.DexDiagLog.record("PET", "edge walk")
-        showSpeech(if (fa) "یه دور دورِ صفحه قدم می‌زنم 🚶" else "Taking a stroll around the edges 🚶", autoHideMs = 3000L)
+        showSpeech(if (fa) "یه دور دورِ صفحه قدم می‌زنم" else "Taking a stroll around the edges", autoHideMs = 3000L)
         motionRoutineJob = launchMotionRoutine {
             val dm = resources.displayMetrics
             val petPx = (petSizeDpState.intValue * dm.density).toInt()
@@ -422,7 +422,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                             if (!catInsideNotch.value) playTemporaryPose(PurrsiPose.READING, durationMs = 2400L, sayText = null)
                         }
                         com.purrsi.feature.vision.SeePhase.DONE -> {
-                            pushIslandEvent(IslandEventKind.SCREEN, st.answer.take(110), if (fa) "👁 جواب کامل در اعلان" else "👁 Full answer in the notification")
+                            pushIslandEvent(IslandEventKind.SCREEN, st.answer.take(110), if (fa) "جواب کامل در اعلان" else "Full answer in the notification")
                             if (!catInsideNotch.value) showSpeech(st.answer.take(170), autoHideMs = 11_000L)
                             SS.postAnswerNotification(this@NotchOverlayService, st.answer, st.route)
                             // v14.3.5: during a voice chat Purrsi also SAYS the answer (Gemini Live style)
@@ -442,12 +442,12 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                     lastId = ov.id
                     val fa = isFaState.value
                     val title = if (fa) "امتیاز: ${com.purrsi.ui.DexBidi.toPersianDigits(ov.score.toString())}" else "Score: ${ov.score}"
-                    val sub = if (ov.newBest) (if (fa) "🏆 رکورد تازه!" else "🏆 New best!")
+                    val sub = if (ov.newBest) (if (fa) "رکورد تازه!" else "New best!")
                     else if (fa) "رکورد: ${com.purrsi.ui.DexBidi.toPersianDigits(ov.best.toString())}" else "Best: ${ov.best}"
                     pushIslandEvent(IslandEventKind.GAME_OVER, title, sub)
                     runCatching {
                         if (!catInsideNotch.value) {
-                            if (ov.newBest) playTemporaryPose(PurrsiPose.SIU, durationMs = 2600L, sayText = if (fa) "رکورد زدی! 🏆" else "New record! 🏆")
+                            if (ov.newBest) playTemporaryPose(PurrsiPose.SIU, durationMs = 2600L, sayText = if (fa) "رکورد زدی!" else "New record!")
                             else if (ov.score > 0) playTemporaryPose(PurrsiPose.WAVE, durationMs = 1800L, sayText = null)
                         }
                     }
@@ -508,7 +508,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                     if (ev != null && ev.id != lastId) {
                         lastId = ev.id
                         val fa = isFaState.value
-                        val sub = if (ev.target.isNotBlank()) "🌍 " + (if (fa) "ترجمه به " else "→ ") + T.langName(ev.target, fa) else "🌍"
+                        val sub = if (ev.target.isNotBlank()) (if (fa) "ترجمه به " else "→ ") + T.langName(ev.target, fa) else ""
                         pushIslandEvent(IslandEventKind.TRANSLATED, ev.text, sub)
                     }
                 }
@@ -1270,7 +1270,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
         if (intent?.action == ACTION_STOP_PET) {
             triggerPortalExit()
         }
-        // v14.1: «Purrsi» as the phone's assistant / the lock-screen «🎙 talk to Purrsi» button
+        // v14.1: Purrsi as the phone's assistant / the lock-screen talk button
         if (intent?.action == ACTION_LIVE_VOICE && ::liveClient.isInitialized) {
             if (!liveClient.isConnected() && liveClient.state.value != LiveState.CONNECTING) toggleLiveVoice()
         }
@@ -1537,7 +1537,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                         com.purrsi.feature.pet.DexStarGame.stop(this@NotchOverlayService)
                     },
                     interpreterLabel = liveClient.interpreterLang.value?.let { code ->
-                        "🌍 " + com.purrsi.feature.translate.DexTranslate.langName(code, isFaState.value)
+                        com.purrsi.feature.translate.DexTranslate.langName(code, isFaState.value)
                     },
                     beatSyncActive = beatSyncState.value,
                     nowPlaying = nowPlayingState.value,
@@ -3282,7 +3282,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
             currentPose.value = PurrsiPose.IDLE
             tweenFloat(stretchState, 0.15f, 620L) { DexMotionMath.easeInOutSine(it) }
             if (hour >= 21 || hour < 9 || Random.nextFloat() < 0.5f) {
-                showSpeech(lifeLine(fa, listOf("هاااام… 🥱", "اوووم… چه کِشی 🥱", "خمیازه…"), listOf("Yaaawn… 🥱", "Mmm, good stretch 🥱", "*yawn*")), autoHideMs = 1600L)
+                showSpeech(lifeLine(fa, listOf("هاااام…", "اوووم… چه کِشی", "خمیازه…"), listOf("Yaaawn…", "Mmm, good stretch", "*yawn*")), autoHideMs = 1600L)
             }
             delay(Random.nextLong(600L, 1_000L))
             tweenFloat(stretchState, -0.07f, 210L) { DexMotionMath.easeInOutSine(it) }
@@ -3335,8 +3335,8 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
         showSpeech(
             lifeLine(
                 fa,
-                listOf("سلام! حواسم بهت هست 😺", "چه خبر؟", "اگه کاری داشتی صدام کن!", "روز خوبی داشته باشی!"),
-                listOf("Hey! I'm here 😺", "What's up?", "Call me if you need anything!", "Have a great day!")
+                listOf("سلام! حواسم بهت هست", "چه خبر؟", "اگه کاری داشتی صدام کن!", "روز خوبی داشته باشی!"),
+                listOf("Hey! I'm here", "What's up?", "Call me if you need anything!", "Have a great day!")
             ),
             autoHideMs = 2600L
         )

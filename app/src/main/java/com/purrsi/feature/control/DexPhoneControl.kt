@@ -204,10 +204,10 @@ object DexPhoneControl {
         if (aiOrigin.get() == true && needsAiConfirm(cmd, DexMessaging.driving(c))) {
             DexDiagLog.record("PHONE", "cmd $cmd from AI → confirm first")
             val what = aiConfirmLabel(c, cmd, payload)
-            DexConfirm.ask(c, NOTIF_AI_CONFIRM, t(c, "🛡 این کار را انجام بدهم؟", "🛡 Do this?"), what, t(c, "انجام بده", "Do it")) { cc ->
+            DexConfirm.ask(c, NOTIF_AI_CONFIRM, t(c, "این کار را انجام بدهم؟", "Do this?"), what, t(c, "انجام بده", "Do it")) { cc ->
                 executeInner(cc, g, cmd, payload)
             }
-            return t(c, "🛡 «$what» — برای انجام، در اعلان «انجام بده» را بزنید.", "🛡 \"$what\" — tap Do it in the notification.")
+            return t(c, "«$what» — برای انجام، در اعلان «انجام بده» را بزنید.", "\"$what\" — tap Do it in the notification.")
         }
         val out = executeInner(c, g, cmd, payload)
         if (cmd in ONCE_CMDS) { lastLaunch = sig to now; prevLaunchReply = out }
@@ -243,7 +243,7 @@ object DexPhoneControl {
             "CONTACT_SAVE" -> t(c, "ذخیرهٔ مخاطب «${p.replace('|', ' ')}»", "Save contact \"${p.replace('|', ' ')}\"")
             "CALL_CTRL" -> t(c, "تماس: $p", "Call: $p")
             "CALL" -> t(c, "تماس با «$p»", "Call \"$p\"")
-            "AGENT" -> t(c, "🤖 دستیار: $p", "🤖 Agent: $p")
+            "AGENT" -> t(c, "دستیار: $p", "Agent: $p")
             else -> "$cmd $p"
         }
     }
@@ -265,7 +265,7 @@ object DexPhoneControl {
         }
         val alarmsPrivate = cmd == "ALARMS" && payload.substringBefore('|') != "NEXT"
         if ((cmd in PRIVATE_CMDS || alarmsPrivate) && locked(c)) {
-            return t(c, "🔒 گوشی قفل است؛ برای این کار اول گوشی را باز کنید.", "🔒 The phone is locked — unlock it first for that.")
+            return t(c, "گوشی قفل است؛ برای این کار اول گوشی را باز کنید.", "The phone is locked — unlock it first for that.")
         }
         return runCatching {
             when (cmd) {
@@ -354,7 +354,7 @@ object DexPhoneControl {
             // a couple of things still work without accessibility
             if (what == "HOME") {
                 open(c, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
-                return t(c, "🏠 صفحهٔ اصلی", "🏠 Home")
+                return t(c, "صفحهٔ اصلی", "Home")
             }
             return help!!
         }
@@ -373,14 +373,14 @@ object DexPhoneControl {
         // a short delay so Purrsi's own bubble / command bar is out of the way (and not in the screenshot)
         main.postDelayed({ s.global(action) }, if (what == "SCREENSHOT") 900L else 350L)
         return when (what) {
-            "BACK" -> t(c, "↩️ برگشتم", "↩️ Back")
-            "HOME" -> t(c, "🏠 صفحهٔ اصلی", "🏠 Home")
-            "RECENTS" -> t(c, "🗂 برنامه‌های اخیر", "🗂 Recent apps")
-            "NOTIFICATIONS" -> t(c, "🔔 اعلان‌ها", "🔔 Notifications")
-            "QUICK_SETTINGS" -> t(c, "⚙️ تنظیمات سریع", "⚙️ Quick settings")
-            "POWER" -> t(c, "⏻ منوی خاموش کردن", "⏻ Power menu")
-            "LOCK" -> t(c, "🔒 گوشی قفل شد", "🔒 Phone locked")
-            else -> t(c, "📸 اسکرین‌شات گرفتم", "📸 Screenshot taken")
+            "BACK" -> t(c, "↩ برگشتم", "↩ Back")
+            "HOME" -> t(c, "صفحهٔ اصلی", "Home")
+            "RECENTS" -> t(c, "برنامه‌های اخیر", "Recent apps")
+            "NOTIFICATIONS" -> t(c, "اعلان‌ها", "Notifications")
+            "QUICK_SETTINGS" -> t(c, "تنظیمات سریع", "Quick settings")
+            "POWER" -> t(c, "منوی خاموش کردن", "Power menu")
+            "LOCK" -> t(c, "گوشی قفل شد", "Phone locked")
+            else -> t(c, "اسکرین‌شات گرفتم", "Screenshot taken")
         }
     }
 
@@ -388,20 +388,20 @@ object DexPhoneControl {
         val (s, help) = a11yOrHelp(c)
         s ?: return help!!
         val hit = s.tapByText(label) ?: return t(c, "«$label» را روی صفحه پیدا نکردم.", "I couldn't find \"$label\" on the screen.")
-        return t(c, "👆 زدم روی «${hit.take(40)}»", "👆 Tapped \"${hit.take(40)}\"")
+        return t(c, "زدم روی «${hit.take(40)}»", "Tapped \"${hit.take(40)}\"")
     }
 
     private fun scroll(c: Context, down: Boolean): String {
         val (s, help) = a11yOrHelp(c)
         s ?: return help!!
-        return if (s.scroll(down)) t(c, if (down) "⬇️ رفتم پایین" else "⬆️ رفتم بالا", if (down) "⬇️ Scrolled down" else "⬆️ Scrolled up")
+        return if (s.scroll(down)) t(c, if (down) "رفتم پایین" else "رفتم بالا", if (down) "Scrolled down" else "Scrolled up")
         else t(c, "چیزی برای اسکرول پیدا نشد.", "Nothing to scroll here.")
     }
 
     private fun type(c: Context, text: String): String {
         val (s, help) = a11yOrHelp(c)
         s ?: return help!!
-        return if (s.typeText(text)) t(c, "⌨️ نوشتم", "⌨️ Typed it") else t(c, "جای نوشتنی پیدا نشد؛ اول روی کادر متن بزنید.", "No text box found — tap one first.")
+        return if (s.typeText(text)) t(c, "نوشتم", "Typed it") else t(c, "جای نوشتنی پیدا نشد؛ اول روی کادر متن بزنید.", "No text box found — tap one first.")
     }
 
     /** Visible screen text through accessibility (no screenshot, no consent dialog), or null when it is off. */
@@ -423,13 +423,13 @@ object DexPhoneControl {
         val cr = c.contentResolver
         if (how == "AUTO") {
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
-            return t(c, "🔆 نور خودکار روشن شد", "🔆 Auto brightness on")
+            return t(c, "نور خودکار روشن شد", "Auto brightness on")
         }
         Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
         val cur = runCatching { Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS) }.getOrDefault(128)
         val pct = brightnessTarget(how, cur)
         Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, (pct * 255 / 100).coerceIn(3, 255))
-        return t(c, "🔆 نور صفحه ${faNum(c, pct)}٪", "🔆 Brightness $pct%")
+        return t(c, "نور صفحه ${faNum(c, pct)}٪", "Brightness $pct%")
     }
 
     /** Target brightness in percent for UP / DOWN / MAX / MIN / "40" (pure, unit-tested). */
@@ -447,7 +447,7 @@ object DexPhoneControl {
     private fun rotation(c: Context, on: Boolean): String {
         writeSettingsOrHelp(c)?.let { return it }
         Settings.System.putInt(c.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (on) 1 else 0)
-        return if (on) t(c, "🔄 چرخش خودکار روشن شد", "🔄 Auto-rotate on") else t(c, "🔒 چرخش خودکار خاموش شد", "🔒 Auto-rotate off")
+        return if (on) t(c, "چرخش خودکار روشن شد", "Auto-rotate on") else t(c, "چرخش خودکار خاموش شد", "Auto-rotate off")
     }
 
     private fun dndOrHelp(c: Context): String? {
@@ -460,7 +460,7 @@ object DexPhoneControl {
         dndOrHelp(c)?.let { return it }
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
-        return if (on) t(c, "🌙 «مزاحم نشوید» روشن شد", "🌙 Do Not Disturb on") else t(c, "🔔 «مزاحم نشوید» خاموش شد", "🔔 Do Not Disturb off")
+        return if (on) t(c, "«مزاحم نشوید» روشن شد", "Do Not Disturb on") else t(c, "«مزاحم نشوید» خاموش شد", "Do Not Disturb off")
     }
 
     private fun ringer(c: Context, mode: String): String {
@@ -476,9 +476,9 @@ object DexPhoneControl {
             runCatching { am.ringerMode = target }
         }
         return when (target) {
-            AudioManager.RINGER_MODE_SILENT -> t(c, "🔕 گوشی بی‌صدا شد", "🔕 Phone silenced")
-            AudioManager.RINGER_MODE_VIBRATE -> t(c, "📳 حالت لرزش", "📳 Vibrate mode")
-            else -> t(c, "🔔 زنگ گوشی روشن شد", "🔔 Ringer on")
+            AudioManager.RINGER_MODE_SILENT -> t(c, "گوشی بی‌صدا شد", "Phone silenced")
+            AudioManager.RINGER_MODE_VIBRATE -> t(c, "حالت لرزش", "Vibrate mode")
+            else -> t(c, "زنگ گوشی روشن شد", "Ringer on")
         }
     }
 
@@ -488,7 +488,7 @@ object DexPhoneControl {
         val ok = runCatching { repeat(2) { am.adjustStreamVolume(AudioManager.STREAM_RING, adj, if (it == 1) AudioManager.FLAG_SHOW_UI else 0) }; true }
             .getOrDefault(false)
         if (!ok) dndOrHelp(c)?.let { return it }
-        return if (dir == "DOWN") t(c, "🔉 صدای زنگ کم شد", "🔉 Ring volume down") else t(c, "🔊 صدای زنگ زیاد شد", "🔊 Ring volume up")
+        return if (dir == "DOWN") t(c, "صدای زنگ کم شد", "Ring volume down") else t(c, "صدای زنگ زیاد شد", "Ring volume up")
     }
 
     private fun panel(c: Context, what: String): String {
@@ -501,11 +501,11 @@ object DexPhoneControl {
         }
         open(c, i)
         return when (what) {
-            "WIFI" -> t(c, "📶 وای‌فای — با یک ضربه روشن/خاموش کنید", "📶 Wi-Fi — one tap to switch")
-            "BLUETOOTH" -> t(c, "🔵 بلوتوث — با یک ضربه روشن/خاموش کنید", "🔵 Bluetooth — one tap to switch")
-            "INTERNET", "DATA" -> t(c, "🌐 اینترنت", "🌐 Internet")
+            "WIFI" -> t(c, "وای‌فای — با یک ضربه روشن/خاموش کنید", "Wi-Fi — one tap to switch")
+            "BLUETOOTH" -> t(c, "بلوتوث — با یک ضربه روشن/خاموش کنید", "Bluetooth — one tap to switch")
+            "INTERNET", "DATA" -> t(c, "اینترنت", "Internet")
             "NFC" -> "NFC"
-            else -> t(c, "🔊 صداها", "🔊 Volumes")
+            else -> t(c, "صداها", "Volumes")
         }
     }
 
@@ -535,11 +535,11 @@ object DexPhoneControl {
             val hit = rows.firstOrNull { it.first.contains(app, true) || it.second.contains(app, true) }
             val mins = ((hit?.third ?: 0L) / 60_000L).toInt()
             val name = hit?.second ?: app
-            return t(c, "⏱ امروز ${fmtMin(c, mins)} با $name گذراندید.", "⏱ Today you spent ${fmtMin(c, mins)} in $name.")
+            return t(c, "امروز ${fmtMin(c, mins)} با $name گذراندید.", "Today you spent ${fmtMin(c, mins)} in $name.")
         }
         val total = (rows.sumOf { it.third } / 60_000L).toInt()
         val top = rows.take(3).joinToString(if (isFa(c)) "، " else ", ") { "${it.second} ${fmtMin(c, (it.third / 60_000L).toInt())}" }
-        return t(c, "⏱ امروز ${fmtMin(c, total)} با گوشی کار کردید. بیشترین: $top", "⏱ Screen time today: ${fmtMin(c, total)}. Top: $top")
+        return t(c, "امروز ${fmtMin(c, total)} با گوشی کار کردید. بیشترین: $top", "Screen time today: ${fmtMin(c, total)}. Top: $top")
     }
 
     private fun fmtMin(c: Context, m: Int): String {
@@ -613,22 +613,22 @@ object DexPhoneControl {
         return if (has(c, Manifest.permission.CALL_PHONE)) {
             if (!callNeedsConfirm(DexMessaging.driving(c), savedContact = label != number)) {
                 open(c, Intent(Intent.ACTION_CALL, uri))
-                return t(c, "📞 در حال تماس با $label", "📞 Calling $label")
+                return t(c, "در حال تماس با $label", "Calling $label")
             }
             // v14.3.4 (Bixby-style "moment"): a call is a sensitive action → the same Confirm card as sending/sharing
             DexConfirm.ask(
-                c, NOTIF_CALL_CONFIRM, t(c, "📞 با «$label» تماس بگیرم؟", "📞 Call \"$label\"?"),
+                c, NOTIF_CALL_CONFIRM, t(c, "با «$label» تماس بگیرم؟", "Call \"$label\"?"),
                 if (label != number) "$label • $number" else number,
                 t(c, "تماس", "Call")
             ) { cc -> open(cc, Intent(Intent.ACTION_CALL, uri)) }
-            t(c, "📞 برای تماس با $label از اعلان «تماس» را بزنید.", "📞 Tap Call in the notification to call $label.")
+            t(c, "برای تماس با $label از اعلان «تماس» را بزنید.", "Tap Call in the notification to call $label.")
         } else {
             if (!askedBefore(c, Manifest.permission.CALL_PHONE)) {
                 DexPermissionActivity.launch(c, listOf(Manifest.permission.CALL_PHONE), "CALL", who)
                 return t(c, "برای تماس مستقیم یک بار اجازه لازم است…", "Direct calls need a one-time permission…")
             }
             open(c, Intent(Intent.ACTION_DIAL, uri))
-            t(c, "📞 شمارهٔ $label آماده است؛ دکمهٔ تماس را بزنید", "📞 $label is ready — press call")
+            t(c, "شمارهٔ $label آماده است؛ دکمهٔ تماس را بزنید", "$label is ready — press call")
         }
     }
 
@@ -648,11 +648,11 @@ object DexPhoneControl {
             }
             // no permission → the SMS app opens with everything filled in; the user presses send
             open(c, Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(ct.number))).putExtra("sms_body", body))
-            return t(c, "✉️ پیامک به ${ct.name} آماده است؛ دکمهٔ ارسال را بزنید", "✉️ Text to ${ct.name} is ready — press send")
+            return t(c, "پیامک به ${ct.name} آماده است؛ دکمهٔ ارسال را بزنید", "Text to ${ct.name} is ready — press send")
         }
         // never send silently: a confirm notification with «ارسال» / «لغو»
         DexSmsConfirm.ask(c, ct.name, ct.number, body)
-        return t(c, "✉️ پیامک به ${ct.name}: «${body.take(80)}» — در اعلان «ارسال» را بزنید", "✉️ Text to ${ct.name}: \"${body.take(80)}\" — tap Send in the notification")
+        return t(c, "پیامک به ${ct.name}: «${body.take(80)}» — در اعلان «ارسال» را بزنید", "Text to ${ct.name}: \"${body.take(80)}\" — tap Send in the notification")
     }
 
     private fun readSms(c: Context): String {
@@ -664,7 +664,7 @@ object DexPhoneControl {
         )?.use { cur ->
             while (cur.moveToNext() && rows.size < 5) rows += Triple(cur.getString(0).orEmpty(), cur.getString(1).orEmpty(), cur.getLong(2))
         }
-        if (rows.isEmpty()) return t(c, "📭 در دو روز گذشته پیامکی نیامده.", "📭 No texts in the last two days.")
+        if (rows.isEmpty()) return t(c, "در دو روز گذشته پیامکی نیامده.", "No texts in the last two days.")
         val names = if (has(c, Manifest.permission.READ_CONTACTS)) runCatching { contacts(c) }.getOrDefault(emptyList()) else emptyList()
         fun nameOf(addr: String): String {
             val tail = addr.filter { it.isDigit() }.takeLast(9)
@@ -672,7 +672,7 @@ object DexPhoneControl {
         }
         val tf = SimpleDateFormat("HH:mm", Locale.US)
         val lines = rows.joinToString("\n") { (a, b, d) -> "• ${nameOf(a)} (${tf.format(Date(d))}): ${b.replace('\n', ' ').take(140)}" }
-        return t(c, "✉️ آخرین پیامک‌ها:\n$lines", "✉️ Latest texts:\n$lines")
+        return t(c, "آخرین پیامک‌ها:\n$lines", "Latest texts:\n$lines")
     }
 
     private fun calendar(c: Context, tomorrow: Boolean): String {
@@ -700,8 +700,8 @@ object DexPhoneControl {
             }
         }
         val dayWord = if (tomorrow) t(c, "فردا", "tomorrow") else t(c, "امروز", "today")
-        if (rows.isEmpty()) return t(c, "📅 $dayWord در تقویم برنامه‌ای ندارید.", "📅 Nothing on your calendar $dayWord.")
-        return t(c, "📅 برنامهٔ $dayWord:\n", "📅 Your calendar $dayWord:\n") + rows.joinToString("\n")
+        if (rows.isEmpty()) return t(c, "$dayWord در تقویم برنامه‌ای ندارید.", "Nothing on your calendar $dayWord.")
+        return t(c, "برنامهٔ $dayWord:\n", "Your calendar $dayWord:\n") + rows.joinToString("\n")
     }
 
     private val geoPool by lazy { Executors.newSingleThreadExecutor() }
@@ -718,7 +718,7 @@ object DexPhoneControl {
         }
         val loc = best ?: run {
             if (Build.VERSION.SDK_INT >= 28 && !lm.isLocationEnabled && !locked(c)) open(c, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-            return t(c, "📍 مکان گوشی هنوز معلوم نیست؛ «مکان» را روشن کنید و دوباره بپرسید.", "📍 No location yet — turn on Location and ask again.")
+            return t(c, "مکان گوشی هنوز معلوم نیست؛ «مکان» را روشن کنید و دوباره بپرسید.", "No location yet — turn on Location and ask again.")
         }
         val ageMin = ((System.currentTimeMillis() - loc.time) / 60_000L).toInt()
         val address = runCatching {
@@ -731,7 +731,7 @@ object DexPhoneControl {
         }.getOrNull()
         val coords = "%.5f, %.5f".format(Locale.US, loc.latitude, loc.longitude)
         val old = if (ageMin > 15) t(c, " (حدود ${faNum(c, ageMin)} دقیقه پیش)", " (about $ageMin min ago)") else ""
-        return if (!address.isNullOrBlank()) t(c, "📍 شما اینجا هستید: $address$old", "📍 You're at: $address$old")
-        else t(c, "📍 موقعیت شما: $coords$old", "📍 Your location: $coords$old")
+        return if (!address.isNullOrBlank()) t(c, "شما اینجا هستید: $address$old", "You're at: $address$old")
+        else t(c, "موقعیت شما: $coords$old", "Your location: $coords$old")
     }
 }

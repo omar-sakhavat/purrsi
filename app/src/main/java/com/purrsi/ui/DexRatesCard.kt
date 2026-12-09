@@ -96,7 +96,7 @@ fun DexRatesCard(isFa: Boolean) {
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("💱", fontSize = 16.sp)
+            DexIconGrid(size = 16.dp, tint = DexTealDot)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (isFa) "نرخ ارز" else "Exchange rates", color = DexTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -152,7 +152,7 @@ fun DexRatesCard(isFa: Boolean) {
                     (if (isFa) "${DexRatesRepo.fmt(one, true)} ${DexRatesRepo.byCode(base).fa}" else "${DexRatesRepo.fmt(one, false)} $base")
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                Text(cur.flag, fontSize = 14.sp)
+                DexIconGlobe(size = 14.dp, tint = DexTealDot)
                 Spacer(Modifier.width(6.dp))
                 Text(lhs, color = DexTextMuted, fontSize = 12.sp, modifier = Modifier.weight(1f), style = style)
                 Column(horizontalAlignment = Alignment.End) {
@@ -179,7 +179,7 @@ fun DexRatesCard(isFa: Boolean) {
                     .border(dexStroke(), DexBorder, dexShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Text(
-                    if (isFa) "🇮🇷 یک دلار در ایران" else "🇮🇷 1 US dollar in Iran",
+                    if (isFa) "یک دلار در ایران" else "1 US dollar in Iran",
                     color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, style = style
                 )
                 Spacer(Modifier.height(4.dp))
@@ -221,7 +221,7 @@ fun DexRatesCard(isFa: Boolean) {
             Spacer(Modifier.height(6.dp))
             Text(if (isFa) "از:" else "From:", color = DexTextMuted, fontSize = 10.5.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                DexRatesRepo.currencies.forEach { c -> RChip(c.flag + " " + c.name(isFa), from == c.code) { from = c.code } }
+                DexRatesRepo.currencies.forEach { c -> RChip(c.name(isFa), from == c.code) { from = c.code } }
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,7 +229,7 @@ fun DexRatesCard(isFa: Boolean) {
                 RChip("⇅", false) { val t = from; from = to; to = t }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                DexRatesRepo.currencies.forEach { c -> RChip(c.flag + " " + c.name(isFa), to == c.code) { to = c.code } }
+                DexRatesRepo.currencies.forEach { c -> RChip(c.name(isFa), to == c.code) { to = c.code } }
             }
             Spacer(Modifier.height(8.dp))
             val amt = DexRatesRepo.parseAmount(amountTxt)

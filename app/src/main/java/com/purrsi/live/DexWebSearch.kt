@@ -108,6 +108,10 @@ object DexWebSearch {
         val u = usedThisMonth(c)
         return if (fa) "جستجوی وب (Tavily): این ماه ${faNum(u)} از ${faNum(MONTHLY_FREE)} جستجوی رایگان" else "Web search (Tavily): $u of $MONTHLY_FREE free searches this month"
     }
+
+    /** Tavily rejects invalid/unauthorized requests without consuming a search credit. */
+    internal fun countsTowardMonthlyUsage(httpCode: Int): Boolean = httpCode in 200..299
+
     private fun faNum(n: Int) = n.toString().map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
 
     // ------------------------------------------------------------------ network
@@ -152,7 +156,14 @@ object DexWebSearch {
     fun toolResponse(r: Result?, fa: Boolean): JSONObject {
         val o = JSONObject()
         if (r == null) return o.put("error", "web search is paused right now; answer from what you know and say it may be out of date")
-        if (r.hits.isEmpty()) return o.put("error", "no web results (" + (r.error ?: "empty") + "); answer from what you know and say it may be out of date")
+        if (r.hits.isEmpty()) {
+            val error = if (r.error == "invalid key") {
+                "the saved Tavily key was rejected; tell the user to replace it in Purrsi Settings. Do not claim fresh web results."
+            } else {
+                "no web results (" + (r.error ?: "empty") + "); answer from what you know and say it may be out of date"
+            }
+            return o.put("error", error)
+        }
         val arr = JSONArray()
         r.hits.take(4).forEach { h -> arr.put(JSONObject().put("title", h.title).put("site", h.domain).put("snippet", h.snippet.take(450))) }
         return o.put("date", LocalDate.now().toString()).put("results", arr)
@@ -162,9 +173,10 @@ object DexWebSearch {
 
     /** Short status line for the island / HUD. */
     fun statusLine(r: Result?, fa: Boolean): String = when {
-        r == null -> if (fa) "🔎 جستجوی وب فعلاً در دسترس نیست" else "🔎 Web search unavailable right now"
-        r.hits.isEmpty() -> if (fa) "🔎 نتیجه‌ای از وب نیامد" else "🔎 No web results"
-        else -> "🔎 " + r.hits.map { it.domain }.distinct().take(3).joinToString(" · ")
+        r == null -> if (fa) "جستجوی وب فعلاً در دسترس نیست" else "Web search unavailable right now"
+        r.error == "invalid key" -> if (fa) "کلید Tavily رد شد؛ در تنظیمات اصلاحش کنید" else "Tavily key rejected — update it in Settings"
+        r.hits.isEmpty() -> if (fa) "نتیجه‌ای از وب نیامد" else "No web results"
+        else -> "" + r.hits.map { it.domain }.distinct().take(3).joinToString(" · ")
     }
 
     @Volatile private var warmed = false
@@ -187,7 +199,7 @@ object DexWebSearch {
                     if (k.isNotBlank()) rb.header("Authorization", "Bearer $k") else rb.header("X-Tavily-Access-Mode", "keyless")
                     val req = rb.post(body.toRequestBody("application/json".toMediaType())).build()
                     DexNetwork.clientForContext(c, isWebSocket = false).newCall(req).execute().use { resp ->
-                        if (k.isNotBlank()) count(c)
+                        if (k.isNotBlank() && countsTowardMonthlyUsage(resp.code)) count(c)
                         if (k.isBlank() && resp.code == 429) prefs(c).edit().putLong("kl_until", System.currentTimeMillis() + 30 * 60_000L).apply()
                         val txt = resp.body?.string().orEmpty()
                         when {

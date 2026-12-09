@@ -42,11 +42,11 @@ fun DexPetCard(isFa: Boolean) {
     val best = remember(game.best, game.active) { maxOf(game.best, DexStarGame.best(context)) }
 
     W5Card {
-        W5Header("🐾", if (isFa) "حال و بازیِ پرسی" else "Purrsi's mood & games", style = style)
+        W5Header(if (isFa) "حال و بازیِ پرسی" else "Purrsi's mood & games", style = style)
         Spacer(Modifier.height(8.dp))
         if (s.moods) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(mood.emoji, fontSize = 22.sp)
+                DexIconPaw(size = 22.dp, tint = DexTealDot)
                 Spacer(Modifier.width(8.dp))
                 Text(if (isFa) "الان:" else "Right now:", color = DexTextMuted, fontSize = 12.sp, style = style)
                 Spacer(Modifier.width(5.dp))
@@ -63,7 +63,7 @@ fun DexPetCard(isFa: Boolean) {
 
         // ---- «ستاره بگیر»
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("⭐", fontSize = 16.sp)
+            DexIconSparkle(size = 16.dp, tint = Color(0xFFFFC53D))
             Text(if (isFa) "ستاره بگیر" else "Catch the stars", color = DexTextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, style = style)
             Spacer(Modifier.weight(1f))
             Text(if (isFa) "رکورد:" else "Best:", color = DexTextMuted, fontSize = 11.sp, style = style)
@@ -78,7 +78,7 @@ fun DexPetCard(isFa: Boolean) {
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (s.game && !game.active) {
-                MiniButton(if (isFa) "⭐ شروع بازی" else "⭐ Play") {
+                MiniButton(if (isFa) "شروع بازی" else "Play") {
                     note = when {
                         !PurrsiPreferences.isServiceEnabled(context) || !PurrsiPreferences.isDynamicNotchEnabled(context) ->
                             if (isFa) "اول پرسی شناور و جزیره‌اش را روشن کنید." else "Turn on floating Purrsi and its island first."

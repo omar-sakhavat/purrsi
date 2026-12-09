@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.core.DexLaunchGuard
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.diag.DexDiagLog
 import com.purrsi.update.DexUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,6 +74,48 @@ class V1436SecurityTest {
         assertEquals("", PurrsiPreferences.getRelayBaseUrl(ctx))
     }
 
+    @Test fun routingUsesOnlyPersonalRelayAndGoogleDirect() {
+        PurrsiPreferences.setRegionCloakEnabled(ctx, true)
+        PurrsiPreferences.setRelayBaseUrl(ctx, "")
+        var nodes = com.purrsi.live.GeminiRegionCloakEngine.buildOrderedCandidateNodes(ctx)
+        assertEquals(listOf("direct_google"), nodes.map { it.id })
+
+        PurrsiPreferences.setRelayBaseUrl(ctx, "https://my-relay.example/secret")
+        nodes = com.purrsi.live.GeminiRegionCloakEngine.buildOrderedCandidateNodes(ctx)
+        assertEquals(listOf("custom_relay", "direct_google"), nodes.map { it.id })
+        assertFalse(nodes.any { it in com.purrsi.live.GeminiRegionCloakEngine.builtInUsNodes })
+
+        PurrsiPreferences.setRegionCloakEnabled(ctx, false)
+        nodes = com.purrsi.live.GeminiRegionCloakEngine.buildOrderedCandidateNodes(ctx)
+        assertEquals(listOf("direct_google"), nodes.map { it.id })
+        PurrsiPreferences.setRelayBaseUrl(ctx, "")
+        PurrsiPreferences.setRegionCloakEnabled(ctx, true)
+    }
+
+    @Test fun chatHistoryCapKeepsValidJsonAndNewestMessages() {
+        val input = org.json.JSONArray().apply {
+            repeat(12) { i -> put(org.json.JSONObject().put("id", i).put("text", "x".repeat(100))) }
+        }.toString()
+        val capped = PurrsiPreferences.capChatHistoryJson(input, maxLength = 520)
+        val result = org.json.JSONArray(capped)
+        assertTrue(capped.length <= 520)
+        assertTrue(result.length() in 1..12)
+        assertEquals(11, result.getJSONObject(result.length() - 1).getInt("id"))
+        assertTrue(result.getJSONObject(0).getInt("id") < 11)
+
+        val oversizedLast = org.json.JSONArray().put(org.json.JSONObject().put("id", 1).put("text", "z".repeat(5_000))).toString()
+        val compact = org.json.JSONArray(PurrsiPreferences.capChatHistoryJson(oversizedLast, maxLength = 800))
+        assertEquals(1, compact.length())
+        assertTrue(compact.getJSONObject(0).getString("text").length < 5_000)
+    }
+
+    @Test fun alternateApiKeyRoundTripsThroughSecretStorage() {
+        PurrsiPreferences.setNoVpnAltKey(ctx, "gsk_test_key_1234567890")
+        assertEquals("gsk_test_key_1234567890", PurrsiPreferences.getNoVpnAltKey(ctx))
+        PurrsiPreferences.setNoVpnAltKey(ctx, "")
+        assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+    }
+
     @Test fun aiCommandsThatActWithoutTheirOwnCardAskFirst() {
         val pc = com.purrsi.feature.control.DexPhoneControl
         for (c in listOf("TAP", "TYPE", "CONTACT_SAVE", "CALL_CTRL", "AGENT")) assertTrue(c, pc.needsAiConfirm(c, driving = false))
@@ -86,6 +129,20 @@ class V1436SecurityTest {
         val inside = pc.fromAi { pc.aiOrigin.get() == true }
         assertTrue(inside)
         assertFalse(pc.aiOrigin.get() == true)
+    }
+
+    @Test fun diagnosticTextRedactsPrivateData() {
+        val raw = "relay=https://example.invalid/private/path?key=sample user=person@example.invalid phone=+12025550123 token=sample-token"
+        val safe = DexDiagLog.sanitizeFreeText(raw)
+        assertFalse(safe.contains("https://"))
+        assertFalse(safe.contains("example.invalid"))
+        assertFalse(safe.contains("person@example.invalid"))
+        assertFalse(safe.contains("+12025550123"))
+        assertFalse(safe.contains("sample-token"))
+        assertTrue(safe.contains("[URL redacted]"))
+        assertTrue(safe.contains("[email redacted]"))
+        assertTrue(safe.contains("[phone redacted]"))
+        assertTrue(safe.contains("[credential redacted]"))
     }
 
     @Test fun testCodeOnlyInTestBuilds() {

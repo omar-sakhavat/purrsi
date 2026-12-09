@@ -3,9 +3,11 @@ package com.purrsi.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -67,10 +69,11 @@ private fun SmallChip(text: String, active: Boolean, onClick: () -> Unit) {
             .clip(dexShape(9.dp))
             .background(if (active) DexPurple.copy(alpha = 0.26f) else DexCard)
             .border(dexStroke(), if (active) DexPurpleGlow.copy(alpha = 0.7f) else DexBorder, dexShape(9.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Text(text, color = if (active) dexInk() else DexTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = if (active) dexInk() else DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -128,26 +131,26 @@ fun DexDayCard(isFa: Boolean) {
             .padding(15.dp)
     ) {
         // ---- header: date + city
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = if (isFa) DexCalendar.fullDate(cal, afghan) else java.text.SimpleDateFormat("EEEE, d MMMM yyyy", java.util.Locale.US).format(cal.time),
-                    color = DexTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
-                )
-                Text(
-                    text = if (isFa) {
-                        "${DexCalendar.weekdays[cal.get(Calendar.DAY_OF_WEEK) - 1]} · ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).format(cal.time)}"
-                    } else {
-                        DexCalendar.fullDate(cal, afghan)
-                    },
-                    color = DexTextMuted, fontSize = 11.sp,
-                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
-                )
-            }
-            SmallChip(text = if (isFa) "🧭 قبله" else "🧭 Qibla", active = showQibla) { showQibla = true }
-            Spacer(Modifier.width(6.dp))
-            SmallChip(text = "📍 " + city.name(isFa), active = showCities) { showCities = !showCities }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = if (isFa) DexCalendar.fullDate(cal, afghan) else java.text.SimpleDateFormat("EEEE, d MMMM yyyy", java.util.Locale.US).format(cal.time),
+                color = DexTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+            )
+            Text(
+                text = if (isFa) {
+                    "${DexCalendar.weekdays[cal.get(Calendar.DAY_OF_WEEK) - 1]} · ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).format(cal.time)}"
+                } else {
+                    DexCalendar.fullDate(cal, afghan)
+                },
+                color = DexTextMuted, fontSize = 11.sp,
+                style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            SmallChip(text = city.name(isFa), active = showCities) { showCities = !showCities }
+            SmallChip(text = if (isFa) "قبله" else "Qibla", active = showQibla) { showQibla = true }
         }
         if (showQibla) DexQiblaDialog(isFa = isFa, city = city, onDismiss = { showQibla = false })
 
@@ -193,7 +196,7 @@ fun DexDayCard(isFa: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             val w = weather
             if (w != null) {
-                Text(w.emoji(), fontSize = 26.sp)
+                DexWeatherIcon(code = w.code, isDay = w.isDay, size = 26.dp, tint = DexTealDot)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -210,7 +213,7 @@ fun DexDayCard(isFa: Boolean) {
                     // v13.14: cached weather shown offline → say how old it is
                     val netOnline by com.purrsi.net.DexConnectivity.online.collectAsState()
                     dexAgeLabel(w.fetchedAtMs, System.currentTimeMillis(), isFa, netOnline)?.let {
-                        Text(it, color = DexTextMuted, fontSize = 10.sp)
+                        Text(it, color = DexTextMuted, fontSize = 11.sp)
                     }
                 }
             } else {
@@ -236,15 +239,49 @@ fun DexDayCard(isFa: Boolean) {
         } else {
             if (h > 0) "${h}h ${m}m" else "${m}m"
         }
-        Text(
-            text = if (isFa) {
-                if (nextSlot == PrayerSlot.SUNRISE) "تا طلوع آفتاب: $left" else "تا اذان ${nextSlot.label(true, afghan)}: $left"
-            } else {
-                "${nextSlot.label(false, afghan)} in $left"
-            },
-            color = DexTealDot, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(dexShape(14.dp))
+                .background(DexTealDot.copy(alpha = 0.12f))
+                .border(dexStroke(), DexTealDot.copy(alpha = 0.42f), dexShape(14.dp))
+                .padding(horizontal = 13.dp, vertical = 10.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (nextSlot == PrayerSlot.SUNRISE) {
+                        if (isFa) "رویداد بعدی" else "Next event"
+                    } else {
+                        if (isFa) "نماز بعدی" else "Next prayer"
+                    },
+                    color = DexTextMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium
+                )
+                Text(
+                    nextSlot.label(isFa, afghan),
+                    color = DexTealDot, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+                )
+                Text(
+                    text = if (isFa) {
+                        val dayPrefix = if (nextIsTomorrow) "فردا · " else ""
+                        if (nextSlot == PrayerSlot.SUNRISE) "${dayPrefix}تا طلوع آفتاب $left"
+                        else "${dayPrefix}تا اذان $left"
+                    } else {
+                        val dayPrefix = if (nextIsTomorrow) "Tomorrow · " else ""
+                        if (nextSlot == PrayerSlot.SUNRISE) "${dayPrefix}Sunrise in $left" else "${dayPrefix}in $left"
+                    },
+                    color = DexTextPrimary.copy(alpha = 0.82f), fontSize = 12.sp,
+                    style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = faTime("%02d:%02d".format(nextMin / 60, nextMin % 60), isFa),
+                color = DexTealDot, fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)
+            )
+        }
         Spacer(Modifier.height(8.dp))
 
         // ---- prayer times row
@@ -260,9 +297,9 @@ fun DexDayCard(isFa: Boolean) {
                         .border(dexStroke(), if (isNext) DexTealDot.copy(alpha = 0.75f) else DexBorder, dexShape(10.dp))
                         .padding(vertical = 7.dp)
                 ) {
-                    Text(slot.label(isFa, afghan), color = if (isNext) DexTealDot else DexTextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    Text(slot.label(isFa, afghan), color = if (isNext) DexTealDot else DexTextMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(2.dp))
-                    Text(faTime(today.hhmm(slot), isFa), color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(faTime(today.hhmm(slot), isFa), color = DexTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -278,7 +315,7 @@ fun DexDayCard(isFa: Boolean) {
             } else {
                 "Offline calculation · ${city.method.name.lowercase().replace('_', ' ')}"
             },
-            color = DexTextMuted.copy(alpha = 0.75f), fontSize = 9.5.sp
+            color = DexTextMuted.copy(alpha = 0.85f), fontSize = 11.sp
         )
     }
 }
@@ -311,7 +348,7 @@ fun DexTranslatorCard(
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🌍", fontSize = 16.sp)
+            DexIconGlobe(size = 16.dp, tint = DexTealDot)
             Spacer(Modifier.width(8.dp))
             Text(
                 if (isFa) "مترجم زندهٔ صوتی" else "Live voice interpreter",
@@ -367,7 +404,7 @@ fun DexTranslatorCard(
                 text = if (running) {
                     if (isFa) "■ توقف ترجمه" else "■ Stop interpreter"
                 } else {
-                    if (isFa) "🎙 شروع ترجمه با ${other.fa}" else "🎙 Start with ${other.en}"
+                    if (isFa) "شروع ترجمه با ${other.fa}" else "Start with ${other.en}"
                 },
                 color = dexInk(), fontSize = 13.sp, fontWeight = FontWeight.Bold
             )
@@ -405,7 +442,7 @@ private fun DexAdhanSettingsBlock(isFa: Boolean, afghan: Boolean, cityId: String
             .padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { open = !open }) {
-            Text("🔔", fontSize = 13.sp)
+            DexIconBell(size = 13.dp, tint = DexTealDot)
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (isFa) "یادآور اذان" else "Adhan reminders", color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -486,11 +523,11 @@ private fun DexAdhanSettingsBlock(isFa: Boolean, afghan: Boolean, cityId: String
                     val hasKey = remember { com.purrsi.feature.today.DexVoiceClips.hasKey(context) }
                     Text(
                         text = when {
-                            ready >= total -> if (isFa) "🔊 صدای پرسی آماده است و بدون اینترنت پخش می‌شود." else "🔊 Purrsi's voice is ready and plays offline."
-                            !hasKey -> if (isFa) "🔊 برای صدای پرسی، کلید Gemini را در تنظیمات وارد کن. تا آن وقت صدای گوشی یا زنگ پخش می‌شود."
-                            else "🔊 Add your Gemini key in Settings for Purrsi's voice. Until then the phone voice or a chime plays."
-                            else -> if (isFa) "🔊 در حال ضبط صدای پرسی: ${fa(ready, true)} از ${fa(total, true)} (اینترنت لازم است، فقط یک بار)"
-                            else "🔊 Recording Purrsi's voice: $ready of $total (needs internet once)"
+                            ready >= total -> if (isFa) "صدای پرسی آماده است و بدون اینترنت پخش می‌شود." else "Purrsi's voice is ready and plays offline."
+                            !hasKey -> if (isFa) "برای صدای پرسی، کلید Gemini را در تنظیمات وارد کن. تا آن وقت صدای گوشی یا زنگ پخش می‌شود."
+                            else "Add your Gemini key in Settings for Purrsi's voice. Until then the phone voice or a chime plays."
+                            else -> if (isFa) "در حال ضبط صدای پرسی: ${fa(ready, true)} از ${fa(total, true)} (اینترنت لازم است، فقط یک بار)"
+                            else "Recording Purrsi's voice: $ready of $total (needs internet once)"
                         },
                         color = if (ready >= total) DexTealDot else DexTextMuted, fontSize = 10.sp,
                         style = TextStyle(fontFamily = dexFontFamily(isFa), textDirection = TextDirection.Content)

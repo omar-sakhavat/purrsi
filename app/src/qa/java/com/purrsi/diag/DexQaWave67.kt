@@ -143,7 +143,7 @@ object DexQaWave67 {
             delay(100)
         }
         DexVoiceNotes.stop()
-        sb.appendLine("recorded       : ${seconds}s, peak level ${(peak * 100).toInt()}%${if (peak < 0.02f) "  ⚠ near silence" else ""}")
+        sb.appendLine("recorded       : ${seconds}s, peak level ${(peak * 100).toInt()}%${if (peak < 0.02f) "   near silence" else ""}")
         // wait for the note to be saved and transcribed
         val deadline = System.currentTimeMillis() + 90_000L
         var note = DexVoiceNotes.notes.value.firstOrNull { it.id !in before }
@@ -233,7 +233,7 @@ object DexQaWave67 {
         val inside = PurrsiPreferences.isCatInsideNotch(c)
         return buildString {
             appendLine("service on    : ${PurrsiPreferences.isServiceEnabled(c)}  island on: ${PurrsiPreferences.isDynamicNotchEnabled(c)}")
-            appendLine("inside island : $inside${if (inside) "  ⚠ moods / reactions / edge walk only show when Purrsi is OUT of the island" else ""}")
+            appendLine("inside island : $inside${if (inside) "   moods / reactions / edge walk only show when Purrsi is OUT of the island" else ""}")
             appendLine("mood          : $m (${m.label(true)})")
             appendLine("pets (10 min) : ${DexPetLife.petsRecent()}")
             appendLine("idle for      : ${(System.currentTimeMillis() - DexPetLife.lastInteractionAt) / 60_000L} min")

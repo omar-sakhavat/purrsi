@@ -113,7 +113,7 @@ enum class DexSkin(
         DexPalette(
             bg = Color(0xFF020617), surface = Color(0xFF071425), card = Color(0xFF0A1C30),
             border = Color(0xFF14404A), grid = Color(0xFF0A1A26),
-            primary = Color(0xFF0E8C99), primaryBright = Color(0xFF5EEAD4), primaryGlow = Color(0xFF99F6E4),
+            primary = Color(0xFF0B7280), primaryBright = Color(0xFF5EEAD4), primaryGlow = Color(0xFF99F6E4),
             accent = Color(0xFF38BDF8), accent2 = Color(0xFFF59E0B),
             text = Color(0xFFE0FFFA), muted = Color(0xFF7FA7A9)
         )
@@ -168,6 +168,8 @@ enum class IslandTexture { NONE, SCANLINES, DOTS, SHIMMER, GRID }
 
 data class IslandSkinSpec(
     val body: Color,
+    /** Main highlight used for shared selection, focus and progress affordances. */
+    val accent: Color,
     val green: Color,
     val purple: Color,
     val violet: Color,
@@ -188,14 +190,16 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     CLASSIC(
         "classic", "کلاسیک", "Classic",
         IslandSkinSpec(
-            body = Color(0xFF020205), green = Color(0xFF34D399), purple = Color(0xFFA78BFA), violet = Color(0xFF8B5CF6),
+            body = Color(0xFF020205), accent = DexSkin.CLASSIC.palette.accent,
+            green = Color(0xFF34D399), purple = Color(0xFFA78BFA), violet = Color(0xFF8B5CF6),
             amber = Color(0xFFFBBF24), blue = Color(0xFF38BDF8), red = Color(0xFFF87171), muted = Color(0xFF9CA3AF)
         )
     ),
     STEALTH(
         "stealth", "مخفی (مثل آیفون)", "Stealth (true iPhone)",
         IslandSkinSpec(
-            body = Color(0xFF000000), green = Color(0xFF30D158), purple = Color(0xFFBF5AF2), violet = Color(0xFF5E5CE6),
+            body = Color(0xFF000000), accent = Color(0xFF30D158),
+            green = Color(0xFF30D158), purple = Color(0xFFBF5AF2), violet = Color(0xFF5E5CE6),
             amber = Color(0xFFFFD60A), blue = Color(0xFF0A84FF), red = Color(0xFFFF453A), muted = Color(0xFF98989D),
             border = IslandBorderStyle.NONE
         )
@@ -203,7 +207,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     CYBER(
         "cyber", "سایبرپانک", "Cyberpunk",
         IslandSkinSpec(
-            body = Color(0xFF05060C), green = Color(0xFF00F0FF), purple = Color(0xFFFF2A6D), violet = Color(0xFFFCEE0A),
+            body = Color(0xFF05060C), accent = DexSkin.CYBER.palette.accent,
+            green = Color(0xFF00F0FF), purple = Color(0xFFFF2A6D), violet = Color(0xFFFCEE0A),
             amber = Color(0xFFFCEE0A), blue = Color(0xFF00F0FF), red = Color(0xFFFF3B3B), muted = Color(0xFF7F95A8),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFF00F0FF), shape = IslandShapeStyle.CUT,
             texture = IslandTexture.SCANLINES, monoText = true
@@ -212,7 +217,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     GLASS(
         "glass", "شفق شیشه‌ای", "Aurora Glass",
         IslandSkinSpec(
-            body = Color(0xFF0A0A1A), green = Color(0xFF6EE7B7), purple = Color(0xFFC4B5FD), violet = Color(0xFFA78BFA),
+            body = Color(0xFF0A0A1A), accent = DexSkin.GLASS.palette.accent,
+            green = Color(0xFF6EE7B7), purple = Color(0xFFC4B5FD), violet = Color(0xFFA78BFA),
             amber = Color(0xFFFCD34D), blue = Color(0xFF93C5FD), red = Color(0xFFFCA5A5), muted = Color(0xFFB4B2D6),
             border = IslandBorderStyle.RAINBOW, texture = IslandTexture.SHIMMER
         )
@@ -220,7 +226,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     NOTHING(
         "nothing", "دات‌ماتریکس", "Dot Matrix",
         IslandSkinSpec(
-            body = Color(0xFF000000), green = Color(0xFFFFFFFF), purple = Color(0xFFFFFFFF), violet = Color(0xFFD71921),
+            body = Color(0xFF000000), accent = DexSkin.NOTHING.palette.accent,
+            green = Color(0xFFFFFFFF), purple = Color(0xFFFFFFFF), violet = Color(0xFFD71921),
             amber = Color(0xFFFFFFFF), blue = Color(0xFFFFFFFF), red = Color(0xFFD71921), muted = Color(0xFF8A8A8A),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFF2C2C2C), texture = IslandTexture.DOTS, monoText = true
         )
@@ -228,7 +235,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     ARCADE(
         "arcade", "آرکید", "Arcade",
         IslandSkinSpec(
-            body = Color(0xFF12112A), green = Color(0xFF3DDC97), purple = Color(0xFFFF4F79), violet = Color(0xFFFFD23F),
+            body = Color(0xFF12112A), accent = DexSkin.ARCADE.palette.accent,
+            green = Color(0xFF3DDC97), purple = Color(0xFFFF4F79), violet = Color(0xFFFFD23F),
             amber = Color(0xFFFFD23F), blue = Color(0xFF7DD3FC), red = Color(0xFFFF4F79), muted = Color(0xFFA9A6D9),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFFFFD23F), borderWidthDp = 2f,
             shape = IslandShapeStyle.PIXEL, monoText = true
@@ -237,7 +245,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     HOLO(
         "holo", "هولوگرام", "Hologram",
         IslandSkinSpec(
-            body = Color(0xFF02080F), green = Color(0xFF5EEAD4), purple = Color(0xFF99F6E4), violet = Color(0xFF38BDF8),
+            body = Color(0xFF02080F), accent = DexSkin.HOLO.palette.accent,
+            green = Color(0xFF5EEAD4), purple = Color(0xFF99F6E4), violet = Color(0xFF38BDF8),
             amber = Color(0xFFF59E0B), blue = Color(0xFF38BDF8), red = Color(0xFFFB7185), muted = Color(0xFF7FA7A9),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFF5EEAD4), texture = IslandTexture.GRID
         )
@@ -245,7 +254,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     SYNTHWAVE(
         "synthwave", "سینت‌ویو", "Synthwave",
         IslandSkinSpec(
-            body = Color(0xFF0E0418), green = Color(0xFF22D3EE), purple = Color(0xFFF472B6), violet = Color(0xFFE879F9),
+            body = Color(0xFF0E0418), accent = DexSkin.SYNTHWAVE.palette.accent,
+            green = Color(0xFF22D3EE), purple = Color(0xFFF472B6), violet = Color(0xFFE879F9),
             amber = Color(0xFFFB923C), blue = Color(0xFF22D3EE), red = Color(0xFFFB7185), muted = Color(0xFFB79AC8),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFFF472B6), texture = IslandTexture.SCANLINES
         )
@@ -253,7 +263,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     MATRIX(
         "matrix", "ماتریکس", "Matrix",
         IslandSkinSpec(
-            body = Color(0xFF000500), green = Color(0xFF22C55E), purple = Color(0xFF4ADE80), violet = Color(0xFF86EFAC),
+            body = Color(0xFF000500), accent = DexSkin.MATRIX.palette.accent,
+            green = Color(0xFF22C55E), purple = Color(0xFF4ADE80), violet = Color(0xFF86EFAC),
             amber = Color(0xFFBBF7D0), blue = Color(0xFF4ADE80), red = Color(0xFFF87171), muted = Color(0xFF6B9C7C),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFF15803D), texture = IslandTexture.SCANLINES, monoText = true
         )
@@ -261,7 +272,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     SAKURA(
         "sakura", "ساکورا", "Sakura",
         IslandSkinSpec(
-            body = Color(0xFF12070F), green = Color(0xFFF9A8D4), purple = Color(0xFFF472B6), violet = Color(0xFFC4B5FD),
+            body = Color(0xFF12070F), accent = DexSkin.SAKURA.palette.accent,
+            green = Color(0xFFF9A8D4), purple = Color(0xFFF472B6), violet = Color(0xFFC4B5FD),
             amber = Color(0xFFFDE68A), blue = Color(0xFFC4B5FD), red = Color(0xFFFB7185), muted = Color(0xFFC09AB8),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFFF472B6)
         )
@@ -269,7 +281,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     BRUTAL(
         "brutal", "پاپ", "Pop",
         IslandSkinSpec(
-            body = Color(0xFF111111), green = Color(0xFFB8FF3C), purple = Color(0xFFFF5CA8), violet = Color(0xFFFFD23F),
+            body = Color(0xFF111111), accent = DexSkin.BRUTAL.palette.accent,
+            green = Color(0xFFB8FF3C), purple = Color(0xFFFF5CA8), violet = Color(0xFFFFD23F),
             amber = Color(0xFFFFD23F), blue = Color(0xFF7FA6FF), red = Color(0xFFFF5C5C), muted = Color(0xFFBDBDBD),
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFFFFD23F), borderWidthDp = 2f
         )
@@ -277,7 +290,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     RGB(
         "rgb", "گیمینگ RGB", "Gaming RGB",
         IslandSkinSpec(
-            body = Color(0xFF040404), green = Color(0xFF34D399), purple = Color(0xFFA78BFA), violet = Color(0xFF8B5CF6),
+            body = Color(0xFF040404), accent = Color(0xFF38BDF8),
+            green = Color(0xFF34D399), purple = Color(0xFFA78BFA), violet = Color(0xFF8B5CF6),
             amber = Color(0xFFFBBF24), blue = Color(0xFF38BDF8), red = Color(0xFFF87171), muted = Color(0xFF9CA3AF),
             border = IslandBorderStyle.RAINBOW, borderWidthDp = 1.6f
         )
@@ -285,7 +299,8 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
     GOLD(
         "gold", "طلایی لوکس", "Gold Luxe",
         IslandSkinSpec(
-            body = Color(0xFF070604), green = Color(0xFFE9C46A), purple = Color(0xFFF4D58D), violet = Color(0xFFD4A373),
+            body = Color(0xFF070604), accent = Color(0xFFE9C46A),
+            green = Color(0xFFE9C46A), purple = Color(0xFFF4D58D), violet = Color(0xFFD4A373),
             amber = Color(0xFFF4D58D), blue = Color(0xFFE9C46A), red = Color(0xFFE76F51), muted = Color(0xFFA89F91),
             border = IslandBorderStyle.GOLD, borderWidthDp = 1.2f
         )

@@ -27,11 +27,11 @@ It runs on a **free Gemini API key** (your own). No account, no server of ours, 
 ## No-VPN relay (optional)
 In regions where Gemini is not available, deploy `cloudflare-no-vpn-worker.js` as your own free Cloudflare Worker
 (set a long random `RELAY_SECRET`), then paste `https://<your-worker>.workers.dev/<RELAY_SECRET>` into
-Settings → Advanced network settings (Proxy / Relay). Without a relay the app tries public proxy nodes.
+Settings → Advanced network settings (Proxy / Relay). Without a personal relay, requests go directly to Google's official API; public proxy nodes are never used.
 
 ## Install
 Download the latest signed APK from **Releases**. Updates install over the previous version without losing data.
-Android 8.0+ (minSdk 26, targetSdk 36), one universal APK (arm64-v8a + armeabi-v7a).
+Android 8.0+ (minSdk 26, targetSdk 36). Releases provide two signed APKs: `arm64-v8a` for 64-bit ARM phones and `armeabi-v7a` for 32-bit ARM phones; there is no universal APK. Install the file matching your phone. For ABI-split releases, download manually from Releases or Drive—the in-app OTA feed is not ABI-aware yet.
 
 ## Build
 Kotlin + Jetpack Compose. Built and signed by GitHub Actions (`.github/workflows/android-ci.yml`).

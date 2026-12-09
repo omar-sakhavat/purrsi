@@ -12,7 +12,7 @@
         android:id="@+id/rates_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="💱 نرخ ارز"
+        android:text="نرخ ارز"
         android:textColor="#F4F4F6"
         android:textSize="12sp"
         android:textStyle="bold" />

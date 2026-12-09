@@ -65,9 +65,17 @@ internal fun W5Card(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun W5Header(emoji: String, title: String, trailing: String? = null, style: TextStyle) {
+internal fun W5Header(title: String, trailing: String? = null, style: TextStyle) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(emoji, fontSize = 16.sp)
+        when {
+            title.contains("اعلان") || title.contains("Notification", true) -> DexIconBell(size = 16.dp)
+            title.contains("حافظه") || title.contains("memory", true) -> DexIconNote(size = 16.dp)
+            title.contains("صفحه") || title.contains("screen", true) -> DexIconEye(size = 16.dp)
+            title.contains("اسکن") || title.contains("scan", true) -> DexIconSearch(size = 16.dp)
+            title.contains("صوت") || title.contains("voice", true) -> DexIconMic(size = 16.dp)
+            title.contains("پرسی") || title.contains("Purrsi", true) -> DexIconPaw(size = 16.dp)
+            else -> DexIconSparkle(size = 16.dp)
+        }
         Spacer(Modifier.width(8.dp))
         Text(title, color = DexTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = style, modifier = Modifier.weight(1f))
         if (trailing != null) {
@@ -105,7 +113,7 @@ internal fun W5Muted(text: String, style: TextStyle, color: Color = DexTextMuted
 
 // ======================================================================================= morning brief
 
-/** v13.15 — ☀️ spoken morning brief: on/off, hour, voice, preview, play now, AI analysis. */
+/** v13.15 —  spoken morning brief: on/off, hour, voice, preview, play now, AI analysis. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DexMorningBriefCard(isFa: Boolean, onAiBrief: () -> Unit = {}) {
@@ -120,7 +128,7 @@ fun DexMorningBriefCard(isFa: Boolean, onAiBrief: () -> Unit = {}) {
     }
 
     W5Card {
-        W5Header("☀️", if (isFa) "گزارش صبحگاهی" else "Morning brief", style = style)
+        W5Header(if (isFa) "گزارش صبحگاهی" else "Morning brief", style = style)
         Spacer(Modifier.height(6.dp))
         W5Muted(
             if (isFa) "اولین بار که بعد از ساعت ${w5n(s.hour, true)} صبح قفل گوشی را باز کنی، پرسی روزت را با صدای خودش می‌گوید: تاریخ و مناسبت، آب‌وهوا، وقت نماز، نرخ دلار، یادآورها و اعلان‌های شب."
@@ -165,11 +173,11 @@ fun DexMorningBriefCard(isFa: Boolean, onAiBrief: () -> Unit = {}) {
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniButton(if (isFa) "▶ پخش الان" else "▶ Play now") { DexMorningBrief.runNow(context); refresh++ }
-            MiniButton(if (isFa) "✨ تحلیل هوشمند" else "✨ AI plan") { onAiBrief() }
+            MiniButton(if (isFa) "تحلیل هوشمند" else "AI plan") { onAiBrief() }
             Spacer(Modifier.weight(1f))
             val state = when (play) {
                 BriefPlay.PREPARING -> if (isFa) "آماده‌سازی صدا…" else "Preparing voice…"
-                BriefPlay.PLAYING -> if (isFa) "🔊 در حال پخش" else "🔊 Playing"
+                BriefPlay.PLAYING -> if (isFa) "در حال پخش" else "Playing"
                 BriefPlay.TEXT_ONLY -> if (isFa) "فقط متن" else "Text only"
                 BriefPlay.IDLE -> ""
             }
@@ -180,7 +188,7 @@ fun DexMorningBriefCard(isFa: Boolean, onAiBrief: () -> Unit = {}) {
 
 // ======================================================================================= notification summary
 
-/** v13.15 — 🔔 notifications grouped on the phone; smart summary only on request. */
+/** v13.15 —  notifications grouped on the phone; smart summary only on request. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DexNotifDigestCard(isFa: Boolean, onSmartSummary: (String) -> Unit = {}) {
@@ -202,7 +210,7 @@ fun DexNotifDigestCard(isFa: Boolean, onSmartSummary: (String) -> Unit = {}) {
     val total = groups.sumOf { it.count }
 
     W5Card {
-        W5Header("🔔", if (isFa) "خلاصهٔ اعلان‌ها" else "Notification summary", if (access && total > 0) w5n(total, isFa) else null, style)
+        W5Header(if (isFa) "خلاصهٔ اعلان‌ها" else "Notification summary", if (access && total > 0) w5n(total, isFa) else null, style)
         Spacer(Modifier.height(6.dp))
         if (!access) {
             W5Muted(
@@ -269,7 +277,7 @@ fun DexNotifDigestCard(isFa: Boolean, onSmartSummary: (String) -> Unit = {}) {
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniButton(if (isFa) "✨ خلاصهٔ هوشمند" else "✨ Smart summary") {
+                MiniButton(if (isFa) "خلاصهٔ هوشمند" else "Smart summary") {
                     onSmartSummary(if (isFa) "اعلان‌هام رو خلاصه کن" else "Summarize my notifications")
                 }
                 MiniButton(if (isFa) "پاک کردن" else "Clear", danger = true) { DexNotifDigest.clear(context) }
@@ -294,7 +302,7 @@ fun DexNotifDigestCard(isFa: Boolean, onSmartSummary: (String) -> Unit = {}) {
 
 // ======================================================================================= memory
 
-/** v13.15 — 🧠 Purrsi's long-term memory: grouped facts, add / edit / delete, auto-save switch. */
+/** v13.15 —  Purrsi's long-term memory: grouped facts, add / edit / delete, auto-save switch. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DexMemoryCard(isFa: Boolean) {
@@ -313,7 +321,7 @@ fun DexMemoryCard(isFa: Boolean) {
     val limit = if (showAll) Int.MAX_VALUE else 12
 
     W5Card {
-        W5Header("🧠", if (isFa) "حافظهٔ پرسی" else "Purrsi's memory", if (isFa) "${w5n(items.size, true)} از ${w5n(DexMemory.MAX, true)}" else "${items.size} / ${DexMemory.MAX}", style)
+        W5Header(if (isFa) "حافظهٔ پرسی" else "Purrsi's memory", if (isFa) "${w5n(items.size, true)} از ${w5n(DexMemory.MAX, true)}" else "${items.size} / ${DexMemory.MAX}", style)
         Spacer(Modifier.height(6.dp))
         W5Muted(
             if (isFa) "چیزهای مهمی که درباره خودت می‌گویی (اسم، خانواده، تولدها، علاقه‌ها، کار) را پرسی خودش یادش می‌ماند و روی جزیره «یادم ماند ✓» نشان می‌دهد؛ با زدن روی جزیره لغو می‌شود. همه‌چیز فقط روی گوشی است."
@@ -356,7 +364,7 @@ fun DexMemoryCard(isFa: Boolean) {
                 val take = list.take(limit - shown)
                 shown += take.size
                 Spacer(Modifier.height(10.dp))
-                Text("${cat.emoji} ${cat.label(isFa)} (${w5n(list.size, isFa)})", color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = style)
+                Text("${cat.label(isFa)} (${w5n(list.size, isFa)})", color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = style)
                 take.forEach { m ->
                     Spacer(Modifier.height(5.dp))
                     if (editingId == m.id) {
@@ -439,7 +447,7 @@ private fun MemEditor(
         )
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            MemCat.entries.forEach { c -> W5Chip("${c.emoji} ${c.label(isFa)}", c == cat, style) { onCat(c) } }
+            MemCat.entries.forEach { c -> W5Chip(c.label(isFa), c == cat, style) { onCat(c) } }
         }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

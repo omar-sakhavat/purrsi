@@ -9,14 +9,14 @@ import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicLong
 
 /** v13.15 — what a remembered fact is about (shown as groups in the Memory card). */
-enum class MemCat(val id: String, val fa: String, val en: String, val emoji: String) {
-    NAME("name", "اسم و معرفی", "Name & intro", "🙋"),
-    FAMILY("family", "خانواده و دوستان", "Family & friends", "👨‍👩‍👧"),
-    DATES("dates", "تاریخ‌های مهم", "Important dates", "📅"),
-    LIKES("likes", "علاقه‌ها", "Likes", "❤️"),
-    WORK("work", "کار و درس", "Work & study", "💼"),
-    PLACES("places", "جاها", "Places", "📍"),
-    OTHER("other", "دیگر", "Other", "📝");
+enum class MemCat(val id: String, val fa: String, val en: String) {
+    NAME("name", "اسم و معرفی", "Name & intro"),
+    FAMILY("family", "خانواده و دوستان", "Family & friends"),
+    DATES("dates", "تاریخ‌های مهم", "Important dates"),
+    LIKES("likes", "علاقه‌ها", "Likes"),
+    WORK("work", "کار و درس", "Work & study"),
+    PLACES("places", "جاها", "Places"),
+    OTHER("other", "دیگر", "Other");
 
     fun label(isFa: Boolean) = if (isFa) fa else en
 
@@ -378,7 +378,7 @@ object DexMemory {
             if (list.isEmpty() || shown >= max) continue
             val take = list.take(max - shown)
             shown += take.size
-            sb.append("\n").append(cat.emoji).append(' ').append(cat.label(isFa)).append(": ")
+            sb.append("\n").append(cat.label(isFa)).append(": ")
             sb.append(take.joinToString(if (isFa) "، " else "; ") { it.text })
         }
         if (items.size > shown) {

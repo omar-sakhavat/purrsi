@@ -191,7 +191,7 @@ fun PurrsiStudioSheet(
                         .clickable(onClick = onOpenThemes)
                         .padding(horizontal = 10.dp)
                 ) {
-                    Text("🎨", fontSize = 13.sp)
+                    DexIconSparkle(size = 13.dp, tint = DexPurpleGlow)
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(if (isFa) "تم‌ها" else "Themes", color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }

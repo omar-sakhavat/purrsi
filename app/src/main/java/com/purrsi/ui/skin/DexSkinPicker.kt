@@ -19,6 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,8 +83,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 .background(p.bg)
                 .border(1.dp, p.border, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
@@ -91,10 +95,15 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 }
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(34.dp).clip(CircleShape).background(p.surface).border(1.dp, p.border, CircleShape).clickable(onClick = onClose)
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(p.surface).border(1.dp, p.border, CircleShape).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = if (isFa) "بستن" else "Close" }
                 ) { Text("✕", color = p.text, fontSize = 14.sp) }
             }
 
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(scrollState)
+            ) {
             Spacer(Modifier.height(16.dp))
             SectionTitle(if (isFa) "تم اپ" else "APP THEME", p)
             Spacer(Modifier.height(8.dp))
@@ -149,7 +158,8 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
-                    .border(1.dp, p.border, RoundedCornerShape(14.dp)).clickable { DexSkinState.setEffects(context, !fx) }
+                    .border(1.dp, p.border, RoundedCornerShape(14.dp))
+                    .toggleable(value = fx, role = Role.Switch) { DexSkinState.setEffects(context, it) }
                     .padding(14.dp)
             ) {
                 Column(Modifier.weight(1f)) {
@@ -170,7 +180,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
                     .border(1.dp, p.border, RoundedCornerShape(14.dp))
-                    .clickable { saverAuto = !saverAuto; com.purrsi.core.DexPowerSaver.setAuto(context, saverAuto) }
+                    .toggleable(value = saverAuto, role = Role.Switch) { saverAuto = it; com.purrsi.core.DexPowerSaver.setAuto(context, it) }
                     .padding(14.dp)
             ) {
                 Column(Modifier.weight(1f)) {
@@ -181,13 +191,14 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                         color = p.muted, fontSize = 11.sp
                     )
                     if (DexSkinState.powerSave) {
-                        Text(if (isFa) "الان فعال است 🔋" else "Active now 🔋", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (isFa) "الان فعال است " else "Active now ", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Spacer(Modifier.width(10.dp))
                 MiniSwitch(saverAuto, p)
             }
             Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
@@ -224,7 +235,7 @@ private fun SkinCard(skin: DexSkin, selected: Boolean, isFa: Boolean, modifier: 
             .clip(RoundedCornerShape(20.dp))
             .background(cur.surface)
             .border(if (selected) 2.dp else 1.dp, if (selected) cur.primaryBright else cur.border, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(8.dp)
     ) {
         // Purrsi 1.1: the selected theme's preview is live (moving effects), the others stay still to save battery
@@ -232,7 +243,7 @@ private fun SkinCard(skin: DexSkin, selected: Boolean, isFa: Boolean, modifier: 
         Spacer(Modifier.height(7.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (isFa) skin.labelFa else skin.labelEn, color = cur.text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                if (isFa) skin.labelFa else skin.labelEn, color = cur.text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
             if (selected) {
@@ -243,7 +254,7 @@ private fun SkinCard(skin: DexSkin, selected: Boolean, isFa: Boolean, modifier: 
             }
         }
         Text(
-            if (isFa) skin.taglineFa else skin.taglineEn, color = cur.muted, fontSize = 10.sp,
+            if (isFa) skin.taglineFa else skin.taglineEn, color = cur.muted, fontSize = 11.sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(5.dp))
@@ -307,7 +318,7 @@ private fun IslandCard(island: IslandSkin, app: DexSkin, selected: Boolean, isFa
             .clip(RoundedCornerShape(16.dp))
             .background(cur.surface)
             .border(if (selected) 2.dp else 1.dp, if (selected) cur.primaryBright else cur.border, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 8.dp)
     ) {
         Box(
@@ -323,7 +334,7 @@ private fun IslandCard(island: IslandSkin, app: DexSkin, selected: Boolean, isFa
                 Text("✓ ", color = cur.primaryBright, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Text(
-                if (isFa) island.labelFa else island.labelEn, color = cur.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                if (isFa) island.labelFa else island.labelEn, color = cur.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }

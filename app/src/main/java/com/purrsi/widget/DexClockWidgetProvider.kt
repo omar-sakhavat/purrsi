@@ -50,7 +50,7 @@ class DexClockWidgetProvider : AppWidgetProvider() {
 
             // Weather (cached, offline-first)
             val w = runCatching { DexDayPrefs.cachedWeather(context, city) }.getOrNull()
-            v.setTextViewText(R.id.clock_wx, w?.let { "${it.emoji()} ${fa(it.tempC.toInt().toString(), isFa)}°" } ?: "")
+            v.setTextViewText(R.id.clock_wx, w?.let { "${fa(it.tempC.toInt().toString(), isFa)}° ${it.label(isFa)}" } ?: "")
 
             // Shamsi date + Hijri
             val cal = Calendar.getInstance()

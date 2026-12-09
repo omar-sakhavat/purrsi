@@ -1171,7 +1171,7 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                     val title = if (isFa) com.purrsi.ui.DexBidi.toPersianDigits(rawTitle) else rawTitle
                     com.purrsi.feature.island.DexTimers.start(context, secs * 1000L, title)
                     val clock = com.purrsi.feature.island.DexTimers.clock(secs * 1000L)
-                    if (isFa) "⏳ تایمر ${com.purrsi.ui.DexBidi.toPersianDigits(clock)}" else "⏳ Timer $clock"
+                    if (isFa) "تایمر ${com.purrsi.ui.DexBidi.toPersianDigits(clock)}" else "Timer $clock"
                     }
                 }
                 "TIMER_STOP" -> {
@@ -1185,7 +1185,7 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                     if (parsed == null) null else {
                         val (code, text) = parsed
                         T.announce(context, code, text)
-                        "🌍 " + (if (code.isNotBlank()) T.langName(code, isFa) + ": " else "") + text.take(60)
+                        "" + (if (code.isNotBlank()) T.langName(code, isFa) + ": " else "") + text.take(60)
                     }
                 }
                 "INTERPRETER" -> {
@@ -1197,7 +1197,7 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                     } else {
                         val code = T.interpreterCode(p, isFa)
                         T.requestInterpreter(code)
-                        if (isFa) "🌍 مترجم ${T.langName(code, true)} ⇄ فارسی" else "🌍 Interpreter ${T.langName(code, false)}"
+                        if (isFa) "مترجم ${T.langName(code, true)} ⇄ فارسی" else "Interpreter ${T.langName(code, false)}"
                     }
                 }
                 "CAPTIONS" -> {
@@ -1209,11 +1209,11 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                         }
                         "MEDIA", "VIDEO", "PHONE" -> {
                             C.start(context, com.purrsi.feature.translate.CaptionSource.MEDIA)
-                            if (isFa) "💬 زیرنویس صدای گوشی" else "💬 Captions for phone audio"
+                            if (isFa) "زیرنویس صدای گوشی" else "Captions for phone audio"
                         }
                         else -> {
                             C.start(context, com.purrsi.feature.translate.CaptionSource.MIC)
-                            if (isFa) "💬 زیرنویس زنده (میکروفون)" else "💬 Live captions (mic)"
+                            if (isFa) "زیرنویس زنده (میکروفون)" else "Live captions (mic)"
                         }
                     }
                 }
@@ -1225,7 +1225,7 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                         "STOP", "PAUSE" -> { if (sw.running) T.toggleStopwatch(context); if (isFa) "کرنومتر متوقف شد" else "Stopwatch paused" }
                         "LAP" -> { T.lap(context); if (isFa) "دور ثبت شد" else "Lap" }
                         "RESET" -> { T.resetStopwatch(context); if (isFa) "کرنومتر صفر شد" else "Stopwatch reset" }
-                        else -> { if (!sw.running) T.toggleStopwatch(context); if (isFa) "⏱ کرنومتر روشن شد" else "⏱ Stopwatch started" }
+                        else -> { if (!sw.running) T.toggleStopwatch(context); if (isFa) "کرنومتر روشن شد" else "Stopwatch started" }
                     }
                 }
                 "FOCUS" -> {
@@ -1244,27 +1244,27 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                 "SEE_SCREEN" -> {
                     val S = com.purrsi.feature.vision.DexScreenSee
                     if (S.busy()) {
-                        if (isFa) "👁 همین حالا دارم نگاه می‌کنم…" else "👁 Already looking…"
+                        if (isFa) "همین حالا دارم نگاه می‌کنم…" else "Already looking…"
                     } else {
                         S.start(context.applicationContext, payload.trim().ifBlank { null })
                         onSpecialEffect?.invoke("READING")
-                        if (isFa) "👁 دارم به صفحه نگاه می‌کنم…" else "👁 Looking at your screen…"
+                        if (isFa) "دارم به صفحه نگاه می‌کنم…" else "Looking at your screen…"
                     }
                 }
                 "VOICE_NOTE" -> {
                     val V = com.purrsi.feature.voicenotes.DexVoiceNotes
                     when (payload.trim().uppercase()) {
                         "STOP", "SAVE" -> {
-                            if (V.isRecording()) { V.stop(); if (isFa) "🎙 یادداشت صوتی ذخیره شد" else "🎙 Voice note saved" }
+                            if (V.isRecording()) { V.stop(); if (isFa) "یادداشت صوتی ذخیره شد" else "Voice note saved" }
                             else if (isFa) "یادداشتی در حال ضبط نیست" else "No voice note is recording"
                         }
                         "CANCEL" -> { V.cancel(); if (isFa) "یادداشت صوتی لغو شد" else "Voice note cancelled" }
                         else -> when {
-                            V.isRecording() -> if (isFa) "🎙 در حال ضبط است؛ برای پایان روی جزیره بزنید" else "🎙 Already recording — tap the island to finish"
+                            V.isRecording() -> if (isFa) "در حال ضبط است؛ برای پایان روی جزیره بزنید" else "Already recording — tap the island to finish"
                             !V.hasMicPermission(context) -> if (isFa) "اجازهٔ میکروفون لازم است؛ از کارت «یادداشت صوتی» در برنامه شروع کنید" else "Microphone permission needed — start from the Voice notes card in the app"
                             V.start(context.applicationContext) -> {
                                 onSpecialEffect?.invoke("CLIPBOARD")
-                                if (isFa) "🎙 ضبط شروع شد؛ برای پایان روی جزیره بزنید" else "🎙 Recording — tap the island to finish"
+                                if (isFa) "ضبط شروع شد؛ برای پایان روی جزیره بزنید" else "Recording — tap the island to finish"
                             }
                             else -> V.error.value ?: if (isFa) "ضبط شروع نشد" else "Couldn't start recording"
                         }
@@ -1272,18 +1272,18 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                 }
                 "SCAN_TEXT" -> {
                     com.purrsi.feature.vision.DexCameraOcr.launch(context.applicationContext)
-                    if (isFa) "📷 اسکن متن باز شد" else "📷 Text scanner opened"
+                    if (isFa) "اسکن متن باز شد" else "Text scanner opened"
                 }
                 "LIVE_CAMERA" -> {
                     // v14.3.5: Gemini-Live-style camera during the voice chat
                     if (com.purrsi.feature.control.DexPhoneControl.locked(context)) {
-                        if (isFa) "🔒 برای دوربین زنده اول گوشی را باز کنید." else "🔒 Unlock the phone first for the live camera."
+                        if (isFa) "برای دوربین زنده اول گوشی را باز کنید." else "Unlock the phone first for the live camera."
                     } else if (payload.trim().uppercase() == "OFF") {
                         com.purrsi.live.DexLiveVision.setActive(false)
                         if (isFa) "دوربین زنده خاموش شد" else "Live camera off"
                     } else {
                         runCatching { com.purrsi.live.DexLiveCameraActivity.open(context.applicationContext) }
-                        if (isFa) "📷 دوربین زنده باز شد؛ بپرس «این چیه؟»" else "📷 Live camera on — ask \"what is this?\""
+                        if (isFa) "دوربین زنده باز شد؛ بپرس «این چیه؟»" else "Live camera on — ask \"what is this?\""
                     }
                 }
                 "STAR_GAME" -> {
@@ -1294,7 +1294,7 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                     } else {
                         com.purrsi.feature.pet.DexStarGame.start(context.applicationContext)
                         onSpecialEffect?.invoke("SIU")
-                        if (isFa) "⭐ ستاره بگیر! ستاره‌ها را روی جزیره بزن" else "⭐ Catch the stars on the island!"
+                        if (isFa) "ستاره بگیر! ستاره‌ها را روی جزیره بزن" else "Catch the stars on the island!"
                     }
                 }
                 "REMEMBER" -> {
@@ -1466,8 +1466,9 @@ Only output an [ACTION:...] tag when genuinely appropriate!
                 else -> null
             }
         } catch (e: Exception) {
-            Log.e("PurrsiActionExecutor", "Action error: $cmd / $payload", e)
-            com.purrsi.diag.DexDiagLog.fail("ACTION", cmd, e) // v14.3.3: visible in the QA log (no payload — may be private)
+            // Keep command arguments and exception messages out of logcat: either can contain private user data.
+            Log.e("PurrsiActionExecutor", "Action failed (${e.javaClass.simpleName})")
+            com.purrsi.diag.DexDiagLog.record("ACTION", "Action failed (${e.javaClass.simpleName})")
             null
         }
     }

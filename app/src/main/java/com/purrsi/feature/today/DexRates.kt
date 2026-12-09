@@ -16,7 +16,7 @@ import kotlin.math.abs
  *    life (~1.5× the official «حواله» rate). IRT conversions use the market rate; the official one is shown beside it.
  * Everything is normalised to "AFN per 1 unit" so any pair converts through the afghani.
  */
-data class DexCurrency(val code: String, val fa: String, val en: String, val flag: String, val dabLabel: String?) {
+data class DexCurrency(val code: String, val fa: String, val en: String, val dabLabel: String?) {
     fun name(isFa: Boolean) = if (isFa) fa else en
 }
 
@@ -44,14 +44,14 @@ data class DexRates(
 
 object DexRatesRepo {
     val currencies = listOf(
-        DexCurrency("AFN", "افغانی", "Afghani", "🇦🇫", null),
-        DexCurrency("USD", "دلار", "US Dollar", "🇺🇸", "USD"),
-        DexCurrency("EUR", "یورو", "Euro", "🇪🇺", "EURO"),
-        DexCurrency("IRT", "تومان", "Iranian Toman", "🇮🇷", null),
-        DexCurrency("PKR", "کلدار", "Pakistani Rupee", "🇵🇰", "PAKISTAN"),
-        DexCurrency("AED", "درهم", "UAE Dirham", "🇦🇪", "UAE"),
-        DexCurrency("TRY", "لیر", "Turkish Lira", "🇹🇷", null),
-        DexCurrency("SAR", "ریال سعودی", "Saudi Riyal", "🇸🇦", "SAUDI")
+        DexCurrency("AFN", "افغانی", "Afghani", null),
+        DexCurrency("USD", "دلار", "US Dollar", "USD"),
+        DexCurrency("EUR", "یورو", "Euro", "EURO"),
+        DexCurrency("IRT", "تومان", "Iranian Toman", null),
+        DexCurrency("PKR", "کلدار", "Pakistani Rupee", "PAKISTAN"),
+        DexCurrency("AED", "درهم", "UAE Dirham", "UAE"),
+        DexCurrency("TRY", "لیر", "Turkish Lira", null),
+        DexCurrency("SAR", "ریال سعودی", "Saudi Riyal", "SAUDI")
     )
     fun byCode(code: String) = currencies.firstOrNull { it.code == code } ?: currencies.first()
 
