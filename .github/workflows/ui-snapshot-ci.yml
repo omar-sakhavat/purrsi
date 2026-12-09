@@ -31,10 +31,15 @@ jobs:
           chmod +x gradlew
           mkdir -p app/build/diagnostics
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest --tests com.purrsi.live.DexChatTextTest --stacktrace 2>&1 | tee app/build/diagnostics/focused-unit-test.log
+          ./gradlew :app:testDebugUnitTest --tests com.purrsi.live.DexChatTextTest \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.workers.max=4 --stacktrace 2>&1 | tee app/build/diagnostics/focused-unit-test.log
 
       - name: Record expanded-island snapshot
-        run: ./gradlew :app:recordRoborazziDebug --tests com.purrsi.ui.AgentUiPreviewTest --stacktrace
+        run: |
+          ./gradlew :app:recordRoborazziDebug --tests com.purrsi.ui.AgentUiPreviewTest \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.workers.max=4 --stacktrace
 
       - name: Upload snapshot and test report
         if: always()
