@@ -7,7 +7,7 @@ import android.view.View
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -144,7 +144,11 @@ class V137SkinScreenshotTest {
                         assertTrue("$description must remain within the screen at fontScale=$fontScale", bounds.left >= root.left && bounds.right <= root.right)
                     }
                     for (label in listOf("صدا", "گفتگو", "میز کار")) {
-                        compose.onNodeWithText(label).assertIsDisplayed()
+                        val nodes = compose.onAllNodesWithText(label).fetchSemanticsNodes()
+                        assertTrue("$label must remain visible at fontScale=$fontScale", nodes.any {
+                            val bounds = it.boundsInRoot
+                            bounds.left >= root.left && bounds.right <= root.right && bounds.top >= root.top && bounds.bottom <= root.bottom
+                        })
                     }
                 }
                 if (name == "home") homeSigs += sig
