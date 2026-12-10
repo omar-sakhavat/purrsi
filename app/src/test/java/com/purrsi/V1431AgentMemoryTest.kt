@@ -6,14 +6,18 @@ import com.purrsi.feature.control.DexAgentFast
 import com.purrsi.feature.control.DexAppMemory
 import com.purrsi.feature.control.DexRoutines.RStep
 import com.purrsi.live.DexWebSearch
+import com.purrsi.data.DexSecretBox
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import javax.crypto.spec.SecretKeySpec
 
 /** v14.3.1 — AppMemory (per-app elements + similar-goal paths) and model-free agent steps. */
 @RunWith(RobolectricTestRunner::class)
@@ -21,6 +25,16 @@ import org.robolectric.annotation.Config
 class V1431AgentMemoryTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    @Before
+    fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After
+    fun clearSecretKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
+
     private val tg = "org.telegram.messenger"
 
     private val run = listOf(
