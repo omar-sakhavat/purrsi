@@ -157,6 +157,37 @@ object DexIslandModel {
         }
     }
 
+    /**
+     * v14.4 — a THIRD live activity in its own bubble (iOS 27 shows up to three).
+     * Only shown when a secondary activity already exists, so the island grows one bubble at a time.
+     */
+    fun tertiaryMode(
+        primary: IslandMode,
+        secondary: IslandMode?,
+        focusRemainingSecs: Int,
+        mediaPlaying: Boolean,
+        prayerSoon: Boolean = false,
+        navActive: Boolean = false,
+        clockActive: Boolean = false,
+        downloadActive: Boolean = false,
+        captionsActive: Boolean = false,
+        recordingActive: Boolean = false
+    ): IslandMode? {
+        if (secondary == null) return null
+        if (!primary.isCompactActivity) return null
+        val candidates = listOf(
+            IslandMode.RECORDING to recordingActive,
+            IslandMode.NAV to navActive,
+            IslandMode.CAPTIONS to captionsActive,
+            IslandMode.CLOCK to clockActive,
+            IslandMode.FOCUS to (focusRemainingSecs > 0),
+            IslandMode.MEDIA to mediaPlaying,
+            IslandMode.PRAYER to prayerSoon,
+            IslandMode.DOWNLOAD to downloadActive
+        )
+        return candidates.firstOrNull { (mode, on) -> on && mode != primary && mode != secondary }?.first
+    }
+
     fun sizeFor(mode: IslandMode, hasMedia: Boolean, hasFocus: Boolean): IslandSize = when (mode) {
         IslandMode.IDLE -> IslandSize(112f, 30f)
         IslandMode.CAT -> IslandSize(132f, 32f)
@@ -168,9 +199,8 @@ object DexIslandModel {
         IslandMode.STATUS -> IslandSize(256f, 36f)
         IslandMode.EVENT -> IslandSize(336f, 68f)
         IslandMode.EXPANDED -> {
-            // v14.3.8: room for the two tile rows AND their labels — 208 was ~10dp short, so the
-            // second row's labels were clipped inside the island.
-            var h = 232f
+            // v14.4: room for the two tile rows, their labels AND the quick-timer row.
+            var h = 268f
             if (hasMedia) h += 68f
             if (hasFocus) h += 18f
             IslandSize(352f, h)
