@@ -33,6 +33,7 @@ class V132AuditFixesTest {
 
     @Before
     fun clean() {
+        TestSecretBox.install()
         PurrsiPreferences.getSmartReminders(context).forEach {
             PurrsiPreferences.removeSmartReminder(context, it.id)
         }
