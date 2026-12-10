@@ -85,8 +85,12 @@ def main() -> None:
             if name.startswith("lib/") and name.endswith(".so") and len(name.split("/")) >= 3
         })
         supported_abis = {"arm64-v8a", "armeabi-v7a"}
-        if not native_abis or not set(native_abis).issubset(supported_abis):
-            fail(f"Expected one ABI-specific APK or the two-ABI universal APK; found {native_abis}")
+        is_universal = "universal" in os.path.basename(apk).lower()
+        if is_universal:
+            if set(native_abis) != supported_abis:
+                fail(f"Universal bootstrap APK must contain both ARM ABIs; found {native_abis}")
+        elif len(native_abis) != 1 or native_abis[0] not in supported_abis:
+            fail(f"Expected exactly one supported ABI in split APK; found {native_abis}")
         mf = subprocess.check_output([AAPT2, "dump", "xmltree", apk, "--file", "AndroidManifest.xml"], text=True)
         # absent attribute = true (platform default); aapt2 prints "=false" or "=(type 0x12)0x0" when disabled
         m_ex = re.search(r"extractNativeLibs\([^)]+\)=(.+)", mf)
