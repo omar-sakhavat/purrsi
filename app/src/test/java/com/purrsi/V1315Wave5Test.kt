@@ -55,6 +55,32 @@ class V1315Wave5Test {
     // ------------------------------------------------------------------ memory
 
     @Test
+    fun personalMemoryIsEncryptedAndLegacyPlaintextMigrates() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val fact = "Mother's birthday is 12 Hamal"
+        val legacy = DexMemory.encode(listOf(MemItem(1L, MemCat.DATES, fact, 2L)))
+        prefs.edit().putString(PurrsiPreferences.KEY_MEMORIES_JSON, legacy).commit()
+
+        assertEquals(listOf(fact), DexMemory.all(ctx).map { it.text })
+        val stored = prefs.getString(PurrsiPreferences.KEY_MEMORIES_JSON, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(stored))
+        assertFalse(stored.contains(fact))
+    }
+
+    @Test
+    fun memoryKeystoreFailureDoesNotKeepPlaintextOrClaimToSave() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val legacy = DexMemory.encode(listOf(MemItem(1L, MemCat.NAME, "private name", 2L)))
+        prefs.edit().putString(PurrsiPreferences.KEY_MEMORIES_JSON, legacy).commit()
+
+        assertTrue(DexMemory.all(ctx).isEmpty())
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_MEMORIES_JSON))
+        assertNull(DexMemory.add(ctx, "another private fact", notify = false))
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_MEMORIES_JSON))
+    }
+
+    @Test
     fun guessesCategories() {
         assertEquals(MemCat.NAME, DexMemory.guessCat("اسم من عمر است"))
         assertEquals(MemCat.NAME, DexMemory.guessCat("My name is Omar"))
