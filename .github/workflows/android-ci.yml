@@ -142,18 +142,23 @@ jobs:
           set -euo pipefail
           VER_NAME=$(grep 'versionName =' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
           APK_DIR="app/build/outputs/apk/release"
+          UNIVERSAL_INPUT="$APK_DIR/app-universal-release.apk"
           ARM64_INPUT="$APK_DIR/app-arm64-v8a-release.apk"
           ARMV7_INPUT="$APK_DIR/app-armeabi-v7a-release.apk"
+          test -s "$UNIVERSAL_INPUT"
           test -s "$ARM64_INPUT"
           test -s "$ARMV7_INPUT"
-          ! compgen -G "$APK_DIR/*-universal-release.apk" >/dev/null
+          python3 tools/audit_signed_apk.py "$UNIVERSAL_INPUT"
           python3 tools/audit_signed_apk.py "$ARM64_INPUT"
           python3 tools/audit_signed_apk.py "$ARMV7_INPUT"
+          UNIVERSAL_NAME="Purrsi-v${VER_NAME}-universal-Signed.apk"
           ARM64_NAME="Purrsi-v${VER_NAME}-arm64-v8a-Signed.apk"
           ARMV7_NAME="Purrsi-v${VER_NAME}-armeabi-v7a-Signed.apk"
+          cp "$UNIVERSAL_INPUT" "$UNIVERSAL_NAME"
           cp "$ARM64_INPUT" "$ARM64_NAME"
           cp "$ARMV7_INPUT" "$ARMV7_NAME"
           echo "ver_name=$VER_NAME" >> "$GITHUB_OUTPUT"
+          echo "universal_name=$UNIVERSAL_NAME" >> "$GITHUB_OUTPUT"
           echo "arm64_name=$ARM64_NAME" >> "$GITHUB_OUTPUT"
           echo "armv7_name=$ARMV7_NAME" >> "$GITHUB_OUTPUT"
 
@@ -182,6 +187,7 @@ jobs:
         with:
           name: Purrsi-v${{ steps.meta.outputs.ver_name }}-Signed-per-ABI
           path: |
+            ${{ steps.meta.outputs.universal_name }}
             ${{ steps.meta.outputs.arm64_name }}
             ${{ steps.meta.outputs.armv7_name }}
           retention-days: 1
@@ -211,6 +217,7 @@ jobs:
           PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
         run: |
           python3 tools/update-server/publish.py \
+            "${{ steps.meta.outputs.universal_name }}" \
             "${{ steps.meta.outputs.arm64_name }}" \
             "${{ steps.meta.outputs.armv7_name }}" \
             "${GITHUB_REF_NAME}" stable
