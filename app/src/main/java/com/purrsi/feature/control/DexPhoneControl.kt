@@ -233,7 +233,11 @@ object DexPhoneControl {
         cmd in AI_CONFIRM_CMDS // CALL decides itself (saved contact while driving = hands-free, see callNeedsConfirm)
 
     // AGENT: the owner's choice — an agent the AI starts asks before it begins (a typed/spoken direct command doesn't)
-    val AI_CONFIRM_CMDS = setOf("TAP", "TYPE", "READ_SCREEN", "CONTACT_SAVE", "CALL_CTRL", "AGENT")
+    val AI_CONFIRM_CMDS = setOf(
+        "TAP", "TYPE", "READ_SCREEN", "READ_SMS", "READ_MSGS", "CLIP", "LAST_PHOTO",
+        "WHERE", "CALENDAR", "USAGE", "CALL_LOG", "CONTACT_NUM", "GEO", "STEPS", "DATA", "NOTIF",
+        "CONTACT_SAVE", "CALL_CTRL", "AGENT"
+    )
 
     private fun aiConfirmLabel(c: Context, cmd: String, payload: String): String {
         val p = payload.replace('\n', ' ').take(80)
@@ -241,6 +245,18 @@ object DexPhoneControl {
             "TAP" -> t(c, "زدن روی «$p»", "Tap \"$p\"")
             "TYPE" -> t(c, "نوشتن «$p»", "Type \"$p\"")
             "READ_SCREEN" -> t(c, "خواندن متن صفحه", "Read the current screen")
+            "READ_SMS", "READ_MSGS" -> t(c, "خواندن پیام‌های شخصی", "Read private messages")
+            "CLIP" -> t(c, "خواندن محتوای کلیپ‌بورد", "Read clipboard contents")
+            "LAST_PHOTO" -> t(c, "خواندن آخرین عکس", "Read the latest photo")
+            "WHERE" -> t(c, "دریافت موقعیت مکانی", "Get current location")
+            "CALENDAR" -> t(c, "خواندن رویدادهای تقویم", "Read calendar events")
+            "USAGE" -> t(c, "خواندن زمان استفاده از برنامه‌ها", "Read app usage")
+            "CALL_LOG" -> t(c, "خواندن سابقه تماس", "Read call history")
+            "CONTACT_NUM" -> t(c, "خواندن شماره مخاطب", "Read contact number")
+            "GEO" -> t(c, "خواندن یادآورهای مکانی", "Read location reminders")
+            "STEPS" -> t(c, "خواندن تعداد قدم‌ها", "Read step count")
+            "DATA" -> t(c, "خواندن مصرف اینترنت", "Read data usage")
+            "NOTIF" -> t(c, "مدیریت اعلان‌ها", "Manage notifications")
             "CONTACT_SAVE" -> t(c, "ذخیرهٔ مخاطب «${p.replace('|', ' ')}»", "Save contact \"${p.replace('|', ' ')}\"")
             "CALL_CTRL" -> t(c, "تماس: $p", "Call: $p")
             "CALL" -> t(c, "تماس با «$p»", "Call \"$p\"")
