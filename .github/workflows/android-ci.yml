@@ -97,17 +97,13 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
         run: |
-          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ] && [ -n "$PURRSI_UPDATE_KEY" ]; then
-            python3 tools/update-server/deploy.py
-            python3 -c 'import json, os; c=json.load(open(os.path.expanduser("~/.purrsi_update_server.json"))); print("PURRSI_UPDATE_URL="+c["url"])' >> "$GITHUB_ENV"
-            echo "[OTA] Worker deployed; app build will use its workers.dev URL."
-          else
-            if [ -n "$PURRSI_UPDATE_URL" ]; then
-              echo "::error::PURRSI_UPDATE_URL is configured but Cloudflare deployment credentials are missing. Refusing to ship an app that would call an ABI-incompatible Worker."
-              exit 1
-            fi
-            echo "::warning::Cloudflare deploy secrets are not configured; in-app updates remain disabled in this build."
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$PURRSI_UPDATE_KEY" ]; then
+            echo "::error::Release blocked. Configure CF_TOKEN, CF_ACCOUNT_ID and PURRSI_UPDATE_KEY to deploy the ABI-aware OTA Worker."
+            exit 1
           fi
+          python3 tools/update-server/deploy.py
+          python3 -c 'import json, os; c=json.load(open(os.path.expanduser("~/.purrsi_update_server.json"))); print("PURRSI_UPDATE_URL="+c["url"])' >> "$GITHUB_ENV"
+          echo "[OTA] Worker deployed; app build will use its workers.dev URL."
 
       - name: Enforce emoji-free production UI policy
         run: python3 tools/check_no_emoji.py
