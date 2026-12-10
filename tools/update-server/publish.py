@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publish both audited ABI APKs to the Purrsi OTA Worker.
 
-  PURRSI_UPDATE_URL=... PURRSI_UPDATE_KEY=... python3 publish.py <arm64.apk> <armv7.apk> <tag> [channel]
+  PURRSI_UPDATE_URL=... PURRSI_UPDATE_KEY=... python3 publish.py <universal.apk> <arm64.apk> <armv7.apk> <tag> [channel]
 """
 import hashlib, json, os, re, sys, urllib.error, urllib.request
 
@@ -32,10 +32,10 @@ def main():
     if not url or not key:
         print("update server not configured — skipped")
         return
-    if len(sys.argv) not in (4, 5):
-        sys.exit("usage: publish.py <arm64.apk> <armv7.apk> <tag> [channel]")
-    arm64, armv7, tag = sys.argv[1:4]
-    channel = sys.argv[4] if len(sys.argv) == 5 else "stable"
+    if len(sys.argv) not in (5, 6):
+        sys.exit("usage: publish.py <universal.apk> <arm64.apk> <armv7.apk> <tag> [channel]")
+    universal, arm64, armv7, tag = sys.argv[1:5]
+    channel = sys.argv[5] if len(sys.argv) == 6 else "stable"
     if channel not in ("stable", "beta"):
         sys.exit("invalid channel")
     repo = os.environ.get("GITHUB_REPOSITORY", "omar-sakhavat/purrsi")
@@ -46,6 +46,7 @@ def main():
         "channel": channel, "versionCode": vc, "versionName": vn,
         "notes_fa": notes.get("fa", ""), "notes_en": notes.get("en", ""),
         "variants": {
+            "legacy": file_meta(universal, repo, tag),
             "arm64-v8a": file_meta(arm64, repo, tag),
             "armeabi-v7a": file_meta(armv7, repo, tag),
         },
