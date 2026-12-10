@@ -1170,6 +1170,7 @@ private fun ExpandedIsland(
                 QuickTimerTile(1, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 60_000L) }
                 QuickTimerTile(5, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 5 * 60_000L) }
                 QuickTimerTile(10, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 10 * 60_000L) }
+                QuickTimerTile(25, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 25 * 60_000L) }
                 IslandTile(if (isFa) "چراغ" else "Torch", torchOn, IslandAmber, Modifier.weight(1f), {
                     torchOn = PurrsiActionExecutor.toggleTorchDirect(context)
                 }, compact = compact) { DexIconTorch(size = 15.dp, tint = IslandAmber) }
