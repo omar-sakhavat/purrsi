@@ -225,7 +225,7 @@ object DexPhoneControl {
     }
 
     /**
-     * Pure: AI-produced commands that change something without their own confirm card.
+     * Pure: AI-produced commands that mutate the phone or expose private user data without their own confirm card.
      * (SMS / REPLY / SHARE / EVENT_ADD / CALL (not driving) already confirm; the agent confirms before sending.)
      */
     @Suppress("UNUSED_PARAMETER")
