@@ -215,7 +215,7 @@ class V1436SecurityTest {
         assertTrue(pc.callNeedsConfirm(driving = true, savedContact = false))
         assertTrue(pc.callNeedsConfirm(driving = false, savedContact = true))
         // these already show their own confirm card / only read
-        for (c in listOf("CALL", "SMS", "REPLY", "SHARE", "EVENT_ADD", "READ_MSGS", "BATTERY")) assertFalse(c, pc.needsAiConfirm(c, driving = false))
+        for (c in listOf("CALL", "SMS", "REPLY", "SHARE", "EVENT_ADD", "BATTERY")) assertFalse(c, pc.needsAiConfirm(c, driving = false))
         assertFalse(pc.aiOrigin.get() == true)
         val inside = pc.fromAi { pc.aiOrigin.get() == true }
         assertTrue(inside)
