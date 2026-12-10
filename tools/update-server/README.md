@@ -2,7 +2,8 @@
 
 The Cloudflare Worker in this directory serves ABI-specific release metadata. The Android client requests
 `/v1/latest?channel=stable&abi=<device-abi>`; the Worker returns only the matching APK URL, SHA-256 and
-size. The client independently verifies the download, package, version code and signing certificate before
+size. Requests from older app versions that do not send an ABI receive the universal bootstrap APK, allowing
+existing installs to upgrade safely to the ABI-aware client. The client independently verifies the download, package, version code and signing certificate before
 opening Android's installer.
 
 ## GitHub Actions configuration
