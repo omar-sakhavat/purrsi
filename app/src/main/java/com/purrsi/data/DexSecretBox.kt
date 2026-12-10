@@ -34,6 +34,10 @@ object DexSecretBox {
 
     private val lock = Any()
 
+    /** Injectable only from same-module tests to exercise Keystore failures deterministically. */
+    @Volatile
+    internal var keyProviderForTests: (() -> SecretKey)? = null
+
     @Volatile
     private var memo: Pair<String, String>? = null
 
@@ -96,6 +100,7 @@ object DexSecretBox {
     }
 
     private fun getOrCreateKey(): SecretKey = synchronized(lock) {
+        keyProviderForTests?.let { return it.invoke() }
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
