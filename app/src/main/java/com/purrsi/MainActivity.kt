@@ -1796,6 +1796,13 @@ private fun CompactClassicToolbar(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             PixelPurrsiMark(size = 18.dp)
             Spacer(Modifier.width(7.dp))
+            Text(
+                text = if (isFa) "پرسی" else "Purrsi",
+                color = DexTextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.width(7.dp))
             Box(
                 Modifier.size(6.dp).clip(CircleShape)
                     .background(if (hasAnyKey) DexTealDot else DexTextMuted.copy(alpha = 0.45f))
@@ -1854,7 +1861,7 @@ private fun CompactClassicToolbarAction(label: String, onClick: () -> Unit, icon
             .background(DexSurface)
             .border(dexStroke(), DexBorder, dexShape(10.dp))
             .semantics { contentDescription = label }
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     ) { icon() }
 }
 
