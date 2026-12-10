@@ -60,11 +60,12 @@ class GeminiLiveClient(
     @Volatile
     private var forceSubmitUtterance = false
 
-    // v13.8: Gemini 4 Live (free tier, released 2026-12-02) first; 3.8 kept as automatic fallback.
+    // Prefer currently documented Live API models; retain compatible legacy fallbacks for older API keys.
+    // Keep this order aligned with Google's published Live API model IDs.
     private val liveModelCandidates = listOf(
-        "models/gemini-4-live",
         "models/gemini-3.8-live",
         "models/gemini-3.8-live-extended-thinking",
+        "models/gemini-live-2.5-flash-native-audio",
         "models/gemini-3.1-flash-live-preview"
     )
 
