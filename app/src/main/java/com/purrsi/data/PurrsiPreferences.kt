@@ -606,13 +606,43 @@ object PurrsiPreferences {
                 getNoVpnAltKey(context).isNotBlank()
     }
 
+    /**
+     * Chat history can contain personal conversations. Keep it encrypted with the Android Keystore key.
+     * Older plaintext history is migrated on read; if sealing fails, remove the plaintext copy rather than
+     * silently continuing to persist conversation content in clear text.
+     */
     fun getSavedChatHistoryJson(context: Context): String {
-        return getPrefs(context).getString(KEY_CHAT_HISTORY_JSON, "") ?: ""
+        val prefs = getPrefs(context)
+        val stored = prefs.getString(KEY_CHAT_HISTORY_JSON, "") ?: ""
+        if (stored.isBlank()) return ""
+        if (DexSecretBox.isSealed(stored)) return DexSecretBox.open(stored)
+        val sealed = DexSecretBox.seal(stored)
+        if (DexSecretBox.isSealed(sealed)) {
+            prefs.edit().putString(KEY_CHAT_HISTORY_JSON, sealed).apply()
+            return stored
+        }
+        prefs.edit().remove(KEY_CHAT_HISTORY_JSON).apply()
+        return ""
     }
 
     fun setSavedChatHistoryJson(context: Context, json: String) {
         // Keep the preference bounded without slicing through the middle of a JSON document.
-        getPrefs(context).edit().putString(KEY_CHAT_HISTORY_JSON, capChatHistoryJson(json)).apply()
+        val prefs = getPrefs(context)
+        val capped = capChatHistoryJson(json)
+        if (capped.isBlank()) {
+            prefs.edit().remove(KEY_CHAT_HISTORY_JSON).apply()
+            return
+        }
+        val sealed = DexSecretBox.seal(capped)
+        if (DexSecretBox.isSealed(sealed)) {
+            prefs.edit().putString(KEY_CHAT_HISTORY_JSON, sealed).apply()
+        } else {
+            // Never downgrade an encrypted history store to plaintext on Keystore failure.
+            val existing = prefs.getString(KEY_CHAT_HISTORY_JSON, "") ?: ""
+            if (existing.isNotBlank() && !DexSecretBox.isSealed(existing)) {
+                prefs.edit().remove(KEY_CHAT_HISTORY_JSON).apply()
+            }
+        }
     }
 
     internal fun capChatHistoryJson(json: String, maxLength: Int = 2_000_000): String {
