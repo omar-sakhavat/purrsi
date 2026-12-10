@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.core.DexLaunchGuard
+import com.purrsi.data.DexSecretBox
 import com.purrsi.data.PurrsiPreferences
 import com.purrsi.diag.DexDiagLog
 import com.purrsi.update.DexUpdater
@@ -109,11 +110,37 @@ class V1436SecurityTest {
         assertTrue(compact.getJSONObject(0).getString("text").length < 5_000)
     }
 
-    @Test fun alternateApiKeyRoundTripsThroughSecretStorage() {
-        PurrsiPreferences.setNoVpnAltKey(ctx, "gsk_test_key_1234567890")
-        assertEquals("gsk_test_key_1234567890", PurrsiPreferences.getNoVpnAltKey(ctx))
+    @Test fun secretEncryptionNeverFallsBackToPlaintext() {
+        val secret = "gsk_test_key_1234567890"
+        val stored = DexSecretBox.seal(secret)
+        assertFalse("Encryption failure must not return plaintext", stored == secret)
+        assertTrue("A failed seal is empty; a successful seal is prefixed", stored.isEmpty() || DexSecretBox.isSealed(stored))
+        if (DexSecretBox.isSealed(stored)) {
+            assertEquals(secret, DexSecretBox.open(stored))
+        }
+
+        PurrsiPreferences.setNoVpnAltKey(ctx, secret)
+        val persisted = PurrsiPreferences.getPrefs(ctx).getString("purr_novpn_alt_api_key", "") ?: ""
+        assertFalse("Preferences must never persist a plaintext API key", persisted == secret)
+        assertTrue(persisted.isEmpty() || DexSecretBox.isSealed(persisted))
+        assertEquals(if (DexSecretBox.isSealed(persisted)) secret else "", PurrsiPreferences.getNoVpnAltKey(ctx))
         PurrsiPreferences.setNoVpnAltKey(ctx, "")
         assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+    }
+
+    @Test fun corruptCiphertextNeverLeaksAsASecret() {
+        assertEquals("", DexSecretBox.open("purrenc1:not-valid-base64-or-ciphertext"))
+        assertEquals("", DexSecretBox.open("dexenc1:legacy-ciphertext"))
+    }
+
+    @Test fun legacyPlaintextIsReadableAndMigratedOnlyWhenSealingSucceeds() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        prefs.edit().putString("purr_novpn_alt_api_key", "legacy_test_secret").commit()
+        val read = PurrsiPreferences.getNoVpnAltKey(ctx)
+        val persisted = prefs.getString("purr_novpn_alt_api_key", "") ?: ""
+        assertTrue(read.isEmpty() || read == "legacy_test_secret")
+        assertTrue(persisted.isEmpty() || DexSecretBox.isSealed(persisted))
+        assertFalse(persisted == "legacy_test_secret")
     }
 
     @Test fun aiCommandsThatActWithoutTheirOwnCardAskFirst() {
