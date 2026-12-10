@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish both audited ABI APKs to the Purrsi OTA Worker.
+"""Publish the universal bootstrap APK and both ABI-specific APKs to the Purrsi OTA Worker.
 
   PURRSI_UPDATE_URL=... PURRSI_UPDATE_KEY=... python3 publish.py <universal.apk> <arm64.apk> <armv7.apk> <tag> [channel]
 """
