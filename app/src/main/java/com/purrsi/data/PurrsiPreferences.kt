@@ -433,8 +433,11 @@ object PurrsiPreferences {
         val sealed = DexSecretBox.seal(plain)
         if (DexSecretBox.isSealed(sealed)) {
             prefs.edit().putString(prefKey, sealed).apply()
+            return plain
         }
-        return plain
+        // Keystore failure must not leave a legacy plaintext secret available to callers.
+        prefs.edit().remove(prefKey).apply()
+        return ""
     }
 
     private fun sealForStorage(plain: String): String = DexSecretBox.seal(plain.trim())
@@ -491,7 +494,13 @@ object PurrsiPreferences {
         if (raw.isBlank()) return ""
         if (stored != null && stored.isNotBlank() && !DexSecretBox.isSealed(stored)) {
             val sealed = DexSecretBox.seal(stored.trim())
-            if (DexSecretBox.isSealed(sealed)) getPrefs(context).edit().putString(KEY_RELAY_BASE_URL, sealed).apply()
+            if (DexSecretBox.isSealed(sealed)) {
+                getPrefs(context).edit().putString(KEY_RELAY_BASE_URL, sealed).apply()
+            } else {
+                // Do not keep using or retaining a legacy plaintext relay URL when sealing fails.
+                getPrefs(context).edit().remove(KEY_RELAY_BASE_URL).apply()
+                return ""
+            }
         }
         val withScheme = when {
             raw.startsWith("https://") -> raw
@@ -504,7 +513,7 @@ object PurrsiPreferences {
 
     fun setRelayBaseUrl(context: Context, url: String) {
         val cleaned = url.trim().trimEnd('/').removeSuffix("/v1beta").trimEnd('/')
-        val value = if (cleaned.isBlank()) "" else DexSecretBox.seal(cleaned).takeIf { DexSecretBox.isSealed(it) } ?: cleaned
+        val value = if (cleaned.isBlank()) "" else DexSecretBox.seal(cleaned).takeIf { DexSecretBox.isSealed(it) } ?: ""
         getPrefs(context).edit().putString(KEY_RELAY_BASE_URL, value).apply()
     }
 
