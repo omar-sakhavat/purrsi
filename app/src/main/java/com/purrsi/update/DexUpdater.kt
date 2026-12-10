@@ -251,7 +251,10 @@ object DexUpdater {
         rel ?: return null
         val safeVersion = rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")
         val f = File(File(context.cacheDir, DIR), "Purrsi-$safeVersion-${rel.abi}.apk")
-        return f.takeIf { it.exists() && it.length() == rel.size }
+        return f.takeIf {
+            it.exists() && it.length() == rel.size &&
+                sha256(it) == rel.sha256 && verifyApk(context.applicationContext, it, rel) == null
+        }
     }
 
     // ------------------------------------------------------------------ install
