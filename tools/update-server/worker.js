@@ -95,7 +95,12 @@ export class Releases {
       const r = this.sql.exec("SELECT body FROM rel WHERE channel = ?", channel).toArray();
       if (!r.length) return new Response(null, { status: 204, headers: { "cache-control": "public, max-age=120" } });
       const release = JSON.parse(r[0].body);
-      const variant = release.variants && release.variants[abi];
+      // Preserve the old single-APK response for existing clients while the first ABI-aware release is rolled out.
+      if (!release.variants) {
+        if (abi !== "legacy") return json({ error: "ABI variants not published yet", abi }, 404, { "cache-control": "no-store" });
+        return json(release, 200, { "cache-control": "public, max-age=120" });
+      }
+      const variant = release.variants[abi];
       if (!variant) return json({ error: "variant unavailable", abi }, 404, { "cache-control": "no-store" });
       return json({ ...release, ...variant, abi, variants: undefined }, 200, { "cache-control": "public, max-age=120" });
     }
