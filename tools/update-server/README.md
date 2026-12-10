@@ -1,0 +1,31 @@
+# Purrsi in-app update server
+
+The Cloudflare Worker in this directory serves ABI-specific release metadata. The Android client requests
+`/v1/latest?channel=stable&abi=<device-abi>`; the Worker returns only the matching APK URL, SHA-256 and
+size. The client independently verifies the download, package, version code and signing certificate before
+opening Android's installer.
+
+## GitHub Actions configuration
+
+Add these repository Actions secrets:
+
+- `CF_TOKEN`: Cloudflare API token with permission to manage Workers scripts and Durable Objects for the account.
+- `CF_ACCOUNT_ID`: the Cloudflare account that owns the Worker.
+- `PURRSI_UPDATE_KEY`: a random publish bearer key of at least 32 characters. Use the same value for deploy and publish.
+
+On a `v*` tag build, CI deploys `worker.js`, obtains the `workers.dev` URL, injects it into the release APK,
+then publishes both signed ABI assets to `/v1/publish`. No separate `PURRSI_UPDATE_URL` secret is needed when
+the Cloudflare deployment secrets are configured.
+
+If the Cloudflare credentials are absent and an old `PURRSI_UPDATE_URL` is configured, the release is blocked:
+that URL may point to the former single-APK API and must not be shipped with the ABI-aware client. If no update
+URL is configured either, the build can proceed with in-app updates disabled.
+
+## Local deployment
+
+```sh
+CF_TOKEN=... CF_ACCOUNT_ID=... PURRSI_UPDATE_KEY=... python3 tools/update-server/deploy.py
+```
+
+The script stores the resulting URL and key in `~/.purrsi_update_server.json` with owner-only permissions.
+Keep the publish key private. Do not commit that file or place credentials in source control.
