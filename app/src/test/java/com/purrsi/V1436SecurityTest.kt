@@ -11,7 +11,10 @@ import com.purrsi.update.DexUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import javax.crypto.spec.SecretKeySpec
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -21,6 +24,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = DexApplication::class)
 class V1436SecurityTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    @Before fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After fun clearSecretKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
 
     @Test fun launchTokenIsStableRandomAndRequired() {
         val t = DexLaunchGuard.token(ctx)
@@ -126,6 +137,21 @@ class V1436SecurityTest {
         assertEquals(if (DexSecretBox.isSealed(persisted)) secret else "", PurrsiPreferences.getNoVpnAltKey(ctx))
         PurrsiPreferences.setNoVpnAltKey(ctx, "")
         assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+    }
+
+    @Test fun keystoreFailureNeverFallsBackToPlaintext() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val secret = "gsk_failure_test_secret"
+        assertEquals("", DexSecretBox.seal(secret))
+
+        PurrsiPreferences.setNoVpnAltKey(ctx, secret)
+        val persisted = PurrsiPreferences.getPrefs(ctx).getString("purr_novpn_alt_api_key", null)
+        assertTrue(persisted.isNullOrEmpty())
+        assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+
+        PurrsiPreferences.getPrefs(ctx).edit().putString("purr_novpn_alt_api_key", "legacy_plaintext_secret").commit()
+        assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+        assertFalse(PurrsiPreferences.getPrefs(ctx).contains("purr_novpn_alt_api_key"))
     }
 
     @Test fun corruptCiphertextNeverLeaksAsASecret() {
