@@ -1109,7 +1109,7 @@ private fun PurrsiFlagshipApp(
                                 .clip(dexShape(10.dp))
                                 .background(DexSurface)
                                 .border(dexStroke(), DexBorder, dexShape(10.dp))
-                                .semantics { contentDescription = if (isFa) "سراسر" else "Spotlight" }
+                                .semantics { contentDescription = if (isFa) "جستجو" else "Spotlight" }
                                 .clickable { showSpotlight = true }
                         ) {
                             com.purrsi.ui.DexIconSearch(size = 17.dp, tint = DexTextPrimary)
@@ -1801,7 +1801,7 @@ private fun CompactClassicToolbar(
                     .background(if (hasAnyKey) DexTealDot else DexTextMuted.copy(alpha = 0.45f))
             )
             Spacer(Modifier.weight(1f))
-            CompactClassicToolbarAction(if (isFa) "سراسر" else "Spotlight", onSearch) {
+            CompactClassicToolbarAction(if (isFa) "جستجو" else "Spotlight", onSearch) {
                 com.purrsi.ui.DexIconSearch(size = 17.dp, tint = DexTextPrimary)
             }
             Spacer(Modifier.width(8.dp))
