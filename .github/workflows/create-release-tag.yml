@@ -1,0 +1,41 @@
+name: Create release tag from an approved main commit
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  create-tag:
+    if: startsWith(github.event.head_commit.message, 'release-tag:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate release request and create tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          TITLE="${COMMIT_MESSAGE%%$'\n'*}"
+          TAG="${TITLE#release-tag: }"
+          if [[ "$TAG" == "$TITLE" || ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Commit title must be 'release-tag: vX.Y.Z'."
+            exit 1
+          fi
+          VERSION="$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)"
+          if [[ "$VERSION" != "${TAG#v}" ]]; then
+            echo "::error::Tag $TAG does not match app version $VERSION."
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists; refusing to move it."
+            exit 1
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$TAG" \
+            -f "sha=$TARGET_SHA"
+          echo "Created $TAG at $TARGET_SHA. The release CI will now build and publish it."
