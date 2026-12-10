@@ -70,16 +70,25 @@ class V1436SecurityTest {
     }
 
     @Test fun updateServerAnswerIsStrictlyValidated() {
-        fun j(url: String = "https://github.com/omar-sakhavat/purrsi/releases/download/v1.1.0/Purrsi-v1.1.0.apk",
-              sha: String = "a".repeat(64), size: Long = 40_000_000L, vc: Long = 3) =
+        fun j(url: String = "https://github.com/omar-sakhavat/purrsi/releases/download/v1.1.0/Purrsi-v1.1.0-arm64-v8a-Signed.apk",
+              sha: String = "a".repeat(64), size: Long = 40_000_000L, vc: Long = 3, abi: String = "arm64-v8a") =
             org.json.JSONObject().put("versionCode", vc).put("versionName", "1.1.0").put("url", url)
-                .put("sha256", sha).put("size", size).put("notes_fa", "تازه").put("notes_en", "new")
-        val ok = DexUpdater.parseRelease(j())
+                .put("sha256", sha).put("size", size).put("abi", abi).put("notes_fa", "تازه").put("notes_en", "new")
+        val ok = DexUpdater.parseRelease(j(), "arm64-v8a")
         assertTrue(ok != null && ok.versionCode == 3L && ok.notesFa == "تازه")
-        assertTrue(DexUpdater.parseRelease(j(url = "https://evil.example/a.apk")) == null)
-        assertTrue(DexUpdater.parseRelease(j(sha = "xyz")) == null)
-        assertTrue(DexUpdater.parseRelease(j(size = 10)) == null)
-        assertTrue(DexUpdater.parseRelease(j(vc = 0)) == null)
+        assertTrue(DexUpdater.parseRelease(j(url = "https://evil.example/a.apk"), "arm64-v8a") == null)
+        assertTrue(DexUpdater.parseRelease(j(sha = "xyz"), "arm64-v8a") == null)
+        assertTrue(DexUpdater.parseRelease(j(size = 10), "arm64-v8a") == null)
+        assertTrue(DexUpdater.parseRelease(j(vc = 0), "arm64-v8a") == null)
+        assertTrue(DexUpdater.parseRelease(j(abi = "armeabi-v7a"), "arm64-v8a") == null)
+        assertTrue(DexUpdater.parseRelease(j(), "x86_64") == null)
+    }
+
+    @Test fun otaSelectsOnlyAnAbiThatIsActuallyPackaged() {
+        assertEquals("arm64-v8a", DexUpdater.preferredAbi(arrayOf("arm64-v8a", "armeabi-v7a")))
+        assertEquals("armeabi-v7a", DexUpdater.preferredAbi(arrayOf("armeabi-v7a")))
+        assertEquals("arm64-v8a", DexUpdater.preferredAbi(arrayOf("x86_64", "arm64-v8a")))
+        assertEquals(null, DexUpdater.preferredAbi(arrayOf("x86_64")))
     }
 
     @Test fun legacyGitHubTokenIsWiped() {
