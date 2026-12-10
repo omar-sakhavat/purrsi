@@ -45,9 +45,11 @@ import com.purrsi.ui.skin.dexStroke
 /** Purrsi 1.1 (s3) — wardrobe: every accessory is shown on Purrsi himself; the one he wears is animated. */
 @Composable
 internal fun DexWardrobe(isFa: Boolean, current: PurrsiAccessory, onSelect: (PurrsiAccessory) -> Unit) {
-    // v14.3.8: a fixed three-column grid. Fixed-width cards used to leave a wide empty strip on one side.
+    // v14.3.8: a fixed grid. Fixed-width cards used to leave a wide empty strip on one side.
+    // v14.5: four columns on a tablet so the cards do not grow huge.
+    val cols = if (com.purrsi.ui.LocalDexWindow.current.isTablet) 4 else 3
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        PurrsiAccessory.entries.chunked(3).forEach { row ->
+        PurrsiAccessory.entries.chunked(cols).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { acc ->
                     val sel = acc == current
@@ -68,7 +70,7 @@ internal fun DexWardrobe(isFa: Boolean, current: PurrsiAccessory, onSelect: (Pur
                         )
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

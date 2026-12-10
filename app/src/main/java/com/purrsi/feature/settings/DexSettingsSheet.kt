@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,6 +72,7 @@ import com.purrsi.data.PurrsiPose
 import com.purrsi.data.GeminiChatModel
 import com.purrsi.data.GeminiVoiceOption
 import com.purrsi.ui.DexBgBlack
+import com.purrsi.ui.LocalDexWindow
 import com.purrsi.ui.DexBidi
 import com.purrsi.ui.DexBorder
 import com.purrsi.ui.DexCard
@@ -174,6 +177,9 @@ fun PurrsiSettingsSheet(
     var connTestOk by rememberSaveable { mutableStateOf(false) }
     var connTestMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val dexWin = LocalDexWindow.current
+    // v14.5: three columns once there is tablet width, two everywhere else.
+    val gridCols = if (dexWin.isTablet) 3 else 2
     val pasteTxt = if (isFa) "چسباندن" else "Paste"
     val saveTxt = if (isFa) "ذخیره" else "Save"
 
@@ -190,8 +196,10 @@ fun PurrsiSettingsSheet(
     ) {
         Column(
             modifier = Modifier
+                // v14.5: the sheet no longer spans a whole tablet screen and the padding follows the width.
+                .widthIn(max = dexWin.sheetMaxWidth)
                 .fillMaxWidth()
-                .fillMaxSize(0.90f)
+                .fillMaxHeight(0.90f)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .background(DexBgBlack)
                 .border(dexStroke(), DexBorder, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
@@ -200,7 +208,7 @@ fun PurrsiSettingsSheet(
                     indication = null,
                     onClick = {}
                 )
-                .padding(horizontal = 18.dp, vertical = 12.dp)
+                .padding(horizontal = dexWin.sheetPadding, vertical = 12.dp)
         ) {
             // Fixed sheet header: remains available while the settings content scrolls.
 
@@ -430,7 +438,7 @@ fun PurrsiSettingsSheet(
                 Spacer(modifier = Modifier.height(6.dp))
                 // v14.3.8: a steady two-column grid instead of a ragged flow — the rows line up now.
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    GeminiChatModel.entries.chunked(2).forEach { pair ->
+                    GeminiChatModel.entries.chunked(gridCols).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             pair.forEach { m ->
                                 val sel = m == chatModel
@@ -454,7 +462,7 @@ fun PurrsiSettingsSheet(
                                     )
                                 }
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            repeat(gridCols - pair.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -527,7 +535,7 @@ fun PurrsiSettingsSheet(
                 Spacer(modifier = Modifier.height(6.dp))
                 // v14.3.8: 17 voices in a ragged flow became a tidy two-column grid.
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    GeminiVoiceOption.entries.chunked(2).forEach { pair ->
+                    GeminiVoiceOption.entries.chunked(gridCols).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             pair.forEach { v ->
                                 VoiceChoiceTile(
@@ -538,7 +546,7 @@ fun PurrsiSettingsSheet(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            repeat(gridCols - pair.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }

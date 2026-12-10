@@ -275,6 +275,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            // v14.5: publish the real window size so every screen can scale to it.
+            com.purrsi.ui.ProvideDexWindow {
             PurrsiFlagshipApp(
                 liveClient = inAppLiveClient,
                 chatClient = inAppChatClient,
@@ -296,6 +298,7 @@ class MainActivity : ComponentActivity() {
                     openOverlayPermissionScreen()
                 }
             )
+            }
         }
     }
 
@@ -533,6 +536,7 @@ private fun PurrsiFlagshipApp(
 ) {
     val context = LocalContext.current
     val clipboard = rememberDexClipboard()
+    val dexWin = com.purrsi.ui.LocalDexWindow.current
 
     var uiLang by rememberSaveable { mutableStateOf(PurrsiPreferences.getUiLanguage(context)) }
     val isFa = uiLang == UiLanguage.FA
@@ -948,7 +952,7 @@ private fun PurrsiFlagshipApp(
     )
 
     DexTheme(isFa = isFa, applyLayoutDirection = true) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val activeSkin = com.purrsi.ui.skin.DexSkinState.skin
             if (activeSkin == com.purrsi.ui.skin.DexSkin.CLASSIC) {
                 PurrsiGridBackground(
@@ -962,11 +966,14 @@ private fun PurrsiFlagshipApp(
 
             Column(
                 modifier = Modifier
+                    // v14.5: on a tablet the content stops at a readable width and stays centred;
+                    // on a phone this equals the screen width, so nothing changes there.
+                    .widthIn(max = dexWin.contentMaxWidth)
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = dexWin.pagePadding, vertical = 12.dp)
             ) {
                 // v13.6: leave room for the Purrsi Island overlay so it never covers the header tabs
                 if (dynamicNotch && isScreenPetActive) {
@@ -2814,7 +2821,9 @@ private fun ChatBubbleItem(msg: ChatMessage, isFa: Boolean) {
 
         Column(
             horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start,
-            modifier = Modifier.widthIn(max = 285.dp)
+            modifier = Modifier.widthIn(
+                max = com.purrsi.ui.LocalDexWindow.current.bubbleMaxWidth(0.80f, 460.dp)
+            )
         ) {
             if (msg.hasImageAttachment) {
                 Box(

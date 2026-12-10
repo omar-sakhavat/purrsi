@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import com.purrsi.ui.LocalDexWindow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,6 +69,9 @@ import com.purrsi.ui.Purrsi3DAtlasEngine
 @Composable
 fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(), onClose: () -> Unit) {
     val context = LocalContext.current
+    val dexWin = LocalDexWindow.current
+    // v14.5: three cards per row once there is tablet width.
+    val gridCols = if (dexWin.isTablet) 3 else 2
     val current = DexSkinState.skin
     val currentIsland = DexSkinState.islandSkin
     val p = current.palette
@@ -79,13 +85,15 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
     ) {
         Column(
             modifier = Modifier
+                // v14.5: capped width on a tablet, same look on a phone.
+                .widthIn(max = dexWin.sheetMaxWidth)
                 .fillMaxWidth()
-                .fillMaxSize(0.93f)
+                .fillMaxHeight(0.93f)
                 .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .background(p.bg)
                 .border(1.dp, p.border, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = dexWin.sheetPadding, vertical = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
@@ -110,7 +118,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
             SectionTitle(if (isFa) "تم اپ" else "APP THEME", p)
             Spacer(Modifier.height(8.dp))
 
-            DexSkin.entries.chunked(2).forEach { pair ->
+            DexSkin.entries.chunked(gridCols).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     pair.forEach { skin ->
                         SkinCard(
@@ -123,7 +131,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                             }
                         )
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    repeat(gridCols - pair.size) { Spacer(Modifier.weight(1f)) }
                 }
                 Spacer(Modifier.height(12.dp))
             }
@@ -137,7 +145,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                 color = p.muted, fontSize = 11.sp
             )
             Spacer(Modifier.height(10.dp))
-            IslandSkin.entries.chunked(2).forEach { pair ->
+            IslandSkin.entries.chunked(gridCols).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     pair.forEach { isl ->
                         IslandCard(
@@ -148,7 +156,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
                             }
                         )
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    repeat(gridCols - pair.size) { Spacer(Modifier.weight(1f)) }
                 }
                 Spacer(Modifier.height(10.dp))
             }

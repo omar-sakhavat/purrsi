@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -103,6 +105,7 @@ fun PurrsiStudioSheet(
     onOpenThemes: () -> Unit = {},
     onClose: () -> Unit
 ) {
+    val dexWin = com.purrsi.ui.LocalDexWindow.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Poses, 1 = Style & Care
     var selectedCategory by remember { mutableStateOf(StudioCategory.ALL) }
     var previewPose by remember(activePose) { mutableStateOf(activePose) }
@@ -128,8 +131,10 @@ fun PurrsiStudioSheet(
     ) {
         Column(
             modifier = Modifier
+                // v14.5: capped width on a tablet, same look on a phone.
+                .widthIn(max = dexWin.sheetMaxWidth)
                 .fillMaxWidth()
-                .fillMaxSize(0.84f)
+                .fillMaxHeight(0.84f)
                 .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .background(
                     Brush.verticalGradient(
@@ -146,7 +151,7 @@ fun PurrsiStudioSheet(
                     indication = null,
                     onClick = {}
                 )
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .padding(horizontal = dexWin.sheetPadding, vertical = 14.dp)
         ) {
             // Drag Handle
             Box(
