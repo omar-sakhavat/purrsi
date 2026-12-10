@@ -45,6 +45,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -55,6 +56,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -1975,10 +1977,13 @@ private fun CompanionVoiceStage(
         )
         return
     }
+    // v14.3.7: on a small screen or a large system font the classic stage was taller than the
+    // viewport, so the last row of quick actions was cut off. Scroll it once it no longer fits.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
     ) {
         if (!stageSpeech.isNullOrBlank() || !liveAction.isNullOrBlank()) {
             PurrsiSpeechBubble(
@@ -2229,6 +2234,7 @@ private fun CompanionVoiceStage(
                 DexIconCopy(size = 12.dp, tint = DexTextMuted)
             }
         }
+    }
     }
 }
 

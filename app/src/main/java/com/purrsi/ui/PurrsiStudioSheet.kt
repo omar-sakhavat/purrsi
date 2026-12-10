@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -372,6 +374,9 @@ fun PurrsiStudioSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // v14.3.7: with a large system font, three pose chips per row left no room for the label.
+            val bigFont = LocalDensity.current.fontScale >= 1.3f
+
             if (selectedTab == 0) {
                 // Category Filter Chips
                 Row(
@@ -415,7 +420,7 @@ fun PurrsiStudioSheet(
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        maxItemsInEachRow = 3,
+                        maxItemsInEachRow = if (bigFont) 2 else 3,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         filteredPoses.forEach { entry ->
@@ -424,7 +429,7 @@ fun PurrsiStudioSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(44.dp)
+                                    .heightIn(min = 44.dp)
                                     .clip(dexShape(12.dp))
                                     .background(
                                         if (isSelected) entry.accent.copy(alpha = 0.18f) else DexSurface
@@ -438,7 +443,7 @@ fun PurrsiStudioSheet(
                                         previewPose = entry.pose
                                         onSelectPose(entry.pose)
                                     }
-                                    .padding(horizontal = 10.dp)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
