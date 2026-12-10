@@ -314,6 +314,28 @@ class V1315Wave5Test {
     // ------------------------------------------------------------------ morning brief
 
     @Test
+    fun recentNotificationCacheMigratesLegacyPlaintext() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val secret = "private notification body"
+        val legacy = org.json.JSONArray().put(
+            org.json.JSONObject().put("app", "Telegram").put("title", "Ali")
+                .put("text", secret).put("ts", 10L).put("key", "legacy-key")
+        ).toString()
+        prefs.edit()
+            .putString(PurrsiPreferences.KEY_RECENT_NOTIFS_JSON, legacy)
+            .putString(PurrsiPreferences.KEY_LATEST_NOTIF_ALERT, "Telegram: $secret")
+            .commit()
+
+        assertEquals(secret, PurrsiPreferences.getRecentNotifications(ctx).single().text)
+        val storedItems = prefs.getString(PurrsiPreferences.KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        val storedAlert = prefs.getString(PurrsiPreferences.KEY_LATEST_NOTIF_ALERT, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(storedItems))
+        assertTrue(DexSecretBox.isSealed(storedAlert))
+        assertFalse(storedItems.contains(secret))
+        assertFalse(storedAlert.contains(secret))
+    }
+
+    @Test
     fun autoRunWindow() {
         val s = BriefSettings(enabled = true, hour = 6, voice = true)
         assertFalse(DexMorningBrief.shouldAutoRun(s, 5, 100, 99))
