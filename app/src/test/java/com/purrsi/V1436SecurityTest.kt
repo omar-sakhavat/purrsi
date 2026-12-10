@@ -33,6 +33,14 @@ class V1436SecurityTest {
         DexSecretBox.keyProviderForTests = null
     }
 
+    @Test fun aiScreenReadingRequiresConfirmationAndPhoneAccessSwitch() {
+        val pc = com.purrsi.feature.control.DexPhoneControl
+        assertTrue(pc.CMDS.contains("READ_SCREEN"))
+        assertTrue(pc.PRIVATE_CMDS.contains("READ_SCREEN"))
+        assertEquals(com.purrsi.feature.control.PhoneGroup.VOICE, pc.groupOf("READ_SCREEN"))
+        assertTrue(pc.needsAiConfirm("READ_SCREEN", driving = false))
+    }
+
     @Test fun launchTokenIsStableRandomAndRequired() {
         val t = DexLaunchGuard.token(ctx)
         assertTrue(t.length >= 32)
