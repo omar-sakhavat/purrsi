@@ -39,6 +39,8 @@ class V1436SecurityTest {
         assertTrue(pc.PRIVATE_CMDS.contains("READ_SCREEN"))
         assertEquals(com.purrsi.feature.control.PhoneGroup.VOICE, pc.groupOf("READ_SCREEN"))
         assertTrue(pc.needsAiConfirm("READ_SCREEN", driving = false))
+        listOf("READ_SMS", "READ_MSGS", "CLIP", "LAST_PHOTO", "WHERE", "CALENDAR", "USAGE", "CALL_LOG", "CONTACT_NUM", "GEO", "STEPS", "DATA", "NOTIF")
+            .forEach { assertTrue("$it must be confirmed when requested by AI", pc.needsAiConfirm(it, driving = false)) }
     }
 
     @Test fun launchTokenIsStableRandomAndRequired() {
