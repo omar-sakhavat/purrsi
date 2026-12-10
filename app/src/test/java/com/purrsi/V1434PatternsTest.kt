@@ -23,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,6 +40,8 @@ import java.util.concurrent.TimeUnit
 class V1434PatternsTest {
 
     private val ctx get() = ApplicationProvider.getApplicationContext<android.app.Application>()
+
+    @Before fun installTestKeystore() = TestSecretBox.install()
     private var server: MockWebServer? = null
 
     @After fun stop() { runCatching { server?.shutdown() } }
