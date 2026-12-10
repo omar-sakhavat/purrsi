@@ -18,9 +18,9 @@ On a `v*` tag build, CI deploys `worker.js`, obtains the `workers.dev` URL, inje
 then publishes the signed universal bootstrap APK and both signed ABI-specific APKs to `/v1/publish`. No separate `PURRSI_UPDATE_URL` secret is needed when
 the Cloudflare deployment secrets are configured.
 
-If the Cloudflare credentials are absent and an old `PURRSI_UPDATE_URL` is configured, the release is blocked:
-that URL may point to the former single-APK API and must not be shipped with the ABI-aware client. If no update
-URL is configured either, the build can proceed with in-app updates disabled.
+All three Cloudflare secrets are required for a tagged release. CI refuses to publish the new client without
+deploying the ABI-aware Worker first, so an older single-APK endpoint can never be baked into the release by
+mistake. The Worker URL is discovered during deployment and injected into the APK automatically.
 
 ## Local deployment
 
