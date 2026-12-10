@@ -40,6 +40,8 @@ jobs:
 
   build-test-sign:
     name: Build, Native Skia Test & Sign APK
+    env:
+      PURRSI_UPDATE_URL: ${{ secrets.PURRSI_UPDATE_URL }}
     # A pull request only runs the source guard above; the build runs on dev pushes.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -88,6 +90,21 @@ jobs:
             exit 1
           fi
 
+      - name: Deploy ABI-aware OTA Worker when credentials are configured
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ] && [ -n "$PURRSI_UPDATE_KEY" ]; then
+            python3 tools/update-server/deploy.py
+            python3 -c 'import json, os; c=json.load(open(os.path.expanduser("~/.purrsi_update_server.json"))); print("PURRSI_UPDATE_URL="+c["url"])' >> "$GITHUB_ENV"
+            echo "[OTA] Worker deployed; app build will use its workers.dev URL."
+          else
+            echo "::warning::Cloudflare deploy secrets are not configured; using the existing PURRSI_UPDATE_URL (if any)."
+          fi
+
       - name: Enforce emoji-free production UI policy
         run: python3 tools/check_no_emoji.py
 
@@ -96,12 +113,9 @@ jobs:
 
       - name: Validate OTA worker and publisher
         run: |
-          python3 -m py_compile tools/update-server/publish.py
+          python3 -m py_compile tools/update-server/publish.py tools/update-server/deploy.py
           node --input-type=module --check < tools/update-server/worker.js
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
-        env:
-          # Purrsi 1.1: in-app updates ask this small Cloudflare Worker (tools/update-server); empty -> updates off
-          PURRSI_UPDATE_URL: ${{ secrets.PURRSI_UPDATE_URL }}
         # Public repo: the private relay URL is NEVER baked into a build (anyone can download releases).
         # Users may configure their own relay in Settings; requests otherwise go directly to Google's official API. Public proxy nodes are not used.
         run: |
@@ -189,7 +203,6 @@ jobs:
       - name: Publish ABI-aware in-app OTA metadata
         if: startsWith(github.ref, 'refs/tags/v')
         env:
-          PURRSI_UPDATE_URL: ${{ secrets.PURRSI_UPDATE_URL }}
           PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
         run: |
           python3 tools/update-server/publish.py \
