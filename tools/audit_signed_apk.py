@@ -79,33 +79,33 @@ def main() -> None:
             fail("resources.arsc is compressed! Android 11+ rejects compressed resources.arsc!")
         ok(f"resources.arsc present & uncompressed ({infos['resources.arsc'].file_size} bytes)")
 
-        # 2. Native JNI .so libraries. Each public release APK must contain exactly one supported ARM ABI.
+        # 2. Native JNI .so libraries. Public release APKs contain one ABI each; the legacy bootstrap APK contains both supported ARM ABIs.
         native_abis = sorted({
             name.split("/")[1] for name in infos
             if name.startswith("lib/") and name.endswith(".so") and len(name.split("/")) >= 3
         })
         supported_abis = {"arm64-v8a", "armeabi-v7a"}
-        if len(native_abis) != 1 or native_abis[0] not in supported_abis:
-            fail(f"Expected exactly one supported ARM ABI per APK; found {native_abis}")
-        abi = native_abis[0]
+        if not native_abis or not set(native_abis).issubset(supported_abis):
+            fail(f"Expected one ABI-specific APK or the two-ABI universal APK; found {native_abis}")
         mf = subprocess.check_output([AAPT2, "dump", "xmltree", apk, "--file", "AndroidManifest.xml"], text=True)
         # absent attribute = true (platform default); aapt2 prints "=false" or "=(type 0x12)0x0" when disabled
         m_ex = re.search(r"extractNativeLibs\([^)]+\)=(.+)", mf)
         extract = not (m_ex and (m_ex.group(1).strip() == "false" or m_ex.group(1).strip().endswith(")0x0")))
-        so_path = f"lib/{abi}/libandroidx.graphics.path.so"
-        if so_path not in infos:
-            fail(f"Missing native library {so_path}!")
-        if not extract and infos[so_path].compress_type != zipfile.ZIP_STORED:
-            fail(f"Native library {so_path} must be ZIP_STORED when extractNativeLibs=false!")
-        for so in ("libvosk.so", "libjnidispatch.so"):
-            if f"lib/{abi}/{so}" not in infos:
-                fail(f"Missing native library lib/{abi}/{so} (offline speech)!")
-        for so in ("libtesseract.so", "libleptonica.so", "libjpeg.so", "libpngx.so"):
-            if f"lib/{abi}/{so}" not in infos:
-                fail(f"Missing native library lib/{abi}/{so} (v14.0 on-device OCR)!")
+        for abi in native_abis:
+            so_path = f"lib/{abi}/libandroidx.graphics.path.so"
+            if so_path not in infos:
+                fail(f"Missing native library {so_path}!")
+            if not extract and infos[so_path].compress_type != zipfile.ZIP_STORED:
+                fail(f"Native library {so_path} must be ZIP_STORED when extractNativeLibs=false!")
+            for so in ("libvosk.so", "libjnidispatch.so"):
+                if f"lib/{abi}/{so}" not in infos:
+                    fail(f"Missing native library lib/{abi}/{so} (offline speech)!")
+            for so in ("libtesseract.so", "libleptonica.so", "libjpeg.so", "libpngx.so"):
+                if f"lib/{abi}/{so}" not in infos:
+                    fail(f"Missing native library lib/{abi}/{so} (v14.0 on-device OCR)!")
         if "assets/tessdata/fas.traineddata" not in infos:
             fail("Missing assets/tessdata/fas.traineddata (v14.0 Persian OCR)!")
-        ok(f"Native JNI libraries for {abi} present (extractNativeLibs={extract})")
+        ok(f"Native JNI libraries for {', '.join(native_abis)} present (extractNativeLibs={extract})")
 
         # 3. Coroutines ServiceLoader files
         service_targets = []
