@@ -1,0 +1,4 @@
+{
+  "fa": "• به‌روزرسانی درون‌برنامه‌ای هوشمند: دریافت خودکار APK متناسب با معماری گوشی\n• بررسی دقیق نسخه، اندازه، SHA-256 و امضای برنامه پیش از نصب\n• بهبود پایداری و فرایند انتشار به‌روزرسانی",
+  "en": "• ABI-aware in-app updates download the APK matching the device\n• Strict version, size, SHA-256 and signing-certificate verification before install\n• OTA publishing and update reliability improvements"
+}
