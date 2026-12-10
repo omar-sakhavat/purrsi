@@ -102,7 +102,11 @@ jobs:
             python3 -c 'import json, os; c=json.load(open(os.path.expanduser("~/.purrsi_update_server.json"))); print("PURRSI_UPDATE_URL="+c["url"])' >> "$GITHUB_ENV"
             echo "[OTA] Worker deployed; app build will use its workers.dev URL."
           else
-            echo "::warning::Cloudflare deploy secrets are not configured; using the existing PURRSI_UPDATE_URL (if any)."
+            if [ -n "$PURRSI_UPDATE_URL" ]; then
+              echo "::error::PURRSI_UPDATE_URL is configured but Cloudflare deployment credentials are missing. Refusing to ship an app that would call an ABI-incompatible Worker."
+              exit 1
+            fi
+            echo "::warning::Cloudflare deploy secrets are not configured; in-app updates remain disabled in this build."
           fi
 
       - name: Enforce emoji-free production UI policy
