@@ -36,7 +36,7 @@ function trustedUrl(s) {
   } catch { return false; }
 }
 
-const ABIS = ["arm64-v8a", "armeabi-v7a"];
+const ABIS = ["legacy", "arm64-v8a", "armeabi-v7a"];
 
 function clean(d) {
   const vc = Number(d.versionCode);
@@ -90,7 +90,7 @@ export class Releases {
     if (!CHANNELS.has(channel)) return json({ error: "bad channel" }, 400);
 
     if (url.pathname === "/v1/latest" && req.method === "GET") {
-      const abi = (url.searchParams.get("abi") || "").toLowerCase();
+      const abi = (url.searchParams.get("abi") || "legacy").toLowerCase();
       if (!ABIS.includes(abi)) return json({ error: "unsupported or missing ABI" }, 400);
       const r = this.sql.exec("SELECT body FROM rel WHERE channel = ?", channel).toArray();
       if (!r.length) return new Response(null, { status: 204, headers: { "cache-control": "public, max-age=120" } });
