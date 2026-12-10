@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,6 +27,8 @@ class V133StabilityFixesTest {
 
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
+
+    @Before fun installTestKeystore() = TestSecretBox.install()
 
     private val realKey = "AIzaSyA1b2C3d4E5f6G7h8I9j0K_LmNoPqRs-TU"
 
