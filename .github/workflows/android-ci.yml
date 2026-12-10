@@ -185,7 +185,7 @@ jobs:
       - name: Upload Signed ABI APKs as workflow artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Purrsi-v${{ steps.meta.outputs.ver_name }}-Signed-per-ABI
+          name: Purrsi-v${{ steps.meta.outputs.ver_name }}-Signed-APKs
           path: |
             ${{ steps.meta.outputs.universal_name }}
             ${{ steps.meta.outputs.arm64_name }}
@@ -206,6 +206,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: |
+            ${{ steps.meta.outputs.universal_name }}
             ${{ steps.meta.outputs.arm64_name }}
             ${{ steps.meta.outputs.armv7_name }}
           generate_release_notes: true
