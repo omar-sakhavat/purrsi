@@ -290,8 +290,8 @@ fun SkinMiniPreview(skin: DexSkin, modifier: Modifier, animate: Boolean = false)
             Box(Modifier.size(width = 58.dp, height = 46.dp), contentAlignment = Alignment.Center) {
                 when (skin) {
                     // v14.3.7: the card now draws the same sprite the home screen draws, so the preview matches.
-                    DexSkin.NOTHING -> DexRetroSprite(RetroStyle.DOTS, PurrsiPose.IDLE, LiveState.IDLE, 46.dp, gridOverride = 26)
-                    DexSkin.ARCADE -> DexRetroSprite(RetroStyle.PIXELS, PurrsiPose.IDLE, LiveState.IDLE, 46.dp, gridOverride = 30)
+                    DexSkin.NOTHING -> DexRetroSprite(RetroStyle.DOTS, PurrsiPose.IDLE, LiveState.IDLE, 56.dp, gridOverride = 26)
+                    DexSkin.ARCADE -> DexRetroSprite(RetroStyle.PIXELS, PurrsiPose.IDLE, LiveState.IDLE, 56.dp, gridOverride = 30)
                     else -> Canvas(Modifier.size(width = 58.dp, height = 46.dp)) {
                         drawIntoCanvas { c ->
                             runCatching {
