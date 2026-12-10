@@ -565,9 +565,24 @@ private fun IslandBubble(
 ) {
     Box(
         modifier = Modifier
-            .size(30.dp)
+            .size(48.dp)
+            .padding(9.dp)
             .clip(CircleShape)
             .background(IslandBlack)
+            .semantics {
+                contentDescription = when (mode) {
+                    IslandMode.FOCUS -> if (isFa) "تمرکز" else "Focus"
+                    IslandMode.MEDIA -> if (isFa) "رسانه در حال پخش" else "Media playing"
+                    IslandMode.PRAYER -> if (isFa) "زمان باقی‌مانده تا نماز" else "Prayer countdown"
+                    IslandMode.CLOCK -> if (isFa) "تایمر یا کرنومتر" else "Timer or stopwatch"
+                    IslandMode.NAV -> if (isFa) "مسیریابی" else "Navigation"
+                    IslandMode.DOWNLOAD -> if (isFa) "پیشرفت دانلود" else "Download progress"
+                    IslandMode.CAPTIONS -> if (isFa) "زیرنویس زنده" else "Live captions"
+                    IslandMode.RECORDING -> if (isFa) "ضبط صدا" else "Voice recording"
+                    else -> if (isFa) "فعالیت زنده" else "Live activity"
+                }
+                role = Role.Button
+            }
             .then(
                 if (IslandSpec.border == com.purrsi.ui.skin.IslandBorderStyle.NONE) Modifier
                 else Modifier.islandBorder(IslandSpec, accentFor(mode, null), CircleShape)
