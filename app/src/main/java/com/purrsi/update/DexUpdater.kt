@@ -29,6 +29,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 
 /**
  * Purrsi 1.1 — in-app updates through our own small Cloudflare Worker (tools/update-server), no GitHub API in the app.
@@ -226,6 +227,15 @@ object DexUpdater {
         else android.content.pm.PackageManager.GET_SIGNATURES
         val archive = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return "not an APK"
         if (archive.packageName != context.packageName) return "different app"
+        val apkAbis = runCatching {
+            ZipFile(apk).use { zip ->
+                zip.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.startsWith("lib/") && it.name.endsWith(".so") }
+                    .mapNotNull { it.name.split('/').getOrNull(1) }
+                    .toSet()
+            }
+        }.getOrElse { return "invalid APK archive" }
+        if (apkAbis != setOf(rel.abi)) return "APK ABI mismatch"
         val vc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) archive.longVersionCode else archive.versionCode.toLong()
         if (vc != rel.versionCode || vc <= installedVersionCode(context)) return "version mismatch"
         val mine = pm.getPackageInfo(context.packageName, flags)
