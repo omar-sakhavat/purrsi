@@ -3,6 +3,7 @@ package com.purrsi
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.actions.PurrsiActionExecutor
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.feature.brief.BriefSettings
 import com.purrsi.feature.brief.DexMorningBrief
 import com.purrsi.feature.memory.DexMemory
@@ -22,10 +23,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import javax.crypto.spec.SecretKeySpec
 
 /** v13.15 (wave 5) — long-term memory, notification summary, spoken morning brief. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,11 +39,17 @@ class V1315Wave5Test {
 
     @Before
     fun reset() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
         DexMemory.clear(ctx)
         DexMemory.setAutoSave(ctx, true)
         DexNotifDigest.setEnabled(ctx, true)
         DexNotifDigest.clear(ctx, wipe = true)
         PurrsiPreferences.setLocalFirstEnabled(ctx, true)
+    }
+
+    @After
+    fun clearTestKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
     }
 
     // ------------------------------------------------------------------ memory
