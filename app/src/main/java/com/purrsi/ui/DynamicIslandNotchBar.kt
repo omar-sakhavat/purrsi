@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
@@ -1188,10 +1189,15 @@ private fun IslandTile(
             .clip(RoundedCornerShape(14.dp))
             .background(if (active) accent.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.05f))
             .border(1.dp, if (active) accent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.07f), RoundedCornerShape(14.dp))
-            .clickable {
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+            }
+            .clickable(role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
+            .heightIn(min = 48.dp)
             .padding(vertical = if (compact) 4.dp else 7.dp)
     ) {
         Box(
@@ -1211,8 +1217,8 @@ private fun RoundIslandBtn(label: String, onClick: () -> Unit, big: Boolean = fa
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(if (compact) 38.dp else 48.dp)
-            .semantics { contentDescription = label }
+            .size(48.dp)
+            .semantics { contentDescription = label; role = Role.Button }
             .clickable(role = Role.Button, onClick = onClick)
     ) {
         Box(
