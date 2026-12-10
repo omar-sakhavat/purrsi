@@ -141,10 +141,12 @@ fun DexRetroSprite(
                     val bb = px and 0xFF
                     val lum = (0.299f * rr + 0.587f * gg + 0.114f * bb) / 255f
                     // dark fur/shirt still shows as dim dots so the silhouette reads, bright parts glow
+                    // v14.3.7: on a black background the old 0.26 level read as a grey smear, so the
+                    // dark fur and the shirt now keep a clear, readable contrast.
                     val level = when {
-                        lum > 0.62f -> 1f
-                        lum > 0.35f -> 0.62f
-                        else -> 0.26f
+                        lum > 0.60f -> 1f
+                        lum > 0.30f -> 0.72f
+                        else -> 0.46f
                     }
                     drawCircle(dotColor.copy(alpha = level), radius = r, center = center)
                 }

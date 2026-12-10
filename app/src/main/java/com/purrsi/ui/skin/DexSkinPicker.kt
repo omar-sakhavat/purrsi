@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.purrsi.audio.PurrsiSoundEngine
+import com.purrsi.data.PurrsiPose
+import com.purrsi.live.LiveState
 import com.purrsi.ui.Purrsi3DAtlasEngine
 
 /**
@@ -285,13 +287,20 @@ fun SkinMiniPreview(skin: DexSkin, modifier: Modifier, animate: Boolean = false)
         Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(56.dp).height(10.dp).skinSurface(skin, SkinRole.CHIP))
             Spacer(Modifier.weight(1f))
-            Canvas(Modifier.size(width = 58.dp, height = 46.dp)) {
-                drawIntoCanvas { c ->
-                    runCatching {
-                        Purrsi3DAtlasEngine.drawNotchHeadPortrait(
-                            context = context, canvas = c.nativeCanvas, isListening = false, listenStep = 0,
-                            width = size.width, height = size.height
-                        )
+            Box(Modifier.size(width = 58.dp, height = 46.dp), contentAlignment = Alignment.Center) {
+                when (skin) {
+                    // v14.3.7: the card now draws the same sprite the home screen draws, so the preview matches.
+                    DexSkin.NOTHING -> DexRetroSprite(RetroStyle.DOTS, PurrsiPose.IDLE, LiveState.IDLE, 44.dp)
+                    DexSkin.ARCADE -> DexRetroSprite(RetroStyle.PIXELS, PurrsiPose.IDLE, LiveState.IDLE, 44.dp)
+                    else -> Canvas(Modifier.size(width = 58.dp, height = 46.dp)) {
+                        drawIntoCanvas { c ->
+                            runCatching {
+                                Purrsi3DAtlasEngine.drawNotchHeadPortrait(
+                                    context = context, canvas = c.nativeCanvas, isListening = false, listenStep = 0,
+                                    width = size.width, height = size.height
+                                )
+                            }
+                        }
                     }
                 }
             }
