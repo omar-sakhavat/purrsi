@@ -935,15 +935,35 @@ object PurrsiPreferences {
                 append(cleanText.take(90))
             }
         }
+        val sealedItems = DexSecretBox.seal(arr.toString())
+        val sealedAlert = DexSecretBox.seal(summaryAlert)
+        if (!DexSecretBox.isSealed(sealedItems) || !DexSecretBox.isSealed(sealedAlert)) {
+            // Never persist notification previews or their summary in plaintext on Keystore failure.
+            getPrefs(context).edit().remove(KEY_RECENT_NOTIFS_JSON).remove(KEY_LATEST_NOTIF_ALERT).apply()
+            return
+        }
         getPrefs(context).edit()
-            .putString(KEY_RECENT_NOTIFS_JSON, arr.toString())
-            .putString(KEY_LATEST_NOTIF_ALERT, summaryAlert)
+            .putString(KEY_RECENT_NOTIFS_JSON, sealedItems)
+            .putString(KEY_LATEST_NOTIF_ALERT, sealedAlert)
             .putLong(KEY_LATEST_NOTIF_NONCE, now)
             .apply()
     }
 
     fun getRecentNotifications(context: Context): List<CompanionNotifItem> {
-        val raw = getPrefs(context).getString(KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        val prefs = getPrefs(context)
+        val stored = prefs.getString(KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        if (stored.isBlank()) return emptyList()
+        val raw = if (DexSecretBox.isSealed(stored)) {
+            DexSecretBox.open(stored)
+        } else {
+            val sealed = DexSecretBox.seal(stored)
+            if (!DexSecretBox.isSealed(sealed)) {
+                prefs.edit().remove(KEY_RECENT_NOTIFS_JSON).apply()
+                return emptyList()
+            }
+            prefs.edit().putString(KEY_RECENT_NOTIFS_JSON, sealed).apply()
+            stored
+        }
         if (raw.isBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
