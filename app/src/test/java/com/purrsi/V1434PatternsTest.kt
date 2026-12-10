@@ -112,7 +112,7 @@ class V1434PatternsTest {
         }
         val seen = Collections.synchronizedList(mutableListOf<String>())
         val r = GeminiRegionCloakEngine.executeGeminiPost(ctx, "/v1beta/models/gemini-3.8-flash-s1:streamGenerateContent?alt=sse",
-            "testkey", "{}", null) { seen += it }
+            "AIzaSyA1b2C3d4E5f6G7h8I9j0K_LmNoPqRs-TU", "{}", null) { seen += it }
         val resp = r.getOrThrow()
         assertTrue(resp.isSuccessful)
         assertEquals("سلام سارا جان!", GeminiChatClient.extractGeminiText(resp.body))
@@ -129,7 +129,7 @@ class V1434PatternsTest {
             else MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) // connected, never answers (the 3.8-flash hang)
         }
         val t0 = System.currentTimeMillis()
-        val h = GeminiRegionCloakEngine.executeGeminiPostHedged(ctx, "testkey", "gemini-3.8-flash-n1", "{}",
+        val h = GeminiRegionCloakEngine.executeGeminiPostHedged(ctx, "AIzaSyA1b2C3d4E5f6G7h8I9j0K_LmNoPqRs-TU", "gemini-3.8-flash-n1", "{}",
             "gemini-3.5-flash-lite-n1", "{}", hedgeAfterMs = 1_000)
         val took = System.currentTimeMillis() - t0
         assertEquals("gemini-3.5-flash-lite-n1", h.model)
