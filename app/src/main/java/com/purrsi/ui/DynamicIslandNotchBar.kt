@@ -280,11 +280,11 @@ fun DynamicIslandNotchBar(
     val targetW = (islandSize.widthDp + if (bumpBoost && primary != IslandMode.EXPANDED) 26f else 0f)
         .coerceAtMost(maxIslandW)
     val textGrow = when (primary) {
-        IslandMode.EXPANDED -> 52f * (fontScale - 1f)   // header + two tile labels
+        IslandMode.EXPANDED -> 84f * (fontScale - 1f)   // header + two tile labels
         IslandMode.EVENT -> 26f * (fontScale - 1f)
         else -> 0f
     }.coerceAtLeast(0f)
-    val expandedCompactHeight = 144f + (if (hasMedia) 52f else 0f) + (if (hasFocus) 10f else 0f) + 30f * (fontScale - 1f).coerceAtLeast(0f)
+    val expandedCompactHeight = 200f + (if (hasMedia) 46f else 0f) + (if (hasFocus) 10f else 0f) + 34f * (fontScale - 1f).coerceAtLeast(0f)
     val targetH = (if (compactExpanded) expandedCompactHeight else islandSize.heightDp + textGrow + if (bumpBoost && primary != IslandMode.EXPANDED) 6f else 0f)
         .coerceAtMost(maxIslandH)
     val targetCorner = if (primary == IslandMode.EXPANDED) 30f else minOf(targetH / 2f, 30f)

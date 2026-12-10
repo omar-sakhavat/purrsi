@@ -168,8 +168,10 @@ object DexIslandModel {
         IslandMode.STATUS -> IslandSize(256f, 36f)
         IslandMode.EVENT -> IslandSize(336f, 68f)
         IslandMode.EXPANDED -> {
-            var h = 208f
-            if (hasMedia) h += 62f
+            // v14.3.8: room for the two tile rows AND their labels — 208 was ~10dp short, so the
+            // second row's labels were clipped inside the island.
+            var h = 232f
+            if (hasMedia) h += 68f
             if (hasFocus) h += 18f
             IslandSize(352f, h)
         }
