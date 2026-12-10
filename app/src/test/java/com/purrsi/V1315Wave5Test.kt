@@ -266,6 +266,12 @@ class V1315Wave5Test {
         assertFalse(DexCloudAi.compactSystemPrompt(ctx, true, "سلام").contains("Chetori"))
         assertTrue(DexCloudAi.compactSystemPrompt(ctx, true, "اعلان‌هام رو خلاصه کن").contains("Chetori"))
         PurrsiPreferences.pushIncomingNotification(ctx, "Telegram", "Ali", "SECRET-TEXT")
+        val recentRaw = PurrsiPreferences.getPrefs(ctx).getString(PurrsiPreferences.KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        val alertRaw = PurrsiPreferences.getPrefs(ctx).getString(PurrsiPreferences.KEY_LATEST_NOTIF_ALERT, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(recentRaw))
+        assertTrue(DexSecretBox.isSealed(alertRaw))
+        assertFalse(recentRaw.contains("SECRET-TEXT"))
+        assertFalse(alertRaw.contains("SECRET-TEXT"))
         val sys = PurrsiActionExecutor.buildLiveDeviceTelemetryPrompt(ctx)
         assertFalse(sys.contains("SECRET-TEXT"))
         assertTrue(sys.contains("Telegram"))
