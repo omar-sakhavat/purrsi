@@ -1458,7 +1458,8 @@ object PurrsiPreferences {
             put("focusTotalMinutes", getFocusTotalMinutes(context))
             put("companionEnergy", getCompanionEnergy(context))
             put("companionBondXp", getCompanionBondPoints(context))
-            put("memories", JSONArray(prefs.getString(KEY_MEMORIES_JSON, "[]") ?: "[]"))
+            // Memory is encrypted at rest; the portable vault exports only its decoded facts.
+            put("memories", JSONArray(com.purrsi.feature.memory.DexMemory.encode(com.purrsi.feature.memory.DexMemory.all(context))))
             put("quickNotes", JSONArray(prefs.getString(KEY_QUICK_NOTES_JSON, "[]") ?: "[]"))
             put("smartReminders", JSONArray(prefs.getString(KEY_SMART_REMINDERS_JSON, "[]") ?: "[]"))
             put("customRoutines", JSONArray(prefs.getString(KEY_CUSTOM_ROUTINES_JSON, "[]") ?: "[]"))
@@ -1491,7 +1492,11 @@ object PurrsiPreferences {
             if (root.has("focusTotalMinutes")) ed.putInt(KEY_FOCUS_TOTAL_MINUTES, root.optInt("focusTotalMinutes", 0).coerceAtLeast(0))
             if (root.has("companionEnergy")) ed.putInt(KEY_COMPANION_ENERGY, root.optInt("companionEnergy", 88).coerceIn(15, 100))
             if (root.has("companionBondXp")) ed.putInt(KEY_COMPANION_BOND_XP, root.optInt("companionBondXp", 24).coerceAtLeast(0))
-            vaultArray(root, "memories")?.let { ed.putString(KEY_MEMORIES_JSON, it.toString()) }
+            vaultArray(root, "memories")?.let {
+                val sealed = DexSecretBox.seal(it.toString())
+                if (!DexSecretBox.isSealed(sealed)) return false
+                ed.putString(KEY_MEMORIES_JSON, sealed)
+            }
             vaultArray(root, "quickNotes")?.let { ed.putString(KEY_QUICK_NOTES_JSON, it.toString()) }
             vaultArray(root, "smartReminders")?.let { ed.putString(KEY_SMART_REMINDERS_JSON, it.toString()) }
             vaultArray(root, "customRoutines")?.let { ed.putString(KEY_CUSTOM_ROUTINES_JSON, it.toString()) }
