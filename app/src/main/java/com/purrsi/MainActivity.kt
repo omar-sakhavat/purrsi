@@ -2678,7 +2678,7 @@ private fun PurrsiChatConsoleStage(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .height(40.dp)
+                    .height(48.dp)
                     .clip(dexShape(9.dp))
                     .background(if (attachedImageB64 != null) DexPurple.copy(alpha = 0.30f) else DexCard)
                     .border(
@@ -2746,7 +2746,7 @@ private fun PurrsiChatConsoleStage(
                         }
                     ),
                     maxLines = 4,
-                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 40.dp)
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
                 )
             }
 
@@ -2755,7 +2755,7 @@ private fun PurrsiChatConsoleStage(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .height(40.dp)
+                    .height(48.dp)
                     .clip(dexShape(9.dp))
                     .background(if (canSend) DexPurple else DexCard)
                     .clickable(enabled = canSend, role = Role.Button) {
