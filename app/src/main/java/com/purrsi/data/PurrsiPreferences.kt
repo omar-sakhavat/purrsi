@@ -1445,6 +1445,21 @@ object PurrsiPreferences {
      */
     fun exportVaultJson(context: Context): String {
         val prefs = getPrefs(context)
+        // Preflight memory decryption/migration so a temporary Keystore failure cannot silently export an empty vault.
+        val storedMemories = prefs.getString(KEY_MEMORIES_JSON, "") ?: ""
+        if (storedMemories.isNotBlank()) {
+            if (DexSecretBox.isSealed(storedMemories)) {
+                check(DexSecretBox.open(storedMemories).isNotBlank()) { "Saved memory cannot be decrypted on this device." }
+            } else {
+                val sealed = DexSecretBox.seal(storedMemories)
+                check(DexSecretBox.isSealed(sealed)) { "Saved memory cannot be encrypted for backup." }
+                check(prefs.edit().putString(KEY_MEMORIES_JSON, sealed).commit()) { "Saved memory migration could not be committed." }
+            }
+        }
+        val memoryItems = com.purrsi.feature.memory.DexMemory.all(context)
+        check(storedMemories.isBlank() || memoryItems.isNotEmpty() || storedMemories == "[]") {
+            "Saved memory could not be read; refusing to create an incomplete backup."
+        }
         val root = JSONObject().apply {
             put("vaultFormat", "purrsi-vault")
             put("schemaVersion", 12)
@@ -1459,7 +1474,7 @@ object PurrsiPreferences {
             put("companionEnergy", getCompanionEnergy(context))
             put("companionBondXp", getCompanionBondPoints(context))
             // Memory is encrypted at rest; the portable vault exports only its decoded facts.
-            put("memories", JSONArray(com.purrsi.feature.memory.DexMemory.encode(com.purrsi.feature.memory.DexMemory.all(context))))
+            put("memories", JSONArray(com.purrsi.feature.memory.DexMemory.encode(memoryItems)))
             put("quickNotes", JSONArray(prefs.getString(KEY_QUICK_NOTES_JSON, "[]") ?: "[]"))
             put("smartReminders", JSONArray(prefs.getString(KEY_SMART_REMINDERS_JSON, "[]") ?: "[]"))
             put("customRoutines", JSONArray(prefs.getString(KEY_CUSTOM_ROUTINES_JSON, "[]") ?: "[]"))
