@@ -1924,12 +1924,13 @@ private fun StageSpriteHost(
 @Composable
 private fun StageVisualizerHost(
     liveState: LiveState,
-    amplitudeState: androidx.compose.runtime.FloatState
+    amplitudeState: androidx.compose.runtime.FloatState,
+    matrixSize: androidx.compose.ui.unit.Dp = 144.dp
 ) {
     PurrsiDotMatrixVisualizer(
         liveState = liveState,
         amplitude = amplitudeState.floatValue,
-        matrixSize = 144.dp
+        matrixSize = matrixSize
     )
 }
 
@@ -1980,6 +1981,9 @@ private fun CompanionVoiceStage(
     // v14.3.7: on a small screen or a large system font the classic stage was taller than the
     // viewport, so the last row of quick actions was cut off. Scroll it once it no longer fits.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    // v14.3.7: a 1.8x system font made the stage taller than the screen, so the quick actions were
+    // cut off. The hero, the pedestal and the dot matrix shrink a little on a large font.
+    val bigFont = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -2049,12 +2053,12 @@ private fun CompanionVoiceStage(
             com.purrsi.ui.DexStageHudRing(
                 liveState = liveState,
                 isFocusActive = focusRemainingSecs > 0,
-                sizeDp = 226.dp
+                sizeDp = if (bigFont) 180.dp else 226.dp
             )
             com.purrsi.ui.PurrsiStagePedestalHalo(
                 liveState = liveState,
                 isFocusActive = focusRemainingSecs > 0,
-                sizeDp = 176.dp
+                sizeDp = if (bigFont) 140.dp else 176.dp
             )
             StageSpriteHost(
                 pose = activePose,
@@ -2070,7 +2074,8 @@ private fun CompanionVoiceStage(
 
         StageVisualizerHost(
             liveState = liveState,
-            amplitudeState = amplitudeState
+            amplitudeState = amplitudeState,
+            matrixSize = if (bigFont) 108.dp else 144.dp
         )
 
         Spacer(modifier = Modifier.height(12.dp))
