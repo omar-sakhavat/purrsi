@@ -354,8 +354,7 @@ object DexMemory {
     /** «فلان را فراموش کن» → removed facts (may be empty). */
     fun forget(c: Context, query: String): List<MemItem> {
         val hits = matchForForget(all(c), query)
-        hits.forEach { remove(c, it.id) }
-        return hits
+        return hits.filter { remove(c, it.id) }
     }
 
     fun isAutoSave(c: Context): Boolean = prefs(c).getBoolean(K_AUTO, true)
