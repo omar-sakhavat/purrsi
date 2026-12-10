@@ -792,6 +792,15 @@ object PurrsiPreferences {
     fun getQuickNotes(context: Context): List<QuickNoteItem> {
         val raw = getPrefs(context).getString(KEY_QUICK_NOTES_JSON, "") ?: ""
         if (raw.isBlank()) return emptyList()
+        val storedAlert = prefs.getString(KEY_LATEST_NOTIF_ALERT, "") ?: ""
+        if (storedAlert.isNotBlank() && !DexSecretBox.isSealed(storedAlert)) {
+            val sealedAlert = DexSecretBox.seal(storedAlert)
+            if (DexSecretBox.isSealed(sealedAlert)) {
+                prefs.edit().putString(KEY_LATEST_NOTIF_ALERT, sealedAlert).apply()
+            } else {
+                prefs.edit().remove(KEY_LATEST_NOTIF_ALERT).apply()
+            }
+        }
         return runCatching {
             val arr = JSONArray(raw)
             val list = ArrayList<QuickNoteItem>(arr.length())
