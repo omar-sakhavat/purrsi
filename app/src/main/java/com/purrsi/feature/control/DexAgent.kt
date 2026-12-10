@@ -72,8 +72,11 @@ object DexAgent {
 
     /** A tap / key press that sends, buys, deletes… must be confirmed. Pure. */
     fun isSensitive(label: String, aiFlag: Boolean): Boolean {
-        if (DexUiMask.isHarmless(label)) return false // Search / Back / Menu / Saved Messages never send anything
+        // The model's explicit warning always wins, even when the visible label looks harmless.
         if (aiFlag) return true
+        // An unlabeled target cannot be classified safely; coordinate taps must ask before proceeding.
+        if (label.isBlank() || label.equals("(no label)", ignoreCase = true)) return true
+        if (DexUiMask.isHarmless(label)) return false
         val l = label.lowercase()
         return SENSITIVE_WORDS.any { w -> l == w || l.startsWith("$w ") || l.endsWith(" $w") || (w.length >= 4 && l.contains(w)) }
     }
