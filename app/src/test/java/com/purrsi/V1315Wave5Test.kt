@@ -275,6 +275,36 @@ class V1315Wave5Test {
         assertEquals(2, DexNotifDigest.since(ctx, 0).size) // still there for the next brief
     }
 
+    @Test
+    fun notificationPreviewsAreEncryptedAndLegacyStoreMigrates() {
+        val prefs = ctx.getSharedPreferences("purr_notif_digest", android.content.Context.MODE_PRIVATE)
+        val privateText = "private OTP 123456"
+        val legacy = org.json.JSONArray().put(
+            org.json.JSONObject().put("p", "com.example.app").put("a", "Example")
+                .put("t", "Code").put("x", privateText).put("ts", 1L).put("k", "notification-key")
+        ).toString()
+        prefs.edit().putString("items", legacy).commit()
+
+        assertEquals(privateText, DexNotifDigest.all(ctx).single().text)
+        val stored = prefs.getString("items", "") ?: ""
+        assertTrue(DexSecretBox.isSealed(stored))
+        assertFalse(stored.contains(privateText))
+    }
+
+    @Test
+    fun notificationStoreFailsClosedWhenKeystoreIsUnavailable() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val prefs = ctx.getSharedPreferences("purr_notif_digest", android.content.Context.MODE_PRIVATE)
+        val legacy = org.json.JSONArray().put(
+            org.json.JSONObject().put("p", "com.example.app").put("a", "Example")
+                .put("t", "Private").put("x", "private notification text").put("ts", 1L).put("k", "k")
+        ).toString()
+        prefs.edit().putString("items", legacy).commit()
+
+        assertTrue(DexNotifDigest.all(ctx).isEmpty())
+        assertFalse(prefs.contains("items"))
+    }
+
     // ------------------------------------------------------------------ morning brief
 
     @Test
