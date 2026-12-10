@@ -97,7 +97,7 @@ jobs:
       - name: Validate OTA worker and publisher
         run: |
           python3 -m py_compile tools/update-server/publish.py
-          node --check tools/update-server/worker.js
+          node --input-type=module --check < tools/update-server/worker.js
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
         env:
           # Purrsi 1.1: in-app updates ask this small Cloudflare Worker (tools/update-server); empty -> updates off
