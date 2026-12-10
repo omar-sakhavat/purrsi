@@ -172,8 +172,9 @@ object DexUpdater {
         setUi(Phase.DOWNLOADING, 0, if (fa) "در حال دانلود…" else "Downloading…")
         runCatching {
             val dir = File(c.cacheDir, DIR).apply { mkdirs() }
-            dir.listFiles()?.forEach { if (!it.name.contains(rel.versionName)) it.delete() } // only the latest
-            val out = File(dir, "Purrsi-${rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")}.apk")
+            val safeVersion = rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")
+            val out = File(dir, "Purrsi-$safeVersion-${rel.abi}.apk")
+            dir.listFiles()?.forEach { if (it.name != out.name) it.delete() } // keep only this version + ABI
             if (!(out.exists() && out.length() == rel.size && sha256(out) == rel.sha256)) {
                 val tmp = File(dir, out.name + ".part")
                 val client = DexNetwork.clientForContext(c).newBuilder()
@@ -248,7 +249,8 @@ object DexUpdater {
 
     fun readyApk(context: Context, rel: Release?): File? {
         rel ?: return null
-        val f = File(File(context.cacheDir, DIR), "Purrsi-${rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")}.apk")
+        val safeVersion = rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")
+        val f = File(File(context.cacheDir, DIR), "Purrsi-$safeVersion-${rel.abi}.apk")
         return f.takeIf { it.exists() && it.length() == rel.size }
     }
 
