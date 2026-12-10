@@ -62,7 +62,7 @@ android {
             reset()
             if (qaX86) include("arm64-v8a", "armeabi-v7a", "x86_64")
             else include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = false
+            isUniversalApk = true
         }
     }
 
