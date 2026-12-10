@@ -12,12 +12,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,31 +43,34 @@ import com.purrsi.ui.skin.dexShape
 import com.purrsi.ui.skin.dexStroke
 
 /** Purrsi 1.1 (s3) — wardrobe: every accessory is shown on Purrsi himself; the one he wears is animated. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DexWardrobe(isFa: Boolean, current: PurrsiAccessory, onSelect: (PurrsiAccessory) -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        PurrsiAccessory.entries.forEach { acc ->
-            val sel = acc == current
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(86.dp)
-                    .clip(dexShape(12.dp))
-                    .background(if (sel) DexPurple.copy(alpha = 0.22f) else DexBgBlack)
-                    .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(12.dp))
-                    .clickable { onSelect(acc) }
-                    .padding(6.dp)
-            ) {
-                WardrobeCat(acc, animate = sel)
-                Text(
-                    text = acc.localized(isFa), color = if (sel) com.purrsi.ui.dexInk() else DexTextMuted, fontSize = 11.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-                )
+    // v14.3.8: a fixed grid. Fixed-width cards used to leave a wide empty strip on one side.
+    // v14.5: four columns on a tablet so the cards do not grow huge.
+    val cols = if (com.purrsi.ui.LocalDexWindow.current.isTablet) 4 else 3
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        PurrsiAccessory.entries.chunked(cols).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { acc ->
+                    val sel = acc == current
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(dexShape(12.dp))
+                            .background(if (sel) DexPurple.copy(alpha = 0.22f) else DexBgBlack)
+                            .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(12.dp))
+                            .clickable { onSelect(acc) }
+                            .padding(6.dp)
+                    ) {
+                        WardrobeCat(acc, animate = sel)
+                        Text(
+                            text = acc.localized(isFa), color = if (sel) com.purrsi.ui.dexInk() else DexTextMuted, fontSize = 11.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

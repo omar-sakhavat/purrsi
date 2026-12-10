@@ -191,6 +191,9 @@ object DexCalendar {
     val iranianMonths = arrayOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
     val afghanMonths = arrayOf("حمل", "ثور", "جوزا", "سرطان", "اسد", "سنبله", "میزان", "عقرب", "قوس", "جدی", "دلو", "حوت")
     val weekdays = arrayOf("یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه")
+    // English UI: the same two calendars in Latin letters, so an English screen has no Persian text
+    val iranianMonthsEn = arrayOf("Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar", "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand")
+    val afghanMonthsEn = arrayOf("Hamal", "Sawr", "Jawza", "Saratan", "Asad", "Sunbula", "Mizan", "Aqrab", "Qaws", "Jadi", "Dalw", "Hut")
 
     fun isAfghan(style: CalendarStyle, tzId: String = TimeZone.getDefault().id): Boolean = when (style) {
         CalendarStyle.AFGHAN -> true
@@ -204,6 +207,10 @@ object DexCalendar {
 
     fun monthName(month1: Int, afghan: Boolean): String =
         (if (afghan) afghanMonths else iranianMonths)[(month1 - 1).coerceIn(0, 11)]
+
+    /** Latin-script month name for the English UI. */
+    fun monthNameEn(month1: Int, afghan: Boolean): String =
+        (if (afghan) afghanMonthsEn else iranianMonthsEn)[(month1 - 1).coerceIn(0, 11)]
 
     /** Gregorian → Solar Hijri (jalaali algorithm). Returns [y, m, d]. */
     fun toSolarHijri(gy: Int, gm: Int, gd: Int): IntArray {
@@ -226,15 +233,17 @@ object DexCalendar {
     private fun faDigits(n: Int): String = n.toString().map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
 
     /** e.g. "پنجشنبه · ۱۳ قوس" (Afghan) or "پنجشنبه · ۱۳ آذر" (Iranian). */
-    fun shortLine(c: Calendar, afghan: Boolean): String {
+    fun shortLine(c: Calendar, afghan: Boolean, isFa: Boolean = true): String {
         val j = toSolarHijri(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
-        return "${weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]} · ${faDigits(j[2])} ${monthName(j[1], afghan)}"
+        return if (isFa) "${weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]} · ${faDigits(j[2])} ${monthName(j[1], afghan)}"
+        else "${j[2]} ${monthNameEn(j[1], afghan)}"
     }
 
-    /** e.g. "۱۳ قوس ۱۴۰۵" */
-    fun fullDate(c: Calendar, afghan: Boolean): String {
+    /** e.g. "۱۳ قوس ۱۴۰۵", or "13 Qaws 1405" when [isFa] is false. */
+    fun fullDate(c: Calendar, afghan: Boolean, isFa: Boolean = true): String {
         val j = toSolarHijri(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
-        return "${faDigits(j[2])} ${monthName(j[1], afghan)} ${faDigits(j[0])}"
+        return if (isFa) "${faDigits(j[2])} ${monthName(j[1], afghan)} ${faDigits(j[0])}"
+        else "${j[2]} ${monthNameEn(j[1], afghan)} ${j[0]}"
     }
 }
 

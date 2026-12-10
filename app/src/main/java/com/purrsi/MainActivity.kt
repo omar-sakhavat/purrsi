@@ -45,6 +45,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -55,6 +56,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -273,6 +275,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            // v14.5: publish the real window size so every screen can scale to it.
+            com.purrsi.ui.ProvideDexWindow {
             PurrsiFlagshipApp(
                 liveClient = inAppLiveClient,
                 chatClient = inAppChatClient,
@@ -294,6 +298,7 @@ class MainActivity : ComponentActivity() {
                     openOverlayPermissionScreen()
                 }
             )
+            }
         }
     }
 
@@ -531,6 +536,7 @@ private fun PurrsiFlagshipApp(
 ) {
     val context = LocalContext.current
     val clipboard = rememberDexClipboard()
+    val dexWin = com.purrsi.ui.LocalDexWindow.current
 
     var uiLang by rememberSaveable { mutableStateOf(PurrsiPreferences.getUiLanguage(context)) }
     val isFa = uiLang == UiLanguage.FA
@@ -946,7 +952,7 @@ private fun PurrsiFlagshipApp(
     )
 
     DexTheme(isFa = isFa, applyLayoutDirection = true) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val activeSkin = com.purrsi.ui.skin.DexSkinState.skin
             if (activeSkin == com.purrsi.ui.skin.DexSkin.CLASSIC) {
                 PurrsiGridBackground(
@@ -960,11 +966,14 @@ private fun PurrsiFlagshipApp(
 
             Column(
                 modifier = Modifier
+                    // v14.5: on a tablet the content stops at a readable width and stays centred;
+                    // on a phone this equals the screen width, so nothing changes there.
+                    .widthIn(max = dexWin.contentMaxWidth)
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = dexWin.pagePadding, vertical = 12.dp)
             ) {
                 // v13.6: leave room for the Purrsi Island overlay so it never covers the header tabs
                 if (dynamicNotch && isScreenPetActive) {
@@ -1006,10 +1015,11 @@ private fun PurrsiFlagshipApp(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 } else {
-                    // At narrow widths or enlarged system text, split controls across two rows so
-                    // no tab/action silently gets pushed beyond the screen edge.
-                    val compactBar = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 ||
-                        androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+                    // The single-row bar needs ~460dp for the mark, the three tabs and the three 48dp
+                    // actions. Below that, split the controls across two rows so nothing is clipped
+                    // at the screen edge (most phones are 360–430dp wide).
+                    val compactBar = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 470 ||
+                        androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.05f
                     if (compactBar) {
                         CompactClassicToolbar(
                             isFa = isFa,
@@ -1921,12 +1931,13 @@ private fun StageSpriteHost(
 @Composable
 private fun StageVisualizerHost(
     liveState: LiveState,
-    amplitudeState: androidx.compose.runtime.FloatState
+    amplitudeState: androidx.compose.runtime.FloatState,
+    matrixSize: androidx.compose.ui.unit.Dp = 144.dp
 ) {
     PurrsiDotMatrixVisualizer(
         liveState = liveState,
         amplitude = amplitudeState.floatValue,
-        matrixSize = 144.dp
+        matrixSize = matrixSize
     )
 }
 
@@ -1974,10 +1985,16 @@ private fun CompanionVoiceStage(
         )
         return
     }
+    // v14.3.7: on a small screen or a large system font the classic stage was taller than the
+    // viewport, so the last row of quick actions was cut off. Scroll it once it no longer fits.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    // v14.3.7: a 1.8x system font made the stage taller than the screen, so the quick actions were
+    // cut off. The hero, the pedestal and the dot matrix shrink a little on a large font.
+    val bigFont = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
     ) {
         if (!stageSpeech.isNullOrBlank() || !liveAction.isNullOrBlank()) {
             PurrsiSpeechBubble(
@@ -2043,12 +2060,12 @@ private fun CompanionVoiceStage(
             com.purrsi.ui.DexStageHudRing(
                 liveState = liveState,
                 isFocusActive = focusRemainingSecs > 0,
-                sizeDp = 226.dp
+                sizeDp = if (bigFont) 180.dp else 226.dp
             )
             com.purrsi.ui.PurrsiStagePedestalHalo(
                 liveState = liveState,
                 isFocusActive = focusRemainingSecs > 0,
-                sizeDp = 176.dp
+                sizeDp = if (bigFont) 140.dp else 176.dp
             )
             StageSpriteHost(
                 pose = activePose,
@@ -2064,7 +2081,8 @@ private fun CompanionVoiceStage(
 
         StageVisualizerHost(
             liveState = liveState,
-            amplitudeState = amplitudeState
+            amplitudeState = amplitudeState,
+            matrixSize = if (bigFont) 108.dp else 144.dp
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -2183,8 +2201,11 @@ private fun CompanionVoiceStage(
         } else {
             if (isFa) "تمرکز" else "Focus"
         }
-        Row(
+        // v14.3.7: four pills on one row cut the labels at a large font, so they wrap to two rows.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = if (bigFont) 2 else 4,
             modifier = Modifier.fillMaxWidth()
         ) {
             StageQuickPill(
@@ -2228,6 +2249,7 @@ private fun CompanionVoiceStage(
                 DexIconCopy(size = 12.dp, tint = DexTextMuted)
             }
         }
+    }
     }
 }
 
@@ -2355,7 +2377,7 @@ private fun StageQuickPill(
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .height(66.dp)
+            .heightIn(min = 66.dp)
             .clip(shape)
             .background(
                 Brush.verticalGradient(
@@ -2392,7 +2414,7 @@ private fun StageQuickPill(
             color = if (active) dexInk() else DexTextPrimary.copy(alpha = 0.92f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -2799,7 +2821,9 @@ private fun ChatBubbleItem(msg: ChatMessage, isFa: Boolean) {
 
         Column(
             horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start,
-            modifier = Modifier.widthIn(max = 285.dp)
+            modifier = Modifier.widthIn(
+                max = com.purrsi.ui.LocalDexWindow.current.bubbleMaxWidth(0.80f, 460.dp)
+            )
         ) {
             if (msg.hasImageAttachment) {
                 Box(

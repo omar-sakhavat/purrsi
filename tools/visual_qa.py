@@ -152,9 +152,27 @@ def tab(*labels):
     return n is not None
 
 
+def skip_onboarding(max_steps=12):
+    """A fresh install opens the welcome pages over the tabs, so every shot showed the welcome page.
+    Skip them (or page through) until the tab bar is reachable."""
+    for _ in range(max_steps):
+        r = dump("onb")
+        nxt = find(r, "بعدی", "Next")
+        skip = find(r, "رد کردن", "Skip")
+        if nxt is None and skip is None:
+            tl("onboarding: done")
+            return True
+        if skip is not None:
+            tap(skip, 2.5); tl("onboarding: skipped")
+        else:
+            tap(nxt, 2.5); tl("onboarding: next")
+    return False
+
+
 def app_tour(skin):
     tl(f"=== app tour, skin={skin}")
     launch(wait=8)
+    skip_onboarding()
     tab("صدا", "Voice"); shot(f"{skin}_voice")
     tab("گفتگو", "Chat"); shot(f"{skin}_chat_empty")
     # a real local answer + a long message, to see bubbles
@@ -192,6 +210,7 @@ def part_app():
     tl("=== large font (1.3)")
     sh("adb shell settings put system font_scale 1.3"); time.sleep(2)
     launch(wait=8)
+    skip_onboarding()
     tab("صدا", "Voice"); shot("nothing_font13_voice")
     tab("گفتگو", "Chat"); shot("nothing_font13_chat")
     tab("میز کار", "Hub"); scroll_shots("nothing_font13_hub", max_pages=5)
@@ -217,6 +236,7 @@ def part_overlay():
     clear_sys_dialogs("start")
     set_pref_string("dex_v137_app_skin", "nothing")
     launch(wait=8)
+    skip_onboarding()
     r = dump("show"); n = find(r, "نمایش روی صفحه", "Show on screen", "Show on Screen")
     if n is None and find(r, "فعال روی صفحه", "Active on Screen"): tl("overlay already running")
     if n: tap(n, 4.0)

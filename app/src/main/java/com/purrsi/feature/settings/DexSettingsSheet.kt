@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,6 +72,7 @@ import com.purrsi.data.PurrsiPose
 import com.purrsi.data.GeminiChatModel
 import com.purrsi.data.GeminiVoiceOption
 import com.purrsi.ui.DexBgBlack
+import com.purrsi.ui.LocalDexWindow
 import com.purrsi.ui.DexBidi
 import com.purrsi.ui.DexBorder
 import com.purrsi.ui.DexCard
@@ -174,6 +177,9 @@ fun PurrsiSettingsSheet(
     var connTestOk by rememberSaveable { mutableStateOf(false) }
     var connTestMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val dexWin = LocalDexWindow.current
+    // v14.5: three columns once there is tablet width, two everywhere else.
+    val gridCols = if (dexWin.isTablet) 3 else 2
     val pasteTxt = if (isFa) "چسباندن" else "Paste"
     val saveTxt = if (isFa) "ذخیره" else "Save"
 
@@ -190,8 +196,10 @@ fun PurrsiSettingsSheet(
     ) {
         Column(
             modifier = Modifier
+                // v14.5: the sheet no longer spans a whole tablet screen and the padding follows the width.
+                .widthIn(max = dexWin.sheetMaxWidth)
                 .fillMaxWidth()
-                .fillMaxSize(0.90f)
+                .fillMaxHeight(0.90f)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .background(DexBgBlack)
                 .border(dexStroke(), DexBorder, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
@@ -200,7 +208,7 @@ fun PurrsiSettingsSheet(
                     indication = null,
                     onClick = {}
                 )
-                .padding(horizontal = 18.dp, vertical = 12.dp)
+                .padding(horizontal = dexWin.sheetPadding, vertical = 12.dp)
         ) {
             // Fixed sheet header: remains available while the settings content scrolls.
 
@@ -250,16 +258,19 @@ fun PurrsiSettingsSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // v14.3.8: the jump chips were a scrolling row, so the last chip was cut at the screen edge.
+            // They now wrap onto a new line when they do not fit (large font / small screen).
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 SettingsJumpChip(if (isFa) "هوش مصنوعی" else "AI") { scope.launch { aiAnchor.bringIntoView() } }
                 SettingsJumpChip(if (isFa) "ظاهر و دسترسی" else "Look & access") { scope.launch { appearanceAnchor.bringIntoView() } }
                 SettingsJumpChip(if (isFa) "حافظه" else "Memory") { scope.launch { memoryAnchor.bringIntoView() } }
                 SettingsJumpChip(if (isFa) "نسخه" else "Version") { scope.launch { updatesAnchor.bringIntoView() } }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(DexBorder))
 
             Column(
                 modifier = Modifier
@@ -425,26 +436,33 @@ fun PurrsiSettingsSheet(
                     fontSize = 11.sp
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    GeminiChatModel.entries.forEach { m ->
-                        val sel = m == chatModel
-                        Box(
-                            modifier = Modifier
-                                .clip(dexShape(9.dp))
-                                .background(if (sel) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
-                                .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(9.dp))
-                                .clickable { onSelectModel(m) }
-                                .padding(horizontal = 11.dp, vertical = 7.dp)
-                        ) {
-                            Text(
-                                text = if (isFa) m.titleFa else m.titleEn,
-                                color = if (sel) com.purrsi.ui.dexInk() else DexTextMuted,
-                                fontSize = 12.sp
-                            )
+                // v14.3.8: a steady two-column grid instead of a ragged flow — the rows line up now.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    GeminiChatModel.entries.chunked(gridCols).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            pair.forEach { m ->
+                                val sel = m == chatModel
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                        .clip(dexShape(9.dp))
+                                        .background(if (sel) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
+                                        .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(9.dp))
+                                        .clickable { onSelectModel(m) }
+                                        .padding(horizontal = 8.dp)
+                                ) {
+                                    Text(
+                                        text = if (isFa) m.titleFa else m.titleEn,
+                                        color = if (sel) com.purrsi.ui.dexInk() else DexTextMuted,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            repeat(gridCols - pair.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -515,48 +533,20 @@ fun PurrsiSettingsSheet(
                     fontSize = 11.sp
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    GeminiVoiceOption.entries.forEach { v ->
-                        val sel = v == voiceOption
-                        val isLoading = DexVoicePreview.loading.value == v.voiceName
-                        val isPlaying = DexVoicePreview.playing.value == v.voiceName
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(dexShape(9.dp))
-                                .background(if (sel) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
-                                .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(9.dp))
-                        ) {
-                            // ▶ = hear a sample (made once, then kept offline); the name = pick it
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .clickable {
-                                        if (isPlaying || isLoading) DexVoicePreview.stop() else DexVoicePreview.play(context, v.voiceName, isFa)
-                                    }
-                                    .padding(start = 9.dp, end = 4.dp, top = 7.dp, bottom = 7.dp)
-                            ) {
-                                Text(
-                                    text = when { isLoading -> "…"; isPlaying -> "■"; else -> "▶" },
-                                    color = if (isPlaying || isLoading) DexTealDot else DexPurpleGlow,
-                                    fontSize = 11.sp
+                // v14.3.8: 17 voices in a ragged flow became a tidy two-column grid.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    GeminiVoiceOption.entries.chunked(gridCols).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            pair.forEach { v ->
+                                VoiceChoiceTile(
+                                    selected = v == voiceOption,
+                                    v = v,
+                                    isFa = isFa,
+                                    onPick = onSelectVoice,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .clickable { onSelectVoice(v); DexVoicePreview.play(context, v.voiceName, isFa) }
-                                    .padding(start = 3.dp, end = 11.dp, top = 7.dp, bottom = 7.dp)
-                            ) {
-                                Text(
-                                    text = if (isFa) v.titleFa else v.titleEn,
-                                    color = if (sel) com.purrsi.ui.dexInk() else DexTextMuted,
-                                    fontSize = 12.sp
-                                )
-                            }
+                            repeat(gridCols - pair.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -783,23 +773,38 @@ fun PurrsiSettingsSheet(
                     .border(dexStroke(), DexBorder, dexShape(14.dp))
                     .padding(14.dp)
             ) {
-                Text(
-                    text = if (isFa) "اندازه روی صفحه: ${DexBidi.ltr("${petSizeDp}dp")}"
-                    else "On-screen size: ${petSizeDp}dp",
-                    color = DexTextPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = if (isFa) "اندازه روی صفحه" else "On-screen size",
+                        color = DexTextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = if (isFa) DexBidi.ltr("${petSizeDp}dp") else "${petSizeDp}dp",
+                        color = DexPurpleGlow,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
                 Slider(
                     value = petSizeDp.toFloat(),
                     onValueChange = { onChangePetSize(it.toInt()) },
                     valueRange = 76f..168f,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                     colors = SliderDefaults.colors(
                         thumbColor = DexPurpleBright,
                         activeTrackColor = DexPurple,
                         inactiveTrackColor = DexCard
                     )
                 )
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+                    Text(if (isFa) "کوچک" else "Small", color = DexTextMuted, fontSize = 10.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text(if (isFa) "بزرگ" else "Large", color = DexTextMuted, fontSize = 10.sp)
+                }
 
                 Text(
                     text = if (isFa) "کمد لباس پرسی" else "Purrsi's wardrobe",
@@ -1215,10 +1220,59 @@ private fun SettingsJumpChip(label: String, onClick: () -> Unit) {
             .background(DexSurface)
             .border(dexStroke(), DexBorder, RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick)
-            .defaultMinSize(minHeight = 48.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .defaultMinSize(minHeight = 40.dp)
+            .padding(horizontal = 11.dp, vertical = 7.dp)
     ) {
-        Text(label, color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = DexTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** One voice: tap the name to pick it, tap ▶ to hear a sample (made once, then kept offline). */
+@Composable
+private fun VoiceChoiceTile(
+    selected: Boolean,
+    v: GeminiVoiceOption,
+    isFa: Boolean,
+    onPick: (GeminiVoiceOption) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val isLoading = DexVoicePreview.loading.value == v.voiceName
+    val isPlaying = DexVoicePreview.playing.value == v.voiceName
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .height(46.dp)
+            .clip(dexShape(9.dp))
+            .background(if (selected) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
+            .border(dexStroke(), if (selected) DexPurpleBright else DexBorder, dexShape(9.dp))
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .clickable {
+                    if (isPlaying || isLoading) DexVoicePreview.stop()
+                    else DexVoicePreview.play(context, v.voiceName, isFa)
+                }
+                .padding(start = 9.dp, end = 4.dp, top = 7.dp, bottom = 7.dp)
+        ) {
+            Text(
+                text = when { isLoading -> "…"; isPlaying -> "■"; else -> "▶" },
+                color = if (isPlaying || isLoading) DexTealDot else DexPurpleGlow,
+                fontSize = 11.sp
+            )
+        }
+        Text(
+            text = if (isFa) v.titleFa else v.titleEn,
+            color = if (selected) com.purrsi.ui.dexInk() else DexTextMuted,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onPick(v); DexVoicePreview.play(context, v.voiceName, isFa) }
+                .padding(start = 3.dp, end = 9.dp, top = 10.dp, bottom = 10.dp)
+        )
     }
 }
 

@@ -150,6 +150,39 @@ enum class DexSkin(
             accent = Color(0xFFC4B5FD), accent2 = Color(0xFFFDE68A),
             text = Color(0xFFFFF0F6), muted = Color(0xFFC09AB8)
         )
+    ),
+    EMBER(
+        "ember", "اخگر", "Ember",
+        "زغال گرم، جرقه و نور نارنجی — گرم و آرام", "Warm embers, sparks & orange light",
+        DexPalette(
+            bg = Color(0xFF120A07), surface = Color(0xFF1C100B), card = Color(0xFF24150E),
+            border = Color(0xFF46241A), grid = Color(0xFF1A0E09),
+            primary = Color(0xFFB03A17), primaryBright = Color(0xFFF97316), primaryGlow = Color(0xFFFDBA74),
+            accent = Color(0xFFF59E0B), accent2 = Color(0xFFEF4444),
+            text = Color(0xFFFFF4EA), muted = Color(0xFFC0A08C)
+        )
+    ),
+    OCEAN(
+        "ocean", "اقیانوس", "Ocean",
+        "آبی عمیق، موج آرام و فسفر دریا", "Deep water, calm waves & sea glow",
+        DexPalette(
+            bg = Color(0xFF03101A), surface = Color(0xFF061C2B), card = Color(0xFF082435),
+            border = Color(0xFF0F3D54), grid = Color(0xFF051724),
+            primary = Color(0xFF0E7490), primaryBright = Color(0xFF22D3EE), primaryGlow = Color(0xFFA5F3FC),
+            accent = Color(0xFF38BDF8), accent2 = Color(0xFFFDE047),
+            text = Color(0xFFE8FAFF), muted = Color(0xFF8FB6C6)
+        )
+    ),
+    GOLD(
+        "gold", "طلایی لوکس", "Gold Luxe",
+        "مشکی و طلایی — آرام، گران و براق", "Black & gold — quiet luxury",
+        DexPalette(
+            bg = Color(0xFF0A0803), surface = Color(0xFF14100A), card = Color(0xFF1B150C),
+            border = Color(0xFF4A3A1C), grid = Color(0xFF120E07),
+            primary = Color(0xFF7A5C14), primaryBright = Color(0xFFE9C46A), primaryGlow = Color(0xFFF4D58D),
+            accent = Color(0xFFD4A373), accent2 = Color(0xFFE9C46A),
+            text = Color(0xFFFFF9EE), muted = Color(0xFFB9A98F)
+        )
     );
 
     companion object {
@@ -287,6 +320,24 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
             border = IslandBorderStyle.SOLID, borderColor = Color(0xFFFFD23F), borderWidthDp = 2f
         )
     ),
+    EMBER(
+        "ember", "اخگر", "Ember",
+        IslandSkinSpec(
+            body = Color(0xFF0B0503), accent = DexSkin.EMBER.palette.accent,
+            green = Color(0xFFFDBA74), purple = Color(0xFFF97316), violet = Color(0xFFEF4444),
+            amber = Color(0xFFF59E0B), blue = Color(0xFFFDBA74), red = Color(0xFFEF4444), muted = Color(0xFFC0A08C),
+            border = IslandBorderStyle.SOLID, borderColor = Color(0xFFF97316), texture = IslandTexture.SHIMMER
+        )
+    ),
+    OCEAN(
+        "ocean", "اقیانوس", "Ocean",
+        IslandSkinSpec(
+            body = Color(0xFF02090F), accent = DexSkin.OCEAN.palette.accent,
+            green = Color(0xFF38BDF8), purple = Color(0xFFA5F3FC), violet = Color(0xFF0EA5E9),
+            amber = Color(0xFFFDE047), blue = Color(0xFF22D3EE), red = Color(0xFFFB7185), muted = Color(0xFF8FB6C6),
+            border = IslandBorderStyle.SOLID, borderColor = Color(0xFF22D3EE), texture = IslandTexture.GRID
+        )
+    ),
     RGB(
         "rgb", "گیمینگ RGB", "Gaming RGB",
         IslandSkinSpec(
@@ -321,6 +372,9 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
             DexSkin.SYNTHWAVE -> SYNTHWAVE
             DexSkin.MATRIX -> MATRIX
             DexSkin.SAKURA -> SAKURA
+            DexSkin.EMBER -> EMBER
+            DexSkin.OCEAN -> OCEAN
+            DexSkin.GOLD -> GOLD
         }
 
         fun resolve(island: IslandSkin, app: DexSkin): IslandSkinSpec =

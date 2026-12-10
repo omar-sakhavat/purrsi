@@ -105,7 +105,8 @@ jobs:
     env:
       # perf A/B stays on google_apis (ARM translation) so the ARM-only 14.3.2 baseline and the arm64 candidate compare fairly
       # v14.3.6: visual suites need real rendering (ATD screenshots are black) → google_apis too
-      EMU_TARGET: ${{ (matrix.suite == 'perf' || startsWith(matrix.suite, 'visual')) && 'google_apis' || github.event.inputs.target || 'aosp_atd' }}
+      # v14.4: the crawl suite captures a shot after every tap, so it needs the same real rendering
+      EMU_TARGET: ${{ (matrix.suite == 'perf' || startsWith(matrix.suite, 'visual') || matrix.suite == 'crawl') && 'google_apis' || github.event.inputs.target || 'aosp_atd' }}
       EMU_OPTS: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
     steps:
       - uses: actions/checkout@v7
@@ -130,8 +131,19 @@ jobs:
           df -h / | tail -1
       - name: Pick APK (x86_64 on ATD, arm64 elsewhere)
         run: |
-          ls -la apk
-          if [ "${{ matrix.suite }}" = "perf" ]; then A=$(ls apk/*arm64-v8a*.apk | head -1); else A=$(ls apk/*x86_64*.apk | head -1); fi
+          set -euo pipefail
+          # The artifact keeps the Gradle output path (apk/app/build/outputs/apk/release/...),
+          # so a plain glob on apk/ finds nothing. Search the whole tree and stop on a miss.
+          find apk -name '*.apk' -print
+          if [ "${{ matrix.suite }}" = "perf" ]; then
+            A=$(find apk -name '*arm64-v8a*.apk' | head -1)
+          else
+            A=$(find apk -name '*x86_64*.apk' | head -1)
+          fi
+          if [ -z "$A" ]; then
+            echo "::error::No APK for $EMU_TARGET in the qa-apk artifact"
+            exit 1
+          fi
           echo "APK for $EMU_TARGET: $A"
           echo "QA_APK=$A" >> "$GITHUB_ENV"
       - name: Enable KVM

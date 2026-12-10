@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -101,6 +105,7 @@ fun PurrsiStudioSheet(
     onOpenThemes: () -> Unit = {},
     onClose: () -> Unit
 ) {
+    val dexWin = com.purrsi.ui.LocalDexWindow.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Poses, 1 = Style & Care
     var selectedCategory by remember { mutableStateOf(StudioCategory.ALL) }
     var previewPose by remember(activePose) { mutableStateOf(activePose) }
@@ -126,8 +131,10 @@ fun PurrsiStudioSheet(
     ) {
         Column(
             modifier = Modifier
+                // v14.5: capped width on a tablet, same look on a phone.
+                .widthIn(max = dexWin.sheetMaxWidth)
                 .fillMaxWidth()
-                .fillMaxSize(0.84f)
+                .fillMaxHeight(0.84f)
                 .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .background(
                     Brush.verticalGradient(
@@ -144,7 +151,7 @@ fun PurrsiStudioSheet(
                     indication = null,
                     onClick = {}
                 )
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .padding(horizontal = dexWin.sheetPadding, vertical = 14.dp)
         ) {
             // Drag Handle
             Box(
@@ -372,6 +379,9 @@ fun PurrsiStudioSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // v14.3.7: with a large system font, three pose chips per row left no room for the label.
+            val bigFont = LocalDensity.current.fontScale >= 1.3f
+
             if (selectedTab == 0) {
                 // Category Filter Chips
                 Row(
@@ -415,7 +425,7 @@ fun PurrsiStudioSheet(
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        maxItemsInEachRow = 3,
+                        maxItemsInEachRow = if (bigFont) 2 else 3,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         filteredPoses.forEach { entry ->
@@ -424,7 +434,7 @@ fun PurrsiStudioSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(44.dp)
+                                    .heightIn(min = 44.dp)
                                     .clip(dexShape(12.dp))
                                     .background(
                                         if (isSelected) entry.accent.copy(alpha = 0.18f) else DexSurface
@@ -438,7 +448,7 @@ fun PurrsiStudioSheet(
                                         previewPose = entry.pose
                                         onSelectPose(entry.pose)
                                     }
-                                    .padding(horizontal = 10.dp)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Box(
                                     modifier = Modifier

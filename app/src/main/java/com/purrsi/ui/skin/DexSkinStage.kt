@@ -205,6 +205,40 @@ fun Modifier.skinSurface(skin: DexSkin, role: SkinRole, active: Boolean = false)
                 .background(p.primaryBright.copy(alpha = if (active) 0.26f else 0.10f))
                 .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.35f), RoundedCornerShape(22.dp))
         }
+        DexSkin.EMBER -> when (role) {
+            SkinRole.PRIMARY -> this.clip(RoundedCornerShape(18.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFC2410C), Color(0xFFEF4444))))
+            SkinRole.CHIP -> this.clip(RoundedCornerShape(50)).background(p.card.copy(alpha = 0.9f))
+                .border(1.dp, p.primaryBright.copy(alpha = 0.35f), RoundedCornerShape(50))
+            SkinRole.BUTTON -> this.clip(RoundedCornerShape(16.dp)).background(p.primaryBright.copy(alpha = 0.10f))
+                .border(1.dp, p.primaryBright.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            SkinRole.TILE -> this.clip(RoundedCornerShape(18.dp))
+                .background(Brush.verticalGradient(listOf(p.primaryBright.copy(alpha = if (active) 0.28f else 0.12f), Color.Transparent)))
+                .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.3f), RoundedCornerShape(18.dp))
+        }
+        DexSkin.OCEAN -> when (role) {
+            SkinRole.PRIMARY -> this.clip(RoundedCornerShape(50))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF0E7490), Color(0xFF0EA5E9))))
+            SkinRole.CHIP -> this.clip(RoundedCornerShape(50)).background(p.card.copy(alpha = 0.9f))
+                .border(1.dp, p.accent.copy(alpha = 0.4f), RoundedCornerShape(50))
+            SkinRole.BUTTON -> this.clip(CircleShape).background(p.accent.copy(alpha = 0.12f))
+                .border(1.dp, p.accent.copy(alpha = 0.45f), CircleShape)
+            SkinRole.TILE -> this.clip(RoundedCornerShape(20.dp))
+                .background(p.accent.copy(alpha = if (active) 0.24f else 0.10f))
+                .border(1.dp, p.accent.copy(alpha = if (active) 0.85f else 0.35f), RoundedCornerShape(20.dp))
+        }
+        DexSkin.GOLD -> when (role) {
+            SkinRole.PRIMARY -> this.clip(RoundedCornerShape(14.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF6B4F10), Color(0xFFA9822B))))
+                .border(1.dp, p.primaryGlow.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+            SkinRole.CHIP -> this.clip(RoundedCornerShape(12.dp)).background(p.card)
+                .border(1.dp, p.primaryBright.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            SkinRole.BUTTON -> this.clip(RoundedCornerShape(12.dp)).background(p.primaryBright.copy(alpha = 0.08f))
+                .border(1.dp, p.primaryBright.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            SkinRole.TILE -> this.clip(RoundedCornerShape(14.dp))
+                .background(Brush.verticalGradient(listOf(p.primaryBright.copy(alpha = if (active) 0.26f else 0.10f), Color.Transparent)))
+                .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.9f else 0.4f), RoundedCornerShape(14.dp))
+        }
         DexSkin.CLASSIC -> this.clip(RoundedCornerShape(16.dp)).background(p.card).border(1.dp, p.border, RoundedCornerShape(16.dp))
     }
 }
@@ -231,6 +265,7 @@ fun skinContent(skin: DexSkin, role: SkinRole, active: Boolean = false): Color {
         }
         DexSkin.HOLO -> if (role == SkinRole.PRIMARY) Color(0xFF020617) else p.text
         DexSkin.MATRIX -> p.primaryGlow
+        DexSkin.GOLD -> if (role == SkinRole.PRIMARY) Ink else p.text
         else -> Color.White
     }
 }
@@ -248,6 +283,9 @@ fun skinIconTint(skin: DexSkin, index: Int, active: Boolean): Color {
         DexSkin.MATRIX -> p.primaryGlow
         DexSkin.SAKURA -> listOf(p.primaryGlow, p.accent, p.accent2, p.primaryBright)[index % 4]
         DexSkin.GLASS -> listOf(Color(0xFF6EE7B7), Color(0xFFC4B5FD), Color(0xFFFCD34D), Color(0xFFF9A8D4))[index % 4]
+        DexSkin.EMBER -> listOf(p.primaryBright, p.accent, p.accent2, p.primaryGlow)[index % 4]
+        DexSkin.OCEAN -> listOf(p.accent, p.primaryBright, p.primaryGlow, p.accent2)[index % 4]
+        DexSkin.GOLD -> listOf(p.primaryBright, p.primaryGlow, p.accent, p.primaryBright)[index % 4]
         DexSkin.CLASSIC -> p.primaryBright
     }
 }
@@ -255,7 +293,7 @@ fun skinIconTint(skin: DexSkin, index: Int, active: Boolean): Color {
 internal fun skinMono(skin: DexSkin): FontFamily? = when (skin) {
     DexSkin.NOTHING, DexSkin.MATRIX -> DexSkinFonts.mono
     DexSkin.ARCADE -> DexSkinFonts.pixel
-    DexSkin.CYBER, DexSkin.HOLO, DexSkin.SYNTHWAVE -> DexSkinFonts.orbitron
+    DexSkin.CYBER, DexSkin.HOLO, DexSkin.SYNTHWAVE, DexSkin.EMBER, DexSkin.GOLD -> DexSkinFonts.orbitron
     else -> null
 }
 
@@ -301,7 +339,7 @@ fun DexSkinVitalityChip(skin: DexSkin, mood: String, energy: Int, isFa: Boolean,
             DexSkin.MATRIX -> "> " + mood
             else -> mood
         }
-        Text(label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(8.dp))
         SkinSegments(skin, energy)
         Spacer(Modifier.width(7.dp))
@@ -372,7 +410,26 @@ fun DexSkinHero(
         DexSkin.SYNTHWAVE -> SynthHero(fx, sprite)
         DexSkin.MATRIX -> MatrixHero(fx, mood, energy, level, isFa, sprite)
         DexSkin.SAKURA -> SakuraHero(fx, sprite)
+        DexSkin.EMBER, DexSkin.OCEAN, DexSkin.GOLD -> GlowHero(skin, fx, sprite)
         DexSkin.CLASSIC -> Box(contentAlignment = Alignment.Center) { sprite() }
+    }
+}
+
+/** Shared hero for the warm, deep and gold skins: soft glow, one thin ring and the sprite. */
+@Composable
+private fun GlowHero(skin: DexSkin, fx: Boolean, sprite: @Composable () -> Unit) {
+    val p = skin.palette
+    val ring = rememberSpin(fx, 22000, reverse = true)
+    val pulse = rememberPulse(fx, 3200, 0.72f, 1f)
+    HeroBox(height = 256.dp) {
+        Canvas(Modifier.size(228.dp).graphicsLayer { alpha = pulse() }) {
+            drawCircle(Brush.radialGradient(listOf(p.primaryBright.copy(alpha = 0.30f), Color.Transparent)))
+        }
+        Canvas(Modifier.size(200.dp).graphicsLayer { rotationZ = ring() }) {
+            drawCircle(p.primaryBright.copy(alpha = 0.55f), style = Stroke(1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 12f))))
+            drawArc(p.accent.copy(alpha = 0.75f), 30f, 90f, false, style = Stroke(2.dp.toPx()))
+        }
+        sprite()
     }
 }
 
@@ -453,7 +510,7 @@ private fun GlassHero(mood: String, energy: Int, isFa: Boolean, focusActive: Boo
 @Composable
 private fun GlassChip(text: String) {
     Text(
-        text, color = Color.White, fontSize = 10.sp, maxLines = 1,
+        text, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))
             .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 4.dp)
     )
@@ -616,7 +673,7 @@ internal fun HoloPanel(title: String, value: String, valueColor: Color, modifier
             .border(1.dp, p.primaryBright.copy(alpha = 0.28f), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 5.dp)
     ) {
         Text(title, color = p.primaryBright.copy(alpha = 0.7f), fontSize = 9.sp)
-        Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

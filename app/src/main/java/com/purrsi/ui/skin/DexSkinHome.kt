@@ -428,7 +428,90 @@ fun DexSkinHeader(
                 DexIconPaw(size = 18.dp, tint = p.primaryGlow)
             }
         }
+        DexSkin.EMBER -> WarmSkinHeader(skin, isFa, onSettings, onStudio)
+        DexSkin.OCEAN -> OceanSkinHeader(skin, isFa, onSettings, onStudio)
+        DexSkin.GOLD -> GoldSkinHeader(skin, isFa, onSettings, onStudio)
         DexSkin.CLASSIC -> Unit
+    }
+}
+
+@Composable
+private fun WarmSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    val p = skin.palette
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(p.primaryBright.copy(alpha = 0.10f))
+                .border(1.dp, p.primaryBright.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).clickable(onClick = onSettings)
+        ) { DexIconSettings(size = 18.dp, tint = p.primaryGlow) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(
+                if (isFa) "پرسی" else "PURRSI", fontSize = 27.sp, fontFamily = if (isFa) null else DexSkinFonts.orbitron, fontWeight = FontWeight.Black,
+                style = TextStyle(
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFDBA74), Color(0xFFF97316), Color(0xFFEF4444))),
+                    shadow = Shadow(Color(0xFFF97316).copy(alpha = 0.7f), Offset.Zero, 18f)
+                )
+            )
+            Text(if (isFa) "گرم و آرام" else "SLOW BURN", color = p.primaryGlow.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 2.sp)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(p.primaryBright.copy(alpha = 0.10f))
+                .border(1.dp, p.primaryBright.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).clickable(onClick = onStudio)
+        ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
+    }
+}
+
+@Composable
+private fun OceanSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    val p = skin.palette
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.12f))
+                .border(1.dp, p.accent.copy(alpha = 0.45f), CircleShape).clickable(onClick = onSettings)
+        ) { DexIconSettings(size = 18.dp, tint = p.primaryGlow) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(
+                if (isFa) "پرسی" else "PURRSI", color = p.text, fontSize = 26.sp,
+                fontFamily = if (isFa) null else DexSkinFonts.mono, fontWeight = FontWeight.Bold, letterSpacing = 4.sp,
+                style = TextStyle(shadow = Shadow(p.primaryBright.copy(alpha = 0.8f), Offset.Zero, 20f))
+            )
+            Text(if (isFa) "جریان آرام" else "DEEP CURRENT", color = p.accent.copy(alpha = 0.8f), fontSize = 10.sp, letterSpacing = 3.sp, fontFamily = DexSkinFonts.mono)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.12f))
+                .border(1.dp, p.accent.copy(alpha = 0.45f), CircleShape).clickable(onClick = onStudio)
+        ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
+    }
+}
+
+@Composable
+private fun GoldSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit, onStudio: () -> Unit) {
+    val p = skin.palette
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(p.primaryBright.copy(alpha = 0.08f))
+                .border(1.dp, p.primaryGlow.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).clickable(onClick = onSettings)
+        ) { DexIconSettings(size = 18.dp, tint = p.primaryGlow) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(
+                if (isFa) "پرسی" else "PURRSI", fontSize = 24.sp, fontFamily = if (isFa) null else DexSkinFonts.orbitron, fontWeight = FontWeight.Bold,
+                letterSpacing = 5.sp,
+                style = TextStyle(
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFFF1C1), Color(0xFFE9C46A), Color(0xFFB08D57))),
+                    shadow = Shadow(Color(0xFFE9C46A).copy(alpha = 0.5f), Offset.Zero, 16f)
+                )
+            )
+            Text(if (isFa) "نسخهٔ لوکس" else "LUXE EDITION", color = p.muted, fontSize = 9.sp, letterSpacing = 3.sp, fontFamily = DexSkinFonts.mono)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(p.primaryBright.copy(alpha = 0.08f))
+                .border(1.dp, p.primaryGlow.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).clickable(onClick = onStudio)
+        ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
     }
 }
 
@@ -620,7 +703,10 @@ private fun Modifier.tabThumb(skin: DexSkin): Modifier {
         DexSkin.SYNTHWAVE -> this.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFFDB2777), Color(0xFFF97316))))
         DexSkin.MATRIX -> this.background(p.primary.copy(alpha = 0.45f))
         DexSkin.SAKURA -> this.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFFDB2777), Color(0xFFF472B6))))
-        DexSkin.CLASSIC -> this.clip(RoundedCornerShape(9.dp)).background(p.primary)
+        DexSkin.EMBER -> this.clip(RoundedCornerShape(14.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFC2410C), Color(0xFFEF4444))))
+        DexSkin.OCEAN -> this.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFF0E7490), Color(0xFF22D3EE))))
+        DexSkin.GOLD -> this.clip(RoundedCornerShape(10.dp)).background(Brush.horizontalGradient(listOf(Color(0xFFB08D57), Color(0xFFF4D58D))))
+        else -> this.clip(RoundedCornerShape(9.dp)).background(p.primary)
     }
 }
 
@@ -629,6 +715,7 @@ private fun tabThumbContent(skin: DexSkin): Color = when (skin) {
     DexSkin.BRUTAL -> Color(0xFFFFD23F)
     DexSkin.MATRIX -> skin.palette.primaryGlow
     DexSkin.HOLO -> skin.palette.text
+    DexSkin.OCEAN, DexSkin.GOLD -> Color(0xFF0A0803)
     else -> Color.White
 }
 
@@ -982,7 +1069,7 @@ private fun ColumnScope.ArcadeHome(s: DexHomeState, a: DexHomeActions) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.weight(1f).height(46.dp).pixelBox(if (sel) Color(0xFFFFD23F) else Color(0xFF2B2A6B)).clickable(onClick = click)
-                    ) { Text(label, color = if (sel) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    ) { Text(label, color = if (sel) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
         }
@@ -1055,7 +1142,7 @@ private fun ColumnScope.BrutalHome(s: DexHomeState, a: DexHomeActions, sprite: @
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.weight(1f).height(68.dp).brutalBox(colors[r * 2 + c], radius = 18.dp, offset = 5.dp).clickable(onClick = ti.onClick)
                     ) {
-                        Text(ti.label, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                        Text(ti.label, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.width(8.dp))
                         ti.icon(Ink, 22.dp)
                     }
@@ -1155,7 +1242,7 @@ fun DexSkinDock(
             ) {
                 DexIconBolt(size = 18.dp, tint = Color.Black)
                 Spacer(Modifier.width(8.dp))
-                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             CyberDockBtn(onStudio, studioOpen) { pawIcon(p.primaryBright) }
         }
@@ -1186,7 +1273,7 @@ fun DexSkinDock(
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (petActive) Color(0xFFD71921) else Color(0xFF9A9A9A)))
                 Spacer(Modifier.width(9.dp))
-                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(petLabel, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1201,7 +1288,7 @@ fun DexSkinDock(
             Row(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f).height(60.dp).brutalBox(Ink, radius = 22.dp, shadow = Color(0xFFFF5CA8), offset = 6.dp).clickable(onClick = onPet)
-            ) { Text("$petLabel ", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1) }
+            ) { Text("$petLabel ", color = Color(0xFFFFD23F), fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(60.dp).brutalBox(Color(0xFFB8FF3C), radius = 20.dp, offset = 5.dp).clickable(onClick = onMic)
@@ -1233,7 +1320,7 @@ fun DexSkinDock(
                 ) {
                     if (skin == DexSkin.MATRIX) Text(">_", color = priFg, fontSize = 13.sp, fontFamily = DexSkinFonts.mono) else markIcon(priFg)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, studioOpen).clickable(onClick = onStudio)) { pawIcon(btnFg) }
             }
@@ -1267,7 +1354,7 @@ private fun HoloSidePill(label: String, active: Boolean, onClick: () -> Unit, mo
         contentAlignment = Alignment.Center,
         modifier = modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(50)).background(p.primaryBright.copy(alpha = if (active) 0.16f else 0.04f))
             .border(1.dp, p.primaryBright.copy(alpha = if (active) 0.8f else 0.3f), RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick)
-    ) { Text(label, color = if (active) p.primaryBright else p.text.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(label, color = if (active) p.primaryBright else p.text.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable

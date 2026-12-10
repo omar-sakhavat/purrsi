@@ -61,6 +61,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -85,8 +87,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.purrsi.actions.PurrsiActionExecutor
 import com.purrsi.data.PurrsiPreferences
 import com.purrsi.data.PurrsiPose
+import com.purrsi.feature.island.DexTimers
 import com.purrsi.data.NowPlayingInfo
 import com.purrsi.live.LiveState
 import kotlinx.coroutines.coroutineScope
@@ -149,7 +153,8 @@ private fun islandFont(isFa: Boolean): androidx.compose.ui.text.font.FontFamily 
  * - Gooey spring morph between every state (width / height / corner animate together, with overshoot).
  * - Compact live activities with leading + trailing content: live waveform while listening/speaking,
  *   shimmer while thinking, spinner while connecting, focus ring + timer, media equalizer.
- * - "Split" island: a second activity detaches into its own bubble next to the pill.
+ * - "Split" island: a second activity detaches into its own bubble next to the pill, and (v14.4, iOS 27
+ *   style) a third activity gets its own bubble too — up to three live activities at once.
  * - Events (charging, silent mode, headphones, notifications, reminders…) pop the island open briefly.
  * - Tap = expand / collapse (instant — no double-tap delay), long-press = voice, swipe down = drop cat
  *   or expand, swipe up = collapse. Tap outside collapses (handled by the service window).
@@ -257,6 +262,14 @@ fun DynamicIslandNotchBar(
         captionsActive = captions?.active == true,
         recordingActive = recording?.recording == true
     )
+    // v14.4: iOS 27 lets the island show three live activities — the third one gets its own bubble.
+    val tertiary = DexIslandModel.tertiaryMode(
+        primary, secondary, focusRemainingSecs, mediaPlaying,
+        prayerSoon = prayerCountdown != null,
+        navActive = nav != null, clockActive = clock?.active == true, downloadActive = download != null,
+        captionsActive = captions?.active == true,
+        recordingActive = recording?.recording == true
+    )
     val islandSize = DexIslandModel.sizeFor(primary, hasMedia, hasFocus)
     // v13.6.1: never wider than the screen, and give large system fonts room so tiles never clip
     val screenConfig = LocalConfiguration.current
@@ -280,11 +293,12 @@ fun DynamicIslandNotchBar(
     val targetW = (islandSize.widthDp + if (bumpBoost && primary != IslandMode.EXPANDED) 26f else 0f)
         .coerceAtMost(maxIslandW)
     val textGrow = when (primary) {
-        IslandMode.EXPANDED -> 52f * (fontScale - 1f)   // header + two tile labels
+        IslandMode.EXPANDED -> 96f * (fontScale - 1f)   // header + three tile labels
         IslandMode.EVENT -> 26f * (fontScale - 1f)
         else -> 0f
     }.coerceAtLeast(0f)
-    val expandedCompactHeight = 144f + (if (hasMedia) 52f else 0f) + (if (hasFocus) 10f else 0f) + 30f * (fontScale - 1f).coerceAtLeast(0f)
+    // v14.4: 236 leaves room for the quick-timer / torch row on short screens.
+    val expandedCompactHeight = 236f + (if (hasMedia) 46f else 0f) + (if (hasFocus) 10f else 0f) + 34f * (fontScale - 1f).coerceAtLeast(0f)
     val targetH = (if (compactExpanded) expandedCompactHeight else islandSize.heightDp + textGrow + if (bumpBoost && primary != IslandMode.EXPANDED) 6f else 0f)
         .coerceAtMost(maxIslandH)
     val targetCorner = if (primary == IslandMode.EXPANDED) 30f else minOf(targetH / 2f, 30f)
@@ -292,12 +306,12 @@ fun DynamicIslandNotchBar(
     // v13.7.1: the split bubble must never push the pill sideways (that was the "jerk to the left" when an event
     // arrived or the island was tapped while music/focus was running). Reserve its slot symmetrically on BOTH sides
     // so the pill stays exactly centred, and keep the slot until the bubble's exit animation has finished.
-    val wantSlot = secondary != null
-    var slotHold by remember { mutableStateOf(wantSlot) }
-    LaunchedEffect(wantSlot) {
-        if (wantSlot) slotHold = true else { delay(260L); slotHold = false }
+    val wantSlots = (if (secondary != null) 1 else 0) + (if (tertiary != null) 1 else 0)
+    var slotHold by remember { mutableStateOf(wantSlots) }
+    LaunchedEffect(wantSlots) {
+        if (wantSlots > slotHold) slotHold = wantSlots else { delay(260L); slotHold = wantSlots }
     }
-    val slotW = if (wantSlot || slotHold) 36f else 0f
+    val slotW = 36f * maxOf(wantSlots, slotHold)
 
     val wAnim = remember { Animatable(targetW) }
     val hAnim = remember { Animatable(targetH) }
@@ -332,6 +346,9 @@ fun DynamicIslandNotchBar(
         label = "islandPress"
     )
     var pullPx by remember { mutableFloatStateOf(0f) }
+
+    // v14.4: a small haptic tick on every island touch, like the system island.
+    val haptics = LocalHapticFeedback.current
 
     val accent = accentFor(primary, islandEvent?.kind)
 
@@ -385,6 +402,7 @@ fun DynamicIslandNotchBar(
                                         pressed = false
                                     },
                                     onTap = { pos ->
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         when (primary) {
                                             IslandMode.GAME -> onGameTap(
                                                 pos.x / size.width.coerceAtLeast(1),
@@ -399,6 +417,7 @@ fun DynamicIslandNotchBar(
                                         }
                                     },
                                     onLongPress = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         when (primary) {
                                             IslandMode.CLOCK -> onClockLongPress()
                                             IslandMode.CAPTIONS -> onCaptionsLongPress()
@@ -462,6 +481,7 @@ fun DynamicIslandNotchBar(
                                     mode = mode, isFa = isFa, liveState = liveState,
                                     amplitude = amplitude, focusRemainingSecs = focusRemainingSecs,
                                     nowPlaying = nowPlaying, statusText = transientStatus,
+                                    batteryPct = batteryPct, isCharging = isCharging,
                                     prayerCountdown = prayerCountdown,
                                     tasbih = tasbih,
                                     clock = clock, nav = nav, download = download, downloadCount = downloadCount,
@@ -486,7 +506,7 @@ fun DynamicIslandNotchBar(
                         }
                     }
 
-                    // ===================== Split bubble (2nd activity) =====================
+                    // ===================== Split bubbles (2nd + 3rd activity, iOS 27 style) =====================
                     AnimatedVisibility(
                         visible = secondary != null,
                         modifier = Modifier.offset {
@@ -500,49 +520,84 @@ fun DynamicIslandNotchBar(
                         exit = fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.2f) +
                             slideOutHorizontally(tween(160)) { -it }
                     ) {
-                        Row {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(IslandBlack)
-                                    .then(
-                                        if (IslandSpec.border == com.purrsi.ui.skin.IslandBorderStyle.NONE) Modifier
-                                        else Modifier.islandBorder(IslandSpec, accentFor(secondary ?: IslandMode.IDLE, null), CircleShape)
-                                    )
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null
-                                    ) { onToggleExpand() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                when (secondary) {
-                                    IslandMode.FOCUS -> FocusRing(
-                                        progress = DexIslandModel.focusProgress(
-                                            focusRemainingSecs,
-                                            PurrsiPreferences.getFocusDurationMinutes(context)
-                                        ),
-                                        size = 18.dp
-                                    )
-                                    IslandMode.MEDIA -> EqualizerBars(playing = mediaPlaying, color = IslandBlue, barCount = 3, width = 14.dp, height = 12.dp)
-                                    IslandMode.PRAYER -> Text(
-                                        text = DexBidi.num(prayerCountdown?.minutesLeft ?: 0, isFa),
-                                        color = IslandTeal,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    IslandMode.CLOCK -> ClockBubble(clock, isFa)
-                                    IslandMode.NAV -> NavArrow(nav, 17.dp)
-                                    IslandMode.DOWNLOAD -> LiveRing(((download?.pct ?: 0).coerceAtLeast(0)) / 100f, IslandBlue, 18.dp)
-                                    IslandMode.CAPTIONS -> Text("CC", color = IslandTeal, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                                    IslandMode.RECORDING -> RecDot(9.dp)
-                                    else -> {}
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IslandBubble(
+                                mode = secondary ?: IslandMode.IDLE,
+                                isFa = isFa, focusRemainingSecs = focusRemainingSecs,
+                                prayerCountdown = prayerCountdown, clock = clock, nav = nav,
+                                download = download, captions = captions, mediaPlaying = mediaPlaying,
+                                onClick = onToggleExpand
+                            )
+                            if (tertiary != null) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                IslandBubble(
+                                    mode = tertiary,
+                                    isFa = isFa, focusRemainingSecs = focusRemainingSecs,
+                                    prayerCountdown = prayerCountdown, clock = clock, nav = nav,
+                                    download = download, captions = captions, mediaPlaying = mediaPlaying,
+                                    onClick = onToggleExpand
+                                )
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * v14.4 — one detached activity bubble (2nd or 3rd live activity next to the pill).
+ */
+@Composable
+private fun IslandBubble(
+    mode: IslandMode,
+    isFa: Boolean,
+    focusRemainingSecs: Int,
+    prayerCountdown: com.purrsi.feature.today.DexPrayerCountdown?,
+    clock: com.purrsi.feature.island.ClockState?,
+    nav: com.purrsi.feature.island.DexNav?,
+    download: com.purrsi.feature.island.DexDownload?,
+    captions: com.purrsi.feature.translate.CaptionState?,
+    mediaPlaying: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(IslandBlack)
+            .then(
+                if (IslandSpec.border == com.purrsi.ui.skin.IslandBorderStyle.NONE) Modifier
+                else Modifier.islandBorder(IslandSpec, accentFor(mode, null), CircleShape)
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        when (mode) {
+            IslandMode.FOCUS -> FocusRing(
+                progress = DexIslandModel.focusProgress(
+                    focusRemainingSecs,
+                    PurrsiPreferences.getFocusDurationMinutes(androidx.compose.ui.platform.LocalContext.current)
+                ),
+                size = 18.dp
+            )
+            IslandMode.MEDIA -> EqualizerBars(playing = mediaPlaying, color = IslandBlue, barCount = 3, width = 14.dp, height = 12.dp)
+            IslandMode.PRAYER -> Text(
+                text = DexBidi.num(prayerCountdown?.minutesLeft ?: 0, isFa),
+                color = IslandTeal,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+            IslandMode.CLOCK -> ClockBubble(clock, isFa)
+            IslandMode.NAV -> NavArrow(nav, 17.dp)
+            IslandMode.DOWNLOAD -> LiveRing(((download?.pct ?: 0).coerceAtLeast(0)) / 100f, IslandBlue, 18.dp)
+            IslandMode.CAPTIONS -> Text("CC", color = IslandTeal, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            IslandMode.RECORDING -> RecDot(9.dp)
+            else -> {}
         }
     }
 }
@@ -601,6 +656,8 @@ private fun CompactIsland(
     focusRemainingSecs: Int,
     nowPlaying: NowPlayingInfo?,
     statusText: String?,
+    batteryPct: Int = -1,
+    isCharging: Boolean = false,
     prayerCountdown: com.purrsi.feature.today.DexPrayerCountdown? = null,
     tasbih: com.purrsi.feature.today.TasbihState? = null,
     clock: com.purrsi.feature.island.ClockState? = null,
@@ -787,7 +844,17 @@ private fun CompactIsland(
                     color = IslandRed, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = if (isFa) dexFontFamily(true) else FontFamily.Monospace
                 )
             }
-            IslandMode.CAT -> Box(Modifier.size(6.dp).clip(CircleShape).background(IslandGreen.copy(alpha = 0.85f)))
+            // v14.4: a charging phone shows the level right on the resting island (no event needed).
+            IslandMode.CAT, IslandMode.IDLE -> if (isCharging && batteryPct in 0..100) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    DexIconBolt(size = 11.dp, tint = IslandGreen)
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text(
+                        text = DexBidi.num(batteryPct, isFa) + (if (isFa) "٪" else "%"),
+                        color = IslandGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+            } else Box(Modifier.size(6.dp).clip(CircleShape).background(IslandGreen.copy(alpha = 0.85f)))
             IslandMode.VOICE_ERROR -> Box(Modifier.size(6.dp).clip(CircleShape).background(IslandRed))
             IslandMode.STATUS -> Box(Modifier.size(6.dp).clip(CircleShape).background(IslandPurple))
             else -> Box(Modifier.size(6.dp).clip(CircleShape).background(IslandViolet.copy(alpha = 0.7f)))
@@ -924,6 +991,8 @@ private fun ExpandedIsland(
     val context = LocalContext.current
     val voiceOn = liveState == LiveState.LISTENING || liveState == LiveState.SPEAKING ||
         liveState == LiveState.THINKING || liveState == LiveState.CONNECTING
+    // v14.4: torch state is owned by the action executor, so the tile stays in sync with voice commands.
+    var torchOn by remember { mutableStateOf(PurrsiActionExecutor.isTorchCurrentlyOn) }
     CompositionLocalProvider(LocalLayoutDirection provides if (isFa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(
             modifier = Modifier
@@ -1080,8 +1149,26 @@ private fun ExpandedIsland(
                     DexIconEye(size = 15.dp, tint = IslandAmber)
                 }
             }
+            // v14.4: the buttons people reach for most — quick timers and the torch.
+            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp), modifier = Modifier.fillMaxWidth()) {
+                QuickTimerTile(1, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 60_000L) }
+                QuickTimerTile(5, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 5 * 60_000L) }
+                QuickTimerTile(10, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 10 * 60_000L) }
+                IslandTile(if (isFa) "چراغ" else "Torch", torchOn, IslandAmber, Modifier.weight(1f), {
+                    torchOn = PurrsiActionExecutor.toggleTorchDirect(context)
+                }, compact = compact) { DexIconTorch(size = 15.dp, tint = IslandAmber) }
+            }
         }
     }
+}
+
+/** One-tap timer preset inside the expanded island. */
+@Composable
+private fun QuickTimerTile(mins: Int, isFa: Boolean, modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
+    IslandTile(
+        label = if (isFa) DexBidi.num(mins, true) + " دقیقه" else "$mins min",
+        active = false, accent = IslandOrange, modifier = modifier, onClick = onClick, compact = compact
+    ) { DexIconClock(size = 15.dp, tint = IslandOrange) }
 }
 
 @Composable
@@ -1094,13 +1181,17 @@ private fun IslandTile(
     compact: Boolean = false,
     icon: @Composable () -> Unit
 ) {
+    val haptics = LocalHapticFeedback.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(if (active) accent.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.05f))
             .border(1.dp, if (active) accent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.07f), RoundedCornerShape(14.dp))
-            .clickable { onClick() }
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(vertical = if (compact) 4.dp else 7.dp)
     ) {
         Box(

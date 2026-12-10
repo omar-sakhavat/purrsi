@@ -27,6 +27,9 @@ fun dexShape(r: Dp): Shape = when (DexSkinState.skin) {
     DexSkin.HOLO -> RoundedCornerShape(r.coerceAtMost(12.dp))
     DexSkin.MATRIX -> RoundedCornerShape(2.dp)
     DexSkin.SAKURA -> RoundedCornerShape(r * 1.5f)
+    DexSkin.EMBER -> RoundedCornerShape(r * 1.2f)
+    DexSkin.OCEAN -> RoundedCornerShape(r * 1.6f)
+    DexSkin.GOLD -> RoundedCornerShape(r * 0.8f)
 }
 
 /** Skin-aware replacement for RoundedCornerShape(50) / percent pills. */

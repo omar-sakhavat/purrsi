@@ -122,7 +122,7 @@ class DexTodayWidgetProvider : AppWidgetProvider() {
             val dateLine = if (isFa) DexCalendar.fullDate(cal, afghan)
             else java.text.SimpleDateFormat("EEE, d MMM yyyy", Locale.US).format(cal.time)
             val sub = if (isFa) "${DexCalendar.weekdays[cal.get(Calendar.DAY_OF_WEEK) - 1]}، ${DexHijri.format(hijri, true)}"
-            else "${DexCalendar.fullDate(cal, afghan)} · ${DexHijri.format(hijri, false)}"
+            else "${DexCalendar.fullDate(cal, afghan, isFa = false)} · ${DexHijri.format(hijri, false)}"
 
             val nextLabel = when {
                 slot == PrayerSlot.SUNRISE -> if (isFa) "تا طلوع آفتاب" else "Sunrise in"
