@@ -24,6 +24,17 @@ class V1429PolishTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
+    fun agentConfirmsUnknownTargetsAndHonorsModelSafetyFlag() {
+        assertTrue(DexAgent.isSensitive("", false))
+        assertTrue(DexAgent.isSensitive("(no label)", false))
+        assertTrue(DexAgent.isSensitive("Search", true))
+        assertFalse(DexAgent.isSensitive("Search", false))
+        assertFalse(DexAgent.isSensitive("Back", false))
+        assertTrue(DexAgent.isSensitive("Send", false))
+        assertTrue(DexAgent.isSensitive("Delete", false))
+    }
+
+    @Test
     fun verifyDoneUsesPhoneEvidence() {
         val tg = setOf("org.telegram.messenger", "org.telegram.messenger.web")
         assertEquals("ok", DexAgent.verifyDone(2, true, tg, "org.telegram.messenger.web"))
