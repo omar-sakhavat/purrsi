@@ -975,14 +975,8 @@ Only output an [ACTION:...] tag when genuinely appropriate!
             "tap_on_screen" -> executeCommand(context, "TAP", args?.optString("label", "").orEmpty(), onSpecialEffect) ?: "OK"
             "scroll_screen" -> executeCommand(context, "SCROLL", args?.optString("direction", "DOWN").orEmpty(), onSpecialEffect) ?: "OK"
             "type_text" -> executeCommand(context, "TYPE", args?.optString("text", "").orEmpty(), onSpecialEffect) ?: "OK"
-            "read_screen_text" -> {
-                val pc = com.purrsi.feature.control.DexPhoneControl
-                when {
-                    pc.locked(context) -> if (isFa) "گوشی قفل است." else "The phone is locked."
-                    else -> pc.screenTextOrNull(context)?.take(3_000)
-                        ?: executeCommand(context, "SEE_SCREEN", "", onSpecialEffect) ?: "—"
-                }
-            }
+            "read_screen_text" -> executeCommand(context, "READ_SCREEN", "", onSpecialEffect)
+                ?: if (isFa) "متن صفحه در دسترس نیست." else "Screen text is unavailable."
             "phone_setting" -> {
                 val setting = args?.optString("setting", "").orEmpty().trim().uppercase()
                 val value = args?.optString("value", "").orEmpty().trim().uppercase()

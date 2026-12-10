@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.purrsi.data.PurrsiPose
 import com.purrsi.feature.control.DexAgent
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.live.GeminiRegionCloakEngine
 import com.purrsi.ui.DexIdleSaver
 import org.junit.Assert.assertEquals
@@ -12,10 +13,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import javax.crypto.spec.SecretKeySpec
 
 /** v14.2.9 — VerifyLoop, settings quick link, idle saver, parked dead proxy nodes. */
 @RunWith(RobolectricTestRunner::class)
@@ -24,7 +27,26 @@ class V1429PolishTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    @Before fun installTestKeystore() = TestSecretBox.install()
+    @Before
+    fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After
+    fun clearSecretKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
+
+    @Test
+    fun agentConfirmsUnknownTargetsAndHonorsModelSafetyFlag() {
+        assertTrue(DexAgent.isSensitive("", false))
+        assertTrue(DexAgent.isSensitive("(no label)", false))
+        assertTrue(DexAgent.isSensitive("Search", true))
+        assertFalse(DexAgent.isSensitive("Search", false))
+        assertFalse(DexAgent.isSensitive("Back", false))
+        assertTrue(DexAgent.isSensitive("Send", false))
+        assertTrue(DexAgent.isSensitive("Delete", false))
+    }
 
     @Test
     fun verifyDoneUsesPhoneEvidence() {

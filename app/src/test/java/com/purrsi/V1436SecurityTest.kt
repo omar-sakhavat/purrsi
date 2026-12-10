@@ -33,6 +33,16 @@ class V1436SecurityTest {
         DexSecretBox.keyProviderForTests = null
     }
 
+    @Test fun aiScreenReadingRequiresConfirmationAndPhoneAccessSwitch() {
+        val pc = com.purrsi.feature.control.DexPhoneControl
+        assertTrue(pc.CMDS.contains("READ_SCREEN"))
+        assertTrue(pc.PRIVATE_CMDS.contains("READ_SCREEN"))
+        assertEquals(com.purrsi.feature.control.PhoneGroup.VOICE, pc.groupOf("READ_SCREEN"))
+        assertTrue(pc.needsAiConfirm("READ_SCREEN", driving = false))
+        listOf("READ_SMS", "READ_MSGS", "CLIP", "LAST_PHOTO", "WHERE", "CALENDAR", "USAGE", "CALL_LOG", "CONTACT_NUM", "GEO", "STEPS", "DATA", "NOTIF")
+            .forEach { assertTrue("$it must be confirmed when requested by AI", pc.needsAiConfirm(it, driving = false)) }
+    }
+
     @Test fun launchTokenIsStableRandomAndRequired() {
         val t = DexLaunchGuard.token(ctx)
         assertTrue(t.length >= 32)
@@ -119,6 +129,34 @@ class V1436SecurityTest {
         val compact = org.json.JSONArray(PurrsiPreferences.capChatHistoryJson(oversizedLast, maxLength = 800))
         assertEquals(1, compact.length())
         assertTrue(compact.getJSONObject(0).getString("text").length < 5_000)
+    }
+
+    @Test fun chatHistoryIsEncryptedAtRestAndLegacyHistoryMigrates() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val json = """[{"id":"1","isUser":true,"text":"private conversation text"}]"""
+
+        PurrsiPreferences.setSavedChatHistoryJson(ctx, json)
+        val stored = prefs.getString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(stored))
+        assertFalse(stored.contains("private conversation text"))
+        assertEquals(json, PurrsiPreferences.getSavedChatHistoryJson(ctx))
+
+        prefs.edit().putString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, json).commit()
+        assertEquals(json, PurrsiPreferences.getSavedChatHistoryJson(ctx))
+        assertTrue(DexSecretBox.isSealed(prefs.getString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, "") ?: ""))
+    }
+
+    @Test fun chatHistoryKeystoreFailureNeverStoresOrKeepsPlaintext() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val json = """[{"text":"private conversation text"}]"""
+
+        PurrsiPreferences.setSavedChatHistoryJson(ctx, json)
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_CHAT_HISTORY_JSON))
+
+        prefs.edit().putString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, json).commit()
+        assertEquals("", PurrsiPreferences.getSavedChatHistoryJson(ctx))
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_CHAT_HISTORY_JSON))
     }
 
     @Test fun secretEncryptionNeverFallsBackToPlaintext() {

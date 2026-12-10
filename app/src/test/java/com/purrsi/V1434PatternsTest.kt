@@ -2,6 +2,7 @@ package com.purrsi
 
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.feature.control.DexControlIntents
 import com.purrsi.feature.control.DexMedia
 import com.purrsi.feature.control.DexPhoneControl
@@ -18,18 +19,19 @@ import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import org.json.JSONObject
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Collections
 import java.util.concurrent.TimeUnit
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * v14.3.4 — patterns from Siri / Bixby / Google: streaming chat (SSE), hedged requests over a REAL OkHttp stack
@@ -40,11 +42,16 @@ import java.util.concurrent.TimeUnit
 class V1434PatternsTest {
 
     private val ctx get() = ApplicationProvider.getApplicationContext<android.app.Application>()
-
-    @Before fun installTestKeystore() = TestSecretBox.install()
     private var server: MockWebServer? = null
 
-    @After fun stop() { runCatching { server?.shutdown() } }
+    @Before fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After fun stop() {
+        runCatching { server?.shutdown() }
+        DexSecretBox.keyProviderForTests = null
+    }
 
     private fun chunk(text: String, last: Boolean = false, thought: Boolean = false): String {
         val part = JSONObject().put("text", text).apply { if (thought) put("thought", true) }
@@ -112,7 +119,7 @@ class V1434PatternsTest {
         }
         val seen = Collections.synchronizedList(mutableListOf<String>())
         val r = GeminiRegionCloakEngine.executeGeminiPost(ctx, "/v1beta/models/gemini-3.8-flash-s1:streamGenerateContent?alt=sse",
-            "AIzaSyA1b2C3d4E5f6G7h8I9j0K_LmNoPqRs-TU", "{}", null) { seen += it }
+            "testkey", "{}", null) { seen += it }
         val resp = r.getOrThrow()
         assertTrue(resp.isSuccessful)
         assertEquals("سلام سارا جان!", GeminiChatClient.extractGeminiText(resp.body))
@@ -129,7 +136,7 @@ class V1434PatternsTest {
             else MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) // connected, never answers (the 3.8-flash hang)
         }
         val t0 = System.currentTimeMillis()
-        val h = GeminiRegionCloakEngine.executeGeminiPostHedged(ctx, "AIzaSyA1b2C3d4E5f6G7h8I9j0K_LmNoPqRs-TU", "gemini-3.8-flash-n1", "{}",
+        val h = GeminiRegionCloakEngine.executeGeminiPostHedged(ctx, "testkey", "gemini-3.8-flash-n1", "{}",
             "gemini-3.5-flash-lite-n1", "{}", hedgeAfterMs = 1_000)
         val took = System.currentTimeMillis() - t0
         assertEquals("gemini-3.5-flash-lite-n1", h.model)

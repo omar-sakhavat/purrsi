@@ -3,16 +3,19 @@ package com.purrsi
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.data.QuickNoteItem
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * [testing-setup] skill: unit tests for business logic (vault portability), not Activities.
@@ -31,7 +34,14 @@ class PurrsiVaultPortabilityTest {
         get() = ApplicationProvider.getApplicationContext()
 
     @Before
-    fun installTestKeystore() = TestSecretBox.install()
+    fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After
+    fun clearSecretKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
 
     private fun wipeVaultState() {
         PurrsiPreferences.clearMemories(context)
