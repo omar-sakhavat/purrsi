@@ -961,7 +961,7 @@ object PurrsiPreferences {
                 prefs.edit().remove(KEY_LATEST_NOTIF_ALERT).apply()
             }
         }
-        if (stored.isBlank()) return emptyList
+        if (stored.isBlank()) return emptyList()
         val raw = if (DexSecretBox.isSealed(stored)) {
             DexSecretBox.open(stored)
         } else {
