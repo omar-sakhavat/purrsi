@@ -44,10 +44,18 @@ fun DexRetroSprite(
     modifier: Modifier = Modifier,
     dotColor: Color = Color.White,
     offDotColor: Color = Color(0xFF161616),
-    pixelShadow: Color = Color(0xFF0A0A20)
+    pixelShadow: Color = Color(0xFF0A0A20),
+    /** v14.3.7: 0 keeps the default grid; the theme card asks for a coarser grid so the cat reads at 46dp. */
+    gridOverride: Int = 0
 ) {
     val context = LocalContext.current
-    val grid = if (style == RetroStyle.DOTS) 34 else 46
+    val grid = when {
+        gridOverride > 0 -> gridOverride
+        style == RetroStyle.PIXELS -> 46
+        // v14.3.7: on the big home stage 34 cells made every dot huge, so the cat looked like a grey smear.
+        sizeDp >= 140.dp -> 52
+        else -> 34
+    }
     val spec = remember(pose, liveState) {
         runCatching { Purrsi3DAtlasEngine.specForPose(pose, liveState, isLoadingChat = false, facingLeft = false, sustainPhase = true) }.getOrNull()
     }
