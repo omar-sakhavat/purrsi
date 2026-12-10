@@ -6,12 +6,10 @@
 import hashlib, json, os, re, sys, urllib.error, urllib.request
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-ABI_FILES = (("arm64-v8a", 1), ("armeabi-v7a", 2))
-
 
 def gradle_versions():
     s = open(os.path.join(ROOT, "app", "build.gradle.kts"), encoding="utf-8").read()
-    vc = int(re.search(r"versionCode\\s*=\\s*(\\d+)", s).group(1))
+    vc = int(re.search(r"versionCode\s*=\s*(\d+)", s).group(1))
     vn = re.search(r'versionName\\s*=\\s*"([^"]+)"', s).group(1)
     return vc, vn
 
