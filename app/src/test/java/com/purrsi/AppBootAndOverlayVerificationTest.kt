@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.purrsi.actions.PurrsiActionExecutor
 import com.purrsi.audio.PurrsiSoundEngine
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.data.PurrsiAccessory
 import com.purrsi.data.PurrsiPose
 import com.purrsi.data.GeminiChatModel
@@ -33,6 +34,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -43,11 +46,22 @@ import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowSettings
 import java.time.Duration
+import javax.crypto.spec.SecretKeySpec
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34, 35], application = DexApplication::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppBootAndOverlayVerificationTest {
+
+    @Before
+    fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After
+    fun clearSecretKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
 
     @Suppress("DEPRECATION")
     private fun pumpFrames(ms: Long = 128L) {

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
@@ -72,6 +73,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -564,17 +566,34 @@ private fun IslandBubble(
 ) {
     Box(
         modifier = Modifier
-            .size(30.dp)
+            .size(48.dp)
+            .semantics {
+                contentDescription = when (mode) {
+                    IslandMode.FOCUS -> if (isFa) "تمرکز" else "Focus"
+                    IslandMode.MEDIA -> if (isFa) "رسانه در حال پخش" else "Media playing"
+                    IslandMode.PRAYER -> if (isFa) "زمان باقی‌مانده تا نماز" else "Prayer countdown"
+                    IslandMode.CLOCK -> if (isFa) "تایمر یا کرنومتر" else "Timer or stopwatch"
+                    IslandMode.NAV -> if (isFa) "مسیریابی" else "Navigation"
+                    IslandMode.DOWNLOAD -> if (isFa) "پیشرفت دانلود" else "Download progress"
+                    IslandMode.CAPTIONS -> if (isFa) "زیرنویس زنده" else "Live captions"
+                    IslandMode.RECORDING -> if (isFa) "ضبط صدا" else "Voice recording"
+                    else -> if (isFa) "فعالیت زنده" else "Live activity"
+                }
+                role = Role.Button
+            }
+            .clickable(
+                role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(9.dp)
             .clip(CircleShape)
             .background(IslandBlack)
             .then(
                 if (IslandSpec.border == com.purrsi.ui.skin.IslandBorderStyle.NONE) Modifier
                 else Modifier.islandBorder(IslandSpec, accentFor(mode, null), CircleShape)
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onClick() },
+            ),
         contentAlignment = Alignment.Center
     ) {
         when (mode) {
@@ -1154,6 +1173,7 @@ private fun ExpandedIsland(
                 QuickTimerTile(1, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 60_000L) }
                 QuickTimerTile(5, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 5 * 60_000L) }
                 QuickTimerTile(10, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 10 * 60_000L) }
+                QuickTimerTile(25, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 25 * 60_000L) }
                 IslandTile(if (isFa) "چراغ" else "Torch", torchOn, IslandAmber, Modifier.weight(1f), {
                     torchOn = PurrsiActionExecutor.toggleTorchDirect(context)
                 }, compact = compact) { DexIconTorch(size = 15.dp, tint = IslandAmber) }
@@ -1188,10 +1208,15 @@ private fun IslandTile(
             .clip(RoundedCornerShape(14.dp))
             .background(if (active) accent.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.05f))
             .border(1.dp, if (active) accent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.07f), RoundedCornerShape(14.dp))
-            .clickable {
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+            }
+            .clickable(role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
+            .heightIn(min = 48.dp)
             .padding(vertical = if (compact) 4.dp else 7.dp)
     ) {
         Box(
@@ -1211,8 +1236,8 @@ private fun RoundIslandBtn(label: String, onClick: () -> Unit, big: Boolean = fa
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(if (compact) 38.dp else 48.dp)
-            .semantics { contentDescription = label }
+            .size(48.dp)
+            .semantics { contentDescription = label; role = Role.Button }
             .clickable(role = Role.Button, onClick = onClick)
     ) {
         Box(

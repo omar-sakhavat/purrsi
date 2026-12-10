@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -68,6 +69,7 @@ import com.purrsi.data.QuickNoteItem
 import com.purrsi.data.SmartModePreset
 import com.purrsi.data.SmartReminderItem
 import com.purrsi.live.GeminiChatClient
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -115,7 +117,12 @@ fun PurrsiWorkspaceHub(
     var reminders by remember { mutableStateOf(PurrsiPreferences.getSmartReminders(context)) }
     var customRoutines by remember { mutableStateOf(PurrsiPreferences.getCustomRoutines(context)) }
     var torchOn by remember { mutableStateOf(PurrsiActionExecutor.isTorchCurrentlyOn) }
-    val batteryPct = remember { PurrsiActionExecutor.getBatteryPercent(context) }
+    val batteryPct by produceState(initialValue = PurrsiActionExecutor.getBatteryPercent(context)) {
+        while (true) {
+            delay(60_000L)
+            value = PurrsiActionExecutor.getBatteryPercent(context)
+        }
+    }
 
     val topics = remember(isFa) {
         if (isFa) listOf("کار عمیق", "کدنویسی", "مطالعه", "مرور سریع")
@@ -286,10 +293,12 @@ fun PurrsiWorkspaceHub(
                         ) {
                             HubStatusTile(
                                 title = if (isFa) "باتری" else "Battery",
-                                value = if (isFa) "${DexBidi.num(batteryPct, true)}٪" else "$batteryPct%",
-                                active = batteryPct >= 30,
+                                value = if (batteryPct in 0..100) {
+                                    if (isFa) "${DexBidi.num(batteryPct, true)}٪" else "$batteryPct%"
+                                } else "–",
+                                active = batteryPct in 30..100,
                                 modifier = Modifier.weight(1f),
-                                onClick = {}
+                                onClick = null
                             ) {
                                 DexIconBattery(levelPercent = batteryPct, size = 14.dp, tint = DexTealDot)
                             }
@@ -1551,7 +1560,7 @@ private fun HubStatusTile(
     value: String,
     active: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     icon: @Composable () -> Unit
 ) {
     Row(
@@ -1565,7 +1574,7 @@ private fun HubStatusTile(
                 if (active) DexPurple.copy(alpha = 0.45f) else DexBorder,
                 dexShape(12.dp)
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 11.dp)
     ) {
         icon()

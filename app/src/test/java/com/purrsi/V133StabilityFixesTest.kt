@@ -3,6 +3,7 @@ package com.purrsi
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.data.DexKeyGuard
 import com.purrsi.live.GeminiRegionCloakEngine
 import okhttp3.Request
@@ -11,10 +12,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Regression guards for bugs reproduced on the GitHub-hosted Android emulators (v13.3.0):
@@ -28,7 +31,15 @@ class V133StabilityFixesTest {
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
 
-    @Before fun installTestKeystore() = TestSecretBox.install()
+    @Before
+    fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After
+    fun clearSecretKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
 
     private val realKey = "AIzaSyA1b2C3d4E5f6G7h8I9j0K_LmNoPqRs-TU"
 

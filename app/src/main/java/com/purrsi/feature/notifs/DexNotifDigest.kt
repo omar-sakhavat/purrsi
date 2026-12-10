@@ -168,12 +168,35 @@ object DexNotifDigest {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrDefault(pkg.substringAfterLast('.'))
 
+    /**
+     * Notification previews can contain private messages, OTPs and personal details. Encrypt the local digest
+     * with Android Keystore AES-GCM and migrate the previous plaintext preference on first read.
+     */
+    private fun readStored(c: Context): String {
+        val p = prefs(c)
+        val stored = p.getString(K_ITEMS, null).orEmpty()
+        if (stored.isBlank()) return ""
+        if (com.purrsi.data.DexSecretBox.isSealed(stored)) {
+            return com.purrsi.data.DexSecretBox.open(stored)
+        }
+        val sealed = com.purrsi.data.DexSecretBox.seal(stored)
+        if (com.purrsi.data.DexSecretBox.isSealed(sealed)) {
+            p.edit().putString(K_ITEMS, sealed).apply()
+            return stored
+        }
+        // Do not keep message previews in plaintext if the Keystore cannot protect them.
+        p.edit().remove(K_ITEMS).apply()
+        return ""
+    }
+
     @Synchronized
-    fun all(c: Context): List<DigestItem> = parse(prefs(c).getString(K_ITEMS, null))
+    fun all(c: Context): List<DigestItem> = parse(readStored(c))
 
     @Synchronized
     private fun save(c: Context, items: List<DigestItem>) {
-        prefs(c).edit().putString(K_ITEMS, encode(items)).apply()
+        val sealed = com.purrsi.data.DexSecretBox.seal(encode(items))
+        if (!com.purrsi.data.DexSecretBox.isSealed(sealed)) return
+        prefs(c).edit().putString(K_ITEMS, sealed).apply()
         _version.value++
     }
 
@@ -198,8 +221,9 @@ object DexNotifDigest {
     /** «پاک کردن» in the card: hides what's there now (still used by the next morning brief unless [wipe]). */
     fun clear(c: Context, wipe: Boolean = false) {
         if (wipe) {
-            prefs(c).edit().putLong(K_CLEARED, 0L).apply()
-            save(c, emptyList())
+            // A hard clear must remove the ciphertext even if the Keystore is temporarily unavailable.
+            prefs(c).edit().putLong(K_CLEARED, 0L).remove(K_ITEMS).apply()
+            _version.value++
         } else {
             prefs(c).edit().putLong(K_CLEARED, System.currentTimeMillis()).apply()
             _version.value++

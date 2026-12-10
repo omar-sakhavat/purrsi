@@ -1137,8 +1137,15 @@ fun PurrsiSettingsSheet(
                         bgColor = DexBgBlack,
                         textColor = DexPurpleGlow
                     ) {
-                        clipboard.setText(PurrsiPreferences.exportVaultJson(context))
-                        vaultStatusMsg = if (isFa) "متن پشتیبان در کلیپ‌بورد کپی شد." else "Vault JSON copied to clipboard."
+                        val copied = runCatching {
+                            clipboard.setText(PurrsiPreferences.exportVaultJson(context))
+                            true
+                        }.getOrDefault(false)
+                        vaultStatusMsg = if (copied) {
+                            if (isFa) "متن پشتیبان در کلیپ‌بورد کپی شد." else "Vault JSON copied to clipboard."
+                        } else {
+                            if (isFa) "ساخت نسخه پشتیبان ممکن نشد؛ حافظه رمزگذاری‌شده قابل خواندن نیست." else "Could not export: encrypted memory is unavailable."
+                        }
                     }
                     SmallActionPill(
                         label = if (isFa) "بازیابی از کلیپ‌بورد" else "Restore Clipboard",

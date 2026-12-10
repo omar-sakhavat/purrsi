@@ -133,7 +133,7 @@ class V137SkinScreenshotTest {
                 val sig = shot(prefix + "${skin.ordinal.toString().padStart(2, '0')}_${skin.id}_$name")
                 if (fontScale >= 1.3f && name == "home") {
                     val descriptions = if (skin == DexSkin.CLASSIC) {
-                        listOf("سراسر", "کپی هوشمند", "تنظیمات")
+                        listOf("جستجو", "کپی هوشمند", "تنظیمات")
                     } else {
                         listOf("تنظیمات", "استودیو", "جستجو", "کلیپ‌بورد")
                     }
