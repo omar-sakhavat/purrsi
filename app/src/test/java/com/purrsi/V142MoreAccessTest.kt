@@ -136,9 +136,11 @@ class V142MoreAccessTest {
         assertTrue(DexAgent.isSensitive("پرداخت نهایی", false))
         assertTrue(DexAgent.isSensitive("Delete chat", false))
         assertTrue(DexAgent.isSensitive("whatever", true))
-        // v14.2.2 — harmless navigation labels never need a confirmation, even if the AI flags them
-        assertFalse(DexAgent.isSensitive("search chat global", true))
-        assertFalse(DexAgent.isSensitive("Saved Messages", true))
+        // An explicit model safety flag always wins; harmless labels are exempt only without that flag.
+        assertTrue(DexAgent.isSensitive("search chat global", true))
+        assertTrue(DexAgent.isSensitive("Saved Messages", true))
+        assertFalse(DexAgent.isSensitive("search chat global", false))
+        assertFalse(DexAgent.isSensitive("Saved Messages", false))
         assertTrue(DexAgent.isSensitive("Delete chat", false))
         assertTrue(DexAgent.isSensitive("Send", true))
         assertTrue(DexAgent.isSensitive("(no label)", true))

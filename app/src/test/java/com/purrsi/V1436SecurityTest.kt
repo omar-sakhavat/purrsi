@@ -4,13 +4,17 @@ import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.core.DexLaunchGuard
+import com.purrsi.data.DexSecretBox
 import com.purrsi.data.PurrsiPreferences
 import com.purrsi.diag.DexDiagLog
 import com.purrsi.update.DexUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import javax.crypto.spec.SecretKeySpec
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -20,6 +24,24 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = DexApplication::class)
 class V1436SecurityTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    @Before fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After fun clearSecretKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
+
+    @Test fun aiScreenReadingRequiresConfirmationAndPhoneAccessSwitch() {
+        val pc = com.purrsi.feature.control.DexPhoneControl
+        assertTrue(pc.CMDS.contains("READ_SCREEN"))
+        assertTrue(pc.PRIVATE_CMDS.contains("READ_SCREEN"))
+        assertEquals(com.purrsi.feature.control.PhoneGroup.VOICE, pc.groupOf("READ_SCREEN"))
+        assertTrue(pc.needsAiConfirm("READ_SCREEN", driving = false))
+        listOf("READ_SMS", "READ_MSGS", "CLIP", "LAST_PHOTO", "WHERE", "CALENDAR", "USAGE", "CALL_LOG", "CONTACT_NUM", "GEO", "STEPS", "DATA", "NOTIF")
+            .forEach { assertTrue("$it must be confirmed when requested by AI", pc.needsAiConfirm(it, driving = false)) }
+    }
 
     @Test fun launchTokenIsStableRandomAndRequired() {
         val t = DexLaunchGuard.token(ctx)
@@ -109,11 +131,80 @@ class V1436SecurityTest {
         assertTrue(compact.getJSONObject(0).getString("text").length < 5_000)
     }
 
-    @Test fun alternateApiKeyRoundTripsThroughSecretStorage() {
-        PurrsiPreferences.setNoVpnAltKey(ctx, "gsk_test_key_1234567890")
-        assertEquals("gsk_test_key_1234567890", PurrsiPreferences.getNoVpnAltKey(ctx))
+    @Test fun chatHistoryIsEncryptedAtRestAndLegacyHistoryMigrates() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val json = """[{"id":"1","isUser":true,"text":"private conversation text"}]"""
+
+        PurrsiPreferences.setSavedChatHistoryJson(ctx, json)
+        val stored = prefs.getString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(stored))
+        assertFalse(stored.contains("private conversation text"))
+        assertEquals(json, PurrsiPreferences.getSavedChatHistoryJson(ctx))
+
+        prefs.edit().putString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, json).commit()
+        assertEquals(json, PurrsiPreferences.getSavedChatHistoryJson(ctx))
+        assertTrue(DexSecretBox.isSealed(prefs.getString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, "") ?: ""))
+    }
+
+    @Test fun chatHistoryKeystoreFailureNeverStoresOrKeepsPlaintext() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val json = """[{"text":"private conversation text"}]"""
+
+        PurrsiPreferences.setSavedChatHistoryJson(ctx, json)
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_CHAT_HISTORY_JSON))
+
+        prefs.edit().putString(PurrsiPreferences.KEY_CHAT_HISTORY_JSON, json).commit()
+        assertEquals("", PurrsiPreferences.getSavedChatHistoryJson(ctx))
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_CHAT_HISTORY_JSON))
+    }
+
+    @Test fun secretEncryptionNeverFallsBackToPlaintext() {
+        val secret = "gsk_test_key_1234567890"
+        val stored = DexSecretBox.seal(secret)
+        assertFalse("Encryption failure must not return plaintext", stored == secret)
+        assertTrue("A failed seal is empty; a successful seal is prefixed", stored.isEmpty() || DexSecretBox.isSealed(stored))
+        if (DexSecretBox.isSealed(stored)) {
+            assertEquals(secret, DexSecretBox.open(stored))
+        }
+
+        PurrsiPreferences.setNoVpnAltKey(ctx, secret)
+        val persisted = PurrsiPreferences.getPrefs(ctx).getString("purr_novpn_alt_api_key", "") ?: ""
+        assertFalse("Preferences must never persist a plaintext API key", persisted == secret)
+        assertTrue(persisted.isEmpty() || DexSecretBox.isSealed(persisted))
+        assertEquals(if (DexSecretBox.isSealed(persisted)) secret else "", PurrsiPreferences.getNoVpnAltKey(ctx))
         PurrsiPreferences.setNoVpnAltKey(ctx, "")
         assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+    }
+
+    @Test fun keystoreFailureNeverFallsBackToPlaintext() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val secret = "gsk_failure_test_secret"
+        assertEquals("", DexSecretBox.seal(secret))
+
+        PurrsiPreferences.setNoVpnAltKey(ctx, secret)
+        val persisted = PurrsiPreferences.getPrefs(ctx).getString("purr_novpn_alt_api_key", null)
+        assertTrue(persisted.isNullOrEmpty())
+        assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+
+        PurrsiPreferences.getPrefs(ctx).edit().putString("purr_novpn_alt_api_key", "legacy_plaintext_secret").commit()
+        assertEquals("", PurrsiPreferences.getNoVpnAltKey(ctx))
+        assertFalse(PurrsiPreferences.getPrefs(ctx).contains("purr_novpn_alt_api_key"))
+    }
+
+    @Test fun corruptCiphertextNeverLeaksAsASecret() {
+        assertEquals("", DexSecretBox.open("purrenc1:not-valid-base64-or-ciphertext"))
+        assertEquals("", DexSecretBox.open("dexenc1:legacy-ciphertext"))
+    }
+
+    @Test fun legacyPlaintextIsReadableAndMigratedOnlyWhenSealingSucceeds() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        prefs.edit().putString("purr_novpn_alt_api_key", "legacy_test_secret").commit()
+        val read = PurrsiPreferences.getNoVpnAltKey(ctx)
+        val persisted = prefs.getString("purr_novpn_alt_api_key", "") ?: ""
+        assertTrue(read.isEmpty() || read == "legacy_test_secret")
+        assertTrue(persisted.isEmpty() || DexSecretBox.isSealed(persisted))
+        assertFalse(persisted == "legacy_test_secret")
     }
 
     @Test fun aiCommandsThatActWithoutTheirOwnCardAskFirst() {
@@ -124,7 +215,7 @@ class V1436SecurityTest {
         assertTrue(pc.callNeedsConfirm(driving = true, savedContact = false))
         assertTrue(pc.callNeedsConfirm(driving = false, savedContact = true))
         // these already show their own confirm card / only read
-        for (c in listOf("CALL", "SMS", "REPLY", "SHARE", "EVENT_ADD", "READ_MSGS", "BATTERY")) assertFalse(c, pc.needsAiConfirm(c, driving = false))
+        for (c in listOf("CALL", "SMS", "REPLY", "SHARE", "EVENT_ADD", "BATTERY")) assertFalse(c, pc.needsAiConfirm(c, driving = false))
         assertFalse(pc.aiOrigin.get() == true)
         val inside = pc.fromAi { pc.aiOrigin.get() == true }
         assertTrue(inside)

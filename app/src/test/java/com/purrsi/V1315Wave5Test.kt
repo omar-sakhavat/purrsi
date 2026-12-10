@@ -3,6 +3,7 @@ package com.purrsi
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.actions.PurrsiActionExecutor
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.feature.brief.BriefSettings
 import com.purrsi.feature.brief.DexMorningBrief
 import com.purrsi.feature.memory.DexMemory
@@ -22,10 +23,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import javax.crypto.spec.SecretKeySpec
 
 /** v13.15 (wave 5) — long-term memory, notification summary, spoken morning brief. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,6 +39,7 @@ class V1315Wave5Test {
 
     @Before
     fun reset() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
         DexMemory.clear(ctx)
         DexMemory.setAutoSave(ctx, true)
         DexNotifDigest.setEnabled(ctx, true)
@@ -43,7 +47,38 @@ class V1315Wave5Test {
         PurrsiPreferences.setLocalFirstEnabled(ctx, true)
     }
 
+    @After
+    fun clearTestKeyProvider() {
+        DexSecretBox.keyProviderForTests = null
+    }
+
     // ------------------------------------------------------------------ memory
+
+    @Test
+    fun personalMemoryIsEncryptedAndLegacyPlaintextMigrates() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val fact = "Mother's birthday is 12 Hamal"
+        val legacy = DexMemory.encode(listOf(MemItem(1L, MemCat.DATES, fact, 2L)))
+        prefs.edit().putString(PurrsiPreferences.KEY_MEMORIES_JSON, legacy).commit()
+
+        assertEquals(listOf(fact), DexMemory.all(ctx).map { it.text })
+        val stored = prefs.getString(PurrsiPreferences.KEY_MEMORIES_JSON, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(stored))
+        assertFalse(stored.contains(fact))
+    }
+
+    @Test
+    fun memoryKeystoreFailureDoesNotKeepPlaintextOrClaimToSave() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val legacy = DexMemory.encode(listOf(MemItem(1L, MemCat.NAME, "private name", 2L)))
+        prefs.edit().putString(PurrsiPreferences.KEY_MEMORIES_JSON, legacy).commit()
+
+        assertTrue(DexMemory.all(ctx).isEmpty())
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_MEMORIES_JSON))
+        assertNull(DexMemory.add(ctx, "another private fact", notify = false))
+        assertFalse(prefs.contains(PurrsiPreferences.KEY_MEMORIES_JSON))
+    }
 
     @Test
     fun guessesCategories() {
@@ -231,6 +266,12 @@ class V1315Wave5Test {
         assertFalse(DexCloudAi.compactSystemPrompt(ctx, true, "سلام").contains("Chetori"))
         assertTrue(DexCloudAi.compactSystemPrompt(ctx, true, "اعلان‌هام رو خلاصه کن").contains("Chetori"))
         PurrsiPreferences.pushIncomingNotification(ctx, "Telegram", "Ali", "SECRET-TEXT")
+        val recentRaw = PurrsiPreferences.getPrefs(ctx).getString(PurrsiPreferences.KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        val alertRaw = PurrsiPreferences.getPrefs(ctx).getString(PurrsiPreferences.KEY_LATEST_NOTIF_ALERT, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(recentRaw))
+        assertTrue(DexSecretBox.isSealed(alertRaw))
+        assertFalse(recentRaw.contains("SECRET-TEXT"))
+        assertFalse(alertRaw.contains("SECRET-TEXT"))
         val sys = PurrsiActionExecutor.buildLiveDeviceTelemetryPrompt(ctx)
         assertFalse(sys.contains("SECRET-TEXT"))
         assertTrue(sys.contains("Telegram"))
@@ -240,7 +281,59 @@ class V1315Wave5Test {
         assertEquals(2, DexNotifDigest.since(ctx, 0).size) // still there for the next brief
     }
 
+    @Test
+    fun notificationPreviewsAreEncryptedAndLegacyStoreMigrates() {
+        val prefs = ctx.getSharedPreferences("purr_notif_digest", android.content.Context.MODE_PRIVATE)
+        val privateText = "private OTP 123456"
+        val legacy = org.json.JSONArray().put(
+            org.json.JSONObject().put("p", "com.example.app").put("a", "Example")
+                .put("t", "Code").put("x", privateText).put("ts", 1L).put("k", "notification-key")
+        ).toString()
+        prefs.edit().putString("items", legacy).commit()
+
+        assertEquals(privateText, DexNotifDigest.all(ctx).single().text)
+        val stored = prefs.getString("items", "") ?: ""
+        assertTrue(DexSecretBox.isSealed(stored))
+        assertFalse(stored.contains(privateText))
+    }
+
+    @Test
+    fun notificationStoreFailsClosedWhenKeystoreIsUnavailable() {
+        DexSecretBox.keyProviderForTests = { throw IllegalStateException("simulated Keystore outage") }
+        val prefs = ctx.getSharedPreferences("purr_notif_digest", android.content.Context.MODE_PRIVATE)
+        val legacy = org.json.JSONArray().put(
+            org.json.JSONObject().put("p", "com.example.app").put("a", "Example")
+                .put("t", "Private").put("x", "private notification text").put("ts", 1L).put("k", "k")
+        ).toString()
+        prefs.edit().putString("items", legacy).commit()
+
+        assertTrue(DexNotifDigest.all(ctx).isEmpty())
+        assertFalse(prefs.contains("items"))
+    }
+
     // ------------------------------------------------------------------ morning brief
+
+    @Test
+    fun recentNotificationCacheMigratesLegacyPlaintext() {
+        val prefs = PurrsiPreferences.getPrefs(ctx)
+        val secret = "private notification body"
+        val legacy = org.json.JSONArray().put(
+            org.json.JSONObject().put("app", "Telegram").put("title", "Ali")
+                .put("text", secret).put("ts", 10L).put("key", "legacy-key")
+        ).toString()
+        prefs.edit()
+            .putString(PurrsiPreferences.KEY_RECENT_NOTIFS_JSON, legacy)
+            .putString(PurrsiPreferences.KEY_LATEST_NOTIF_ALERT, "Telegram: $secret")
+            .commit()
+
+        assertEquals(secret, PurrsiPreferences.getRecentNotifications(ctx).single().text)
+        val storedItems = prefs.getString(PurrsiPreferences.KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        val storedAlert = prefs.getString(PurrsiPreferences.KEY_LATEST_NOTIF_ALERT, "") ?: ""
+        assertTrue(DexSecretBox.isSealed(storedItems))
+        assertTrue(DexSecretBox.isSealed(storedAlert))
+        assertFalse(storedItems.contains(secret))
+        assertFalse(storedAlert.contains(secret))
+    }
 
     @Test
     fun autoRunWindow() {

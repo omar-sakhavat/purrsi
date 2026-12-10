@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Parcel
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.data.PurrsiPreferences
+import org.junit.Before
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +27,8 @@ import org.robolectric.shadows.ShadowSettings
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = DexApplication::class)
 class V1341SavedStateCrashTest {
+
+    @Before fun installTestKeystore() = TestSecretBox.install()
 
     @Test
     fun mainActivity_savedStateIsParcelable_withNotificationsAndNotes() {

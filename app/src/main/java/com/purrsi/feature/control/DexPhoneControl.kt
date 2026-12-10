@@ -63,7 +63,7 @@ object DexPhoneControl {
 
     /** Executor tags handled here. */
     val CMDS = setOf(
-        "NAV", "TAP", "SCROLL", "TYPE", "BRIGHTNESS", "ROTATION", "DND", "RINGER", "RING_VOLUME", "PANEL", "USAGE",
+        "NAV", "TAP", "SCROLL", "TYPE", "READ_SCREEN", "BRIGHTNESS", "ROTATION", "DND", "RINGER", "RING_VOLUME", "PANEL", "USAGE",
         "CALL", "SMS", "READ_SMS", "CALENDAR", "WHERE",
         // v14.2
         "REPLY", "READ_MSGS", "NOTIF", "DRIVE",
@@ -75,14 +75,14 @@ object DexPhoneControl {
 
     /** Commands that reveal personal data → refused while the phone is locked. */
     val PRIVATE_CMDS = setOf(
-        "TAP", "TYPE", "USAGE", "CALL", "SMS", "READ_SMS", "CALENDAR", "WHERE", "PANEL",
+        "TAP", "TYPE", "READ_SCREEN", "USAGE", "CALL", "SMS", "READ_SMS", "CALENDAR", "WHERE", "PANEL",
         // v14.2 (CALL_CTRL, BATTERY, STORAGE, ALARMS NEXT and DRIVE stay usable on the lock screen)
         "REPLY", "READ_MSGS", "NOTIF", "CALL_LOG", "CONTACT_NUM", "CONTACT_SAVE", "SHARE", "LAST_PHOTO", "PHOTOS",
         "CLIP", "DOWNLOADS", "EVENT_ADD", "GEO_REMIND", "PLACE_SAVE", "GEO", "STEPS", "DATA", "AGENT"
     )
 
     fun groupOf(cmd: String): PhoneGroup = when (cmd) {
-        "NAV", "TAP", "SCROLL", "TYPE" -> PhoneGroup.VOICE
+        "NAV", "TAP", "SCROLL", "TYPE", "READ_SCREEN" -> PhoneGroup.VOICE
         "BRIGHTNESS", "ROTATION", "DND", "RINGER", "RING_VOLUME", "PANEL", "USAGE" -> PhoneGroup.SETTINGS
         "REPLY", "READ_MSGS", "NOTIF", "DRIVE" -> PhoneGroup.MESSAGING
         "CALL_CTRL", "CALL_LOG", "CONTACT_NUM", "CONTACT_SAVE" -> PhoneGroup.CALLS
@@ -225,7 +225,7 @@ object DexPhoneControl {
     }
 
     /**
-     * Pure: AI-produced commands that change something without their own confirm card.
+     * Pure: AI-produced commands that mutate the phone or expose private user data without their own confirm card.
      * (SMS / REPLY / SHARE / EVENT_ADD / CALL (not driving) already confirm; the agent confirms before sending.)
      */
     @Suppress("UNUSED_PARAMETER")
@@ -233,13 +233,30 @@ object DexPhoneControl {
         cmd in AI_CONFIRM_CMDS // CALL decides itself (saved contact while driving = hands-free, see callNeedsConfirm)
 
     // AGENT: the owner's choice — an agent the AI starts asks before it begins (a typed/spoken direct command doesn't)
-    val AI_CONFIRM_CMDS = setOf("TAP", "TYPE", "CONTACT_SAVE", "CALL_CTRL", "AGENT")
+    val AI_CONFIRM_CMDS = setOf(
+        "TAP", "TYPE", "READ_SCREEN", "READ_SMS", "READ_MSGS", "CLIP", "LAST_PHOTO",
+        "WHERE", "CALENDAR", "USAGE", "CALL_LOG", "CONTACT_NUM", "GEO", "STEPS", "DATA", "NOTIF",
+        "CONTACT_SAVE", "CALL_CTRL", "AGENT"
+    )
 
     private fun aiConfirmLabel(c: Context, cmd: String, payload: String): String {
         val p = payload.replace('\n', ' ').take(80)
         return when (cmd) {
             "TAP" -> t(c, "زدن روی «$p»", "Tap \"$p\"")
             "TYPE" -> t(c, "نوشتن «$p»", "Type \"$p\"")
+            "READ_SCREEN" -> t(c, "خواندن متن صفحه", "Read the current screen")
+            "READ_SMS", "READ_MSGS" -> t(c, "خواندن پیام‌های شخصی", "Read private messages")
+            "CLIP" -> t(c, "خواندن محتوای کلیپ‌بورد", "Read clipboard contents")
+            "LAST_PHOTO" -> t(c, "خواندن آخرین عکس", "Read the latest photo")
+            "WHERE" -> t(c, "دریافت موقعیت مکانی", "Get current location")
+            "CALENDAR" -> t(c, "خواندن رویدادهای تقویم", "Read calendar events")
+            "USAGE" -> t(c, "خواندن زمان استفاده از برنامه‌ها", "Read app usage")
+            "CALL_LOG" -> t(c, "خواندن سابقه تماس", "Read call history")
+            "CONTACT_NUM" -> t(c, "خواندن شماره مخاطب", "Read contact number")
+            "GEO" -> t(c, "خواندن یادآورهای مکانی", "Read location reminders")
+            "STEPS" -> t(c, "خواندن تعداد قدم‌ها", "Read step count")
+            "DATA" -> t(c, "خواندن مصرف اینترنت", "Read data usage")
+            "NOTIF" -> t(c, "مدیریت اعلان‌ها", "Manage notifications")
             "CONTACT_SAVE" -> t(c, "ذخیرهٔ مخاطب «${p.replace('|', ' ')}»", "Save contact \"${p.replace('|', ' ')}\"")
             "CALL_CTRL" -> t(c, "تماس: $p", "Call: $p")
             "CALL" -> t(c, "تماس با «$p»", "Call \"$p\"")
@@ -273,6 +290,8 @@ object DexPhoneControl {
                 "TAP" -> tap(c, payload)
                 "SCROLL" -> scroll(c, payload.trim().uppercase() != "UP")
                 "TYPE" -> type(c, payload)
+                "READ_SCREEN" -> screenTextOrNull(c)?.take(3_000)
+                    ?: t(c, "متن صفحه در دسترس نیست.", "Screen text is unavailable.")
                 "BRIGHTNESS" -> brightness(c, payload.trim().uppercase())
                 "ROTATION" -> rotation(c, payload.trim().uppercase() != "OFF")
                 "DND" -> dnd(c, payload.trim().uppercase() != "OFF")

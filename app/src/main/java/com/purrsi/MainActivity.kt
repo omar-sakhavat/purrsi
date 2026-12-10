@@ -1109,7 +1109,7 @@ private fun PurrsiFlagshipApp(
                                 .clip(dexShape(10.dp))
                                 .background(DexSurface)
                                 .border(dexStroke(), DexBorder, dexShape(10.dp))
-                                .semantics { contentDescription = if (isFa) "سراسر" else "Spotlight" }
+                                .semantics { contentDescription = if (isFa) "جستجو" else "Spotlight" }
                                 .clickable { showSpotlight = true }
                         ) {
                             com.purrsi.ui.DexIconSearch(size = 17.dp, tint = DexTextPrimary)
@@ -1796,12 +1796,19 @@ private fun CompactClassicToolbar(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             PixelPurrsiMark(size = 18.dp)
             Spacer(Modifier.width(7.dp))
+            Text(
+                text = if (isFa) "پرسی" else "Purrsi",
+                color = DexTextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.width(7.dp))
             Box(
                 Modifier.size(6.dp).clip(CircleShape)
                     .background(if (hasAnyKey) DexTealDot else DexTextMuted.copy(alpha = 0.45f))
             )
             Spacer(Modifier.weight(1f))
-            CompactClassicToolbarAction(if (isFa) "سراسر" else "Spotlight", onSearch) {
+            CompactClassicToolbarAction(if (isFa) "جستجو" else "Spotlight", onSearch) {
                 com.purrsi.ui.DexIconSearch(size = 17.dp, tint = DexTextPrimary)
             }
             Spacer(Modifier.width(8.dp))
@@ -1854,7 +1861,7 @@ private fun CompactClassicToolbarAction(label: String, onClick: () -> Unit, icon
             .background(DexSurface)
             .border(dexStroke(), DexBorder, dexShape(10.dp))
             .semantics { contentDescription = label }
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     ) { icon() }
 }
 
@@ -2678,7 +2685,7 @@ private fun PurrsiChatConsoleStage(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .height(34.dp)
+                    .height(48.dp)
                     .clip(dexShape(9.dp))
                     .background(if (attachedImageB64 != null) DexPurple.copy(alpha = 0.30f) else DexCard)
                     .border(
@@ -2686,7 +2693,7 @@ private fun PurrsiChatConsoleStage(
                         if (attachedImageB64 != null) DexPurpleGlow else DexBorder,
                         dexShape(9.dp)
                     )
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         // v14.3.5: phones with the Files / Documents app disabled have no GET_CONTENT handler (crash found on ATD)
                         runCatching { imagePickerLauncher.launch("image/*") }.onFailure {
                             com.purrsi.diag.DexDiagLog.record("CHAT", "image picker missing: ${it.javaClass.simpleName}")
@@ -2698,6 +2705,7 @@ private fun PurrsiChatConsoleStage(
                         }
                     }
                     .padding(horizontal = 10.dp)
+                    .semantics { contentDescription = if (isFa) "افزودن تصویر" else "Attach image" }
             ) {
                 Text(
                     text = if (isFa) "+ تصویر" else "+ Image",
@@ -2712,7 +2720,8 @@ private fun PurrsiChatConsoleStage(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 4.dp)
+                    .padding(vertical = 4.dp),
+                contentAlignment = Alignment.CenterStart
             ) {
                 if (input.isEmpty()) {
                     Text(
@@ -2744,7 +2753,7 @@ private fun PurrsiChatConsoleStage(
                         }
                     ),
                     maxLines = 4,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
                 )
             }
 
@@ -2753,10 +2762,10 @@ private fun PurrsiChatConsoleStage(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .height(34.dp)
+                    .height(48.dp)
                     .clip(dexShape(9.dp))
                     .background(if (canSend) DexPurple else DexCard)
-                    .clickable(enabled = canSend) {
+                    .clickable(enabled = canSend, role = Role.Button) {
                         val q = input.trim()
                         val img = attachedImageB64
                         input = ""
@@ -2764,6 +2773,7 @@ private fun PurrsiChatConsoleStage(
                         chatClient.sendMessage(q, apiKey, img)
                     }
                     .padding(horizontal = 12.dp)
+                    .semantics { contentDescription = if (isFa) "ارسال پیام" else "Send message" }
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(

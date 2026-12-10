@@ -2,6 +2,7 @@ package com.purrsi
 
 import androidx.test.core.app.ApplicationProvider
 import com.purrsi.data.PurrsiPreferences
+import com.purrsi.data.DexSecretBox
 import com.purrsi.feature.control.DexControlIntents
 import com.purrsi.feature.control.DexMedia
 import com.purrsi.feature.control.DexPhoneControl
@@ -18,6 +19,7 @@ import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import org.json.JSONObject
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -29,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Collections
 import java.util.concurrent.TimeUnit
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * v14.3.4 — patterns from Siri / Bixby / Google: streaming chat (SSE), hedged requests over a REAL OkHttp stack
@@ -41,7 +44,14 @@ class V1434PatternsTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.app.Application>()
     private var server: MockWebServer? = null
 
-    @After fun stop() { runCatching { server?.shutdown() } }
+    @Before fun installDeterministicSecretKey() {
+        DexSecretBox.keyProviderForTests = { SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES") }
+    }
+
+    @After fun stop() {
+        runCatching { server?.shutdown() }
+        DexSecretBox.keyProviderForTests = null
+    }
 
     private fun chunk(text: String, last: Boolean = false, thought: Boolean = false): String {
         val part = JSONObject().put("text", text).apply { if (thought) put("thought", true) }

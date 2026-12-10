@@ -17,9 +17,9 @@ import javax.crypto.spec.GCMParameterSpec
  *
  * Design choices:
  * - No extra dependency (Tink / deprecated EncryptedSharedPreferences not needed for two strings).
- * - Graceful degradation: if the Keystore is unavailable (e.g. Robolectric unit tests, broken OEM
- *   keystore) [seal] returns the plaintext unchanged, so the app keeps working exactly as before.
- * - Transparent migration: values without the prefix are treated as legacy plaintext by [open].
+ * - Fail closed: if the Keystore is unavailable, [seal] returns an empty value. Secrets are never
+ *   silently persisted as plaintext.
+ * - Legacy plaintext is accepted only by [open] so existing installs can migrate on first access.
  * - Decrypted values are memoised per ciphertext, because getApiKey() is called on hot paths.
  */
 object DexSecretBox {
@@ -34,6 +34,10 @@ object DexSecretBox {
 
     private val lock = Any()
 
+    /** Injectable only from same-module tests to exercise Keystore failures deterministically. */
+    @Volatile
+    internal var keyProviderForTests: (() -> SecretKey)? = null
+
     @Volatile
     private var memo: Pair<String, String>? = null
 
@@ -43,7 +47,10 @@ object DexSecretBox {
     fun isSealed(stored: String?): Boolean =
         stored != null && (stored.startsWith(PREFIX) || stored.startsWith(LEGACY_PREFIX))
 
-    /** Encrypts [plain]. Returns [plain] itself when blank or when the Keystore is unavailable. */
+    /**
+     * Encrypts [plain]. Returns an empty string if encryption fails; callers must never fall back
+     * to storing [plain] because that would silently downgrade secret-at-rest protection.
+     */
     fun seal(plain: String): String {
         if (plain.isEmpty()) return plain
         return runCatching {
@@ -57,7 +64,7 @@ object DexSecretBox {
             val sealed = PREFIX + Base64.encodeToString(out, Base64.NO_WRAP)
             remember(sealed, plain)
             sealed
-        }.getOrElse { plain }
+        }.getOrDefault("")
     }
 
     /**
@@ -93,6 +100,7 @@ object DexSecretBox {
     }
 
     private fun getOrCreateKey(): SecretKey = synchronized(lock) {
+        keyProviderForTests?.let { return it.invoke() }
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)

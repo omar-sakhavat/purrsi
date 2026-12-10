@@ -433,8 +433,11 @@ object PurrsiPreferences {
         val sealed = DexSecretBox.seal(plain)
         if (DexSecretBox.isSealed(sealed)) {
             prefs.edit().putString(prefKey, sealed).apply()
+            return plain
         }
-        return plain
+        // Keystore failure must not leave a legacy plaintext secret available to callers.
+        prefs.edit().remove(prefKey).apply()
+        return ""
     }
 
     private fun sealForStorage(plain: String): String = DexSecretBox.seal(plain.trim())
@@ -491,7 +494,13 @@ object PurrsiPreferences {
         if (raw.isBlank()) return ""
         if (stored != null && stored.isNotBlank() && !DexSecretBox.isSealed(stored)) {
             val sealed = DexSecretBox.seal(stored.trim())
-            if (DexSecretBox.isSealed(sealed)) getPrefs(context).edit().putString(KEY_RELAY_BASE_URL, sealed).apply()
+            if (DexSecretBox.isSealed(sealed)) {
+                getPrefs(context).edit().putString(KEY_RELAY_BASE_URL, sealed).apply()
+            } else {
+                // Do not keep using or retaining a legacy plaintext relay URL when sealing fails.
+                getPrefs(context).edit().remove(KEY_RELAY_BASE_URL).apply()
+                return ""
+            }
         }
         val withScheme = when {
             raw.startsWith("https://") -> raw
@@ -504,7 +513,7 @@ object PurrsiPreferences {
 
     fun setRelayBaseUrl(context: Context, url: String) {
         val cleaned = url.trim().trimEnd('/').removeSuffix("/v1beta").trimEnd('/')
-        val value = if (cleaned.isBlank()) "" else DexSecretBox.seal(cleaned).takeIf { DexSecretBox.isSealed(it) } ?: cleaned
+        val value = if (cleaned.isBlank()) "" else DexSecretBox.seal(cleaned).takeIf { DexSecretBox.isSealed(it) } ?: ""
         getPrefs(context).edit().putString(KEY_RELAY_BASE_URL, value).apply()
     }
 
@@ -597,13 +606,43 @@ object PurrsiPreferences {
                 getNoVpnAltKey(context).isNotBlank()
     }
 
+    /**
+     * Chat history can contain personal conversations. Keep it encrypted with the Android Keystore key.
+     * Older plaintext history is migrated on read; if sealing fails, remove the plaintext copy rather than
+     * silently continuing to persist conversation content in clear text.
+     */
     fun getSavedChatHistoryJson(context: Context): String {
-        return getPrefs(context).getString(KEY_CHAT_HISTORY_JSON, "") ?: ""
+        val prefs = getPrefs(context)
+        val stored = prefs.getString(KEY_CHAT_HISTORY_JSON, "") ?: ""
+        if (stored.isBlank()) return ""
+        if (DexSecretBox.isSealed(stored)) return DexSecretBox.open(stored)
+        val sealed = DexSecretBox.seal(stored)
+        if (DexSecretBox.isSealed(sealed)) {
+            prefs.edit().putString(KEY_CHAT_HISTORY_JSON, sealed).apply()
+            return stored
+        }
+        prefs.edit().remove(KEY_CHAT_HISTORY_JSON).apply()
+        return ""
     }
 
     fun setSavedChatHistoryJson(context: Context, json: String) {
         // Keep the preference bounded without slicing through the middle of a JSON document.
-        getPrefs(context).edit().putString(KEY_CHAT_HISTORY_JSON, capChatHistoryJson(json)).apply()
+        val prefs = getPrefs(context)
+        val capped = capChatHistoryJson(json)
+        if (capped.isBlank()) {
+            prefs.edit().remove(KEY_CHAT_HISTORY_JSON).apply()
+            return
+        }
+        val sealed = DexSecretBox.seal(capped)
+        if (DexSecretBox.isSealed(sealed)) {
+            prefs.edit().putString(KEY_CHAT_HISTORY_JSON, sealed).apply()
+        } else {
+            // Never downgrade an encrypted history store to plaintext on Keystore failure.
+            val existing = prefs.getString(KEY_CHAT_HISTORY_JSON, "") ?: ""
+            if (existing.isNotBlank() && !DexSecretBox.isSealed(existing)) {
+                prefs.edit().remove(KEY_CHAT_HISTORY_JSON).apply()
+            }
+        }
     }
 
     internal fun capChatHistoryJson(json: String, maxLength: Int = 2_000_000): String {
@@ -896,15 +935,44 @@ object PurrsiPreferences {
                 append(cleanText.take(90))
             }
         }
+        val sealedItems = DexSecretBox.seal(arr.toString())
+        val sealedAlert = DexSecretBox.seal(summaryAlert)
+        if (!DexSecretBox.isSealed(sealedItems) || !DexSecretBox.isSealed(sealedAlert)) {
+            // Never persist notification previews or their summary in plaintext on Keystore failure.
+            getPrefs(context).edit().remove(KEY_RECENT_NOTIFS_JSON).remove(KEY_LATEST_NOTIF_ALERT).apply()
+            return
+        }
         getPrefs(context).edit()
-            .putString(KEY_RECENT_NOTIFS_JSON, arr.toString())
-            .putString(KEY_LATEST_NOTIF_ALERT, summaryAlert)
+            .putString(KEY_RECENT_NOTIFS_JSON, sealedItems)
+            .putString(KEY_LATEST_NOTIF_ALERT, sealedAlert)
             .putLong(KEY_LATEST_NOTIF_NONCE, now)
             .apply()
     }
 
     fun getRecentNotifications(context: Context): List<CompanionNotifItem> {
-        val raw = getPrefs(context).getString(KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        val prefs = getPrefs(context)
+        val stored = prefs.getString(KEY_RECENT_NOTIFS_JSON, "") ?: ""
+        val storedAlert = prefs.getString(KEY_LATEST_NOTIF_ALERT, "") ?: ""
+        if (storedAlert.isNotBlank() && !DexSecretBox.isSealed(storedAlert)) {
+            val sealedAlert = DexSecretBox.seal(storedAlert)
+            if (DexSecretBox.isSealed(sealedAlert)) {
+                prefs.edit().putString(KEY_LATEST_NOTIF_ALERT, sealedAlert).apply()
+            } else {
+                prefs.edit().remove(KEY_LATEST_NOTIF_ALERT).apply()
+            }
+        }
+        if (stored.isBlank()) return emptyList()
+        val raw = if (DexSecretBox.isSealed(stored)) {
+            DexSecretBox.open(stored)
+        } else {
+            val sealed = DexSecretBox.seal(stored)
+            if (!DexSecretBox.isSealed(sealed)) {
+                prefs.edit().remove(KEY_RECENT_NOTIFS_JSON).apply()
+                return emptyList()
+            }
+            prefs.edit().putString(KEY_RECENT_NOTIFS_JSON, sealed).apply()
+            stored
+        }
         if (raw.isBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
@@ -1406,6 +1474,24 @@ object PurrsiPreferences {
      */
     fun exportVaultJson(context: Context): String {
         val prefs = getPrefs(context)
+        // Preflight memory decryption/migration so a temporary Keystore failure cannot silently export an empty vault.
+        val storedMemories = prefs.getString(KEY_MEMORIES_JSON, "") ?: ""
+        val readableMemories = if (storedMemories.isBlank()) "" else if (DexSecretBox.isSealed(storedMemories)) {
+            DexSecretBox.open(storedMemories).also {
+                check(it.isNotBlank()) { "Saved memory cannot be decrypted on this device." }
+            }
+        } else {
+            val sealed = DexSecretBox.seal(storedMemories)
+            check(DexSecretBox.isSealed(sealed)) { "Saved memory cannot be encrypted for backup." }
+            check(prefs.edit().putString(KEY_MEMORIES_JSON, sealed).commit()) { "Saved memory migration could not be committed." }
+            storedMemories
+        }
+        val expectedMemoryCount = if (readableMemories.isBlank()) 0 else runCatching { JSONArray(readableMemories).length() }
+            .getOrElse { error("Saved memory data is invalid; refusing to create an incomplete backup.") }
+        val memoryItems = com.purrsi.feature.memory.DexMemory.all(context)
+        check(expectedMemoryCount == 0 || memoryItems.isNotEmpty()) {
+            "Saved memory could not be read; refusing to create an incomplete backup."
+        }
         val root = JSONObject().apply {
             put("vaultFormat", "purrsi-vault")
             put("schemaVersion", 12)
@@ -1419,7 +1505,8 @@ object PurrsiPreferences {
             put("focusTotalMinutes", getFocusTotalMinutes(context))
             put("companionEnergy", getCompanionEnergy(context))
             put("companionBondXp", getCompanionBondPoints(context))
-            put("memories", JSONArray(prefs.getString(KEY_MEMORIES_JSON, "[]") ?: "[]"))
+            // Memory is encrypted at rest; the portable vault exports only its decoded facts.
+            put("memories", JSONArray(com.purrsi.feature.memory.DexMemory.encode(memoryItems)))
             put("quickNotes", JSONArray(prefs.getString(KEY_QUICK_NOTES_JSON, "[]") ?: "[]"))
             put("smartReminders", JSONArray(prefs.getString(KEY_SMART_REMINDERS_JSON, "[]") ?: "[]"))
             put("customRoutines", JSONArray(prefs.getString(KEY_CUSTOM_ROUTINES_JSON, "[]") ?: "[]"))
@@ -1452,7 +1539,11 @@ object PurrsiPreferences {
             if (root.has("focusTotalMinutes")) ed.putInt(KEY_FOCUS_TOTAL_MINUTES, root.optInt("focusTotalMinutes", 0).coerceAtLeast(0))
             if (root.has("companionEnergy")) ed.putInt(KEY_COMPANION_ENERGY, root.optInt("companionEnergy", 88).coerceIn(15, 100))
             if (root.has("companionBondXp")) ed.putInt(KEY_COMPANION_BOND_XP, root.optInt("companionBondXp", 24).coerceAtLeast(0))
-            vaultArray(root, "memories")?.let { ed.putString(KEY_MEMORIES_JSON, it.toString()) }
+            vaultArray(root, "memories")?.let {
+                val sealed = DexSecretBox.seal(it.toString())
+                if (!DexSecretBox.isSealed(sealed)) return false
+                ed.putString(KEY_MEMORIES_JSON, sealed)
+            }
             vaultArray(root, "quickNotes")?.let { ed.putString(KEY_QUICK_NOTES_JSON, it.toString()) }
             vaultArray(root, "smartReminders")?.let { ed.putString(KEY_SMART_REMINDERS_JSON, it.toString()) }
             vaultArray(root, "customRoutines")?.let { ed.putString(KEY_CUSTOM_ROUTINES_JSON, it.toString()) }

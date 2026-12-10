@@ -60,11 +60,12 @@ class GeminiLiveClient(
     @Volatile
     private var forceSubmitUtterance = false
 
-    // v13.8: Gemini 4 Live (free tier, released 2026-12-02) first; 3.8 kept as automatic fallback.
+    // Prefer currently documented Live API models; retain compatible legacy fallbacks for older API keys.
+    // Keep this order aligned with Google's published Live API model IDs.
     private val liveModelCandidates = listOf(
-        "models/gemini-4-live",
         "models/gemini-3.8-live",
         "models/gemini-3.8-live-extended-thinking",
+        "models/gemini-live-2.5-flash-native-audio",
         "models/gemini-3.1-flash-live-preview"
     )
 
@@ -93,8 +94,10 @@ class GeminiLiveClient(
 
     fun isInterpreterActive(): Boolean = interpreterTarget != null
 
-    /** v13.13: spoken text of the current Gemini Live turn (outputAudioTranscription pieces). */
+    /** Spoken text returned by the model during the current Live turn. */
     private val liveTranscript = StringBuilder()
+    /** Live transcription of the user's microphone input, when supported by the selected model. */
+    private val liveInputTranscript = StringBuilder()
 
     /** v13.13: true while a Gemini Live WebSocket session (not the REST loop) is running. */
     fun isLiveSocketActive(): Boolean = !isCloakedSessionActive && isConnected()
@@ -1511,7 +1514,8 @@ class GeminiLiveClient(
                         })
                     })
                 })
-                // v13.13: text of what Purrsi says → island / HUD subtitle (the REST loop already shows it)
+                // Live captions for both sides of the conversation, surfaced in the island status line.
+                put("inputAudioTranscription", JSONObject())
                 put("outputAudioTranscription", JSONObject())
                 put("systemInstruction", JSONObject().apply {
                     put("parts", JSONArray().put(JSONObject().put("text", systemPrompt)))
@@ -1626,6 +1630,17 @@ class GeminiLiveClient(
 
             val serverContent = root.optJSONObject("serverContent") ?: return
 
+            serverContent.optJSONObject("inputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let { piece ->
+                synchronized(liveInputTranscript) {
+                    liveInputTranscript.append(piece)
+                    val line = liveInputTranscript.toString().replace(Regex("\\s+"), " ").trim().takeLast(120)
+                    val isFa = PurrsiPreferences.getUiLanguage(context) == UiLanguage.FA
+                    scope.launch(Dispatchers.Main.immediate) {
+                        lastActionStatus.value = (if (isFa) "تو: " else "You: ") + line
+                    }
+                }
+            }
+
             serverContent.optJSONObject("outputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let { piece ->
                 synchronized(liveTranscript) {
                     liveTranscript.append(piece)
@@ -1673,6 +1688,7 @@ class GeminiLiveClient(
 
             if (serverContent.optBoolean("turnComplete", false)) {
                 synchronized(liveTranscript) { liveTranscript.setLength(0) }
+                synchronized(liveInputTranscript) { liveInputTranscript.setLength(0) }
                 scope.launch {
                     while (!audioPlayQueue.isEmpty()) {
                         delay(60)

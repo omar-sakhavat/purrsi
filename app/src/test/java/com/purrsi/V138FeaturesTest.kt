@@ -161,12 +161,15 @@ class V138FeaturesTest {
     }
 
     @Test
-    fun gemini4LiveIsFirstCandidate() {
+    fun liveModelCandidatesUseDocumentedModelsAndAvoidUnknownGemini4LiveId() {
         val src = java.io.File(System.getProperty("user.dir") ?: ".", "src/main/java/com/purrsi/live/GeminiLiveClient.kt")
         if (!src.exists()) return
         val text = src.readText()
         val i4 = text.indexOf("\"models/gemini-4-live\"")
         val i38 = text.indexOf("\"models/gemini-3.8-live\"")
-        assertTrue(i4 in 0 until i38)
+        val i25 = text.indexOf("\"models/gemini-live-2.5-flash-native-audio\"")
+        assertEquals(-1, i4)
+        assertTrue(i38 >= 0)
+        assertTrue(i25 > i38)
     }
 }
