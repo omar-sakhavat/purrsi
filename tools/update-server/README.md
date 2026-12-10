@@ -1,6 +1,6 @@
 # Purrsi in-app update server
 
-The Cloudflare Worker in this directory serves ABI-specific release metadata. The Android client requests
+The Cloudflare Worker in this directory serves ABI-specific release metadata and a universal compatibility package. The Android client requests
 `/v1/latest?channel=stable&abi=<device-abi>`; the Worker returns only the matching APK URL, SHA-256 and
 size. Requests from older app versions that do not send an ABI receive the universal bootstrap APK, allowing
 existing installs to upgrade safely to the ABI-aware client. The client independently verifies the download, package, version code and signing certificate before
@@ -15,7 +15,7 @@ Add these repository Actions secrets:
 - `PURRSI_UPDATE_KEY`: a random publish bearer key of at least 32 characters. Use the same value for deploy and publish.
 
 On a `v*` tag build, CI deploys `worker.js`, obtains the `workers.dev` URL, injects it into the release APK,
-then publishes both signed ABI assets to `/v1/publish`. No separate `PURRSI_UPDATE_URL` secret is needed when
+then publishes the signed universal bootstrap APK and both signed ABI-specific APKs to `/v1/publish`. No separate `PURRSI_UPDATE_URL` secret is needed when
 the Cloudflare deployment secrets are configured.
 
 If the Cloudflare credentials are absent and an old `PURRSI_UPDATE_URL` is configured, the release is blocked:
