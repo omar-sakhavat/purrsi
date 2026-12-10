@@ -566,9 +566,6 @@ private fun IslandBubble(
     Box(
         modifier = Modifier
             .size(48.dp)
-            .padding(9.dp)
-            .clip(CircleShape)
-            .background(IslandBlack)
             .semantics {
                 contentDescription = when (mode) {
                     IslandMode.FOCUS -> if (isFa) "تمرکز" else "Focus"
@@ -583,14 +580,19 @@ private fun IslandBubble(
                 }
                 role = Role.Button
             }
+            .clickable(
+                role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(9.dp)
+            .clip(CircleShape)
+            .background(IslandBlack)
             .then(
                 if (IslandSpec.border == com.purrsi.ui.skin.IslandBorderStyle.NONE) Modifier
                 else Modifier.islandBorder(IslandSpec, accentFor(mode, null), CircleShape)
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onClick() },
+            ),
         contentAlignment = Alignment.Center
     ) {
         when (mode) {
