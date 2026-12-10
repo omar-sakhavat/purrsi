@@ -1447,17 +1447,20 @@ object PurrsiPreferences {
         val prefs = getPrefs(context)
         // Preflight memory decryption/migration so a temporary Keystore failure cannot silently export an empty vault.
         val storedMemories = prefs.getString(KEY_MEMORIES_JSON, "") ?: ""
-        if (storedMemories.isNotBlank()) {
-            if (DexSecretBox.isSealed(storedMemories)) {
-                check(DexSecretBox.open(storedMemories).isNotBlank()) { "Saved memory cannot be decrypted on this device." }
-            } else {
-                val sealed = DexSecretBox.seal(storedMemories)
-                check(DexSecretBox.isSealed(sealed)) { "Saved memory cannot be encrypted for backup." }
-                check(prefs.edit().putString(KEY_MEMORIES_JSON, sealed).commit()) { "Saved memory migration could not be committed." }
+        val readableMemories = if (storedMemories.isBlank()) "" else if (DexSecretBox.isSealed(storedMemories)) {
+            DexSecretBox.open(storedMemories).also {
+                check(it.isNotBlank()) { "Saved memory cannot be decrypted on this device." }
             }
+        } else {
+            val sealed = DexSecretBox.seal(storedMemories)
+            check(DexSecretBox.isSealed(sealed)) { "Saved memory cannot be encrypted for backup." }
+            check(prefs.edit().putString(KEY_MEMORIES_JSON, sealed).commit()) { "Saved memory migration could not be committed." }
+            storedMemories
         }
+        val expectedMemoryCount = if (readableMemories.isBlank()) 0 else runCatching { JSONArray(readableMemories).length() }
+            .getOrElse { error("Saved memory data is invalid; refusing to create an incomplete backup.") }
         val memoryItems = com.purrsi.feature.memory.DexMemory.all(context)
-        check(storedMemories.isBlank() || memoryItems.isNotEmpty() || storedMemories == "[]") {
+        check(expectedMemoryCount == 0 || memoryItems.isNotEmpty()) {
             "Saved memory could not be read; refusing to create an incomplete backup."
         }
         val root = JSONObject().apply {
