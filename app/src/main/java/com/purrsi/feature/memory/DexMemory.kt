@@ -214,13 +214,37 @@ object DexMemory {
         return arr.toString()
     }
 
-    @Synchronized
-    fun all(c: Context): List<MemItem> = parseStore(prefs(c).getString(PurrsiPreferences.KEY_MEMORIES_JSON, ""))
+    /**
+     * Personal facts can include family, location, health preferences and dates. Store them encrypted with
+     * Android Keystore AES-GCM. Migrate the old plaintext JSON format the first time it is read.
+     */
+    private fun readStored(c: Context): String {
+        val p = prefs(c)
+        val stored = p.getString(PurrsiPreferences.KEY_MEMORIES_JSON, "") ?: ""
+        if (stored.isBlank()) return ""
+        if (com.purrsi.data.DexSecretBox.isSealed(stored)) {
+            return com.purrsi.data.DexSecretBox.open(stored)
+        }
+        val sealed = com.purrsi.data.DexSecretBox.seal(stored)
+        if (com.purrsi.data.DexSecretBox.isSealed(sealed)) {
+            p.edit().putString(PurrsiPreferences.KEY_MEMORIES_JSON, sealed).apply()
+            return stored
+        }
+        // Never leave legacy personal facts in plaintext when the Keystore cannot protect them.
+        p.edit().remove(PurrsiPreferences.KEY_MEMORIES_JSON).apply()
+        return ""
+    }
 
     @Synchronized
-    private fun save(c: Context, items: List<MemItem>) {
-        prefs(c).edit().putString(PurrsiPreferences.KEY_MEMORIES_JSON, encode(items)).apply()
+    fun all(c: Context): List<MemItem> = parseStore(readStored(c))
+
+    @Synchronized
+    private fun save(c: Context, items: List<MemItem>): Boolean {
+        val sealed = com.purrsi.data.DexSecretBox.seal(encode(items))
+        if (!com.purrsi.data.DexSecretBox.isSealed(sealed)) return false
+        prefs(c).edit().putString(PurrsiPreferences.KEY_MEMORIES_JSON, sealed).apply()
         _version.value = _version.value + 1
+        return true
     }
 
     /** Keeps at most [MAX]: drops the oldest "other" facts first, then the oldest of anything but the name. */
@@ -253,7 +277,7 @@ object DexMemory {
         items.removeAll { old -> old.cat == category && normalize(old.text).let { o -> o.length >= 6 && n.contains(o) } }
         val item = MemItem(idGen.incrementAndGet().coerceAtLeast(now), category, clean, now)
         items += item
-        save(c, trimTo(items))
+        if (!save(c, trimTo(items))) return null
         if (notify) _events.value = MemEvent(evCounter.incrementAndGet(), item.id, clean)
         return item
     }
@@ -302,7 +326,7 @@ object DexMemory {
         val items = all(c)
         val left = items.filterNot { it.id == id }
         if (left.size == items.size) return false
-        save(c, left)
+        if (!save(c, left)) return false
         return true
     }
 
