@@ -87,15 +87,19 @@ def main() -> None:
         supported_abis = {"arm64-v8a", "armeabi-v7a"}
         is_universal = "universal" in os.path.basename(apk).lower()
         if is_universal:
-            if set(native_abis) != supported_abis:
-                fail(f"Universal bootstrap APK must contain both ARM ABIs; found {native_abis}")
-        elif len(native_abis) != 1 or native_abis[0] not in supported_abis:
-            fail(f"Expected exactly one supported ABI in split APK; found {native_abis}")
+            missing_abis = supported_abis - set(native_abis)
+            if missing_abis:
+                fail(f"Universal bootstrap APK is missing required ARM ABIs {sorted(missing_abis)}; found {native_abis}")
+            abis_to_audit = sorted(supported_abis)  # extra dependency ABIs are ignored; ARM coverage is mandatory
+        else:
+            if len(native_abis) != 1 or native_abis[0] not in supported_abis:
+                fail(f"Expected exactly one supported ABI in split APK; found {native_abis}")
+            abis_to_audit = native_abis
         mf = subprocess.check_output([AAPT2, "dump", "xmltree", apk, "--file", "AndroidManifest.xml"], text=True)
         # absent attribute = true (platform default); aapt2 prints "=false" or "=(type 0x12)0x0" when disabled
         m_ex = re.search(r"extractNativeLibs\([^)]+\)=(.+)", mf)
         extract = not (m_ex and (m_ex.group(1).strip() == "false" or m_ex.group(1).strip().endswith(")0x0")))
-        for abi in native_abis:
+        for abi in abis_to_audit:
             so_path = f"lib/{abi}/libandroidx.graphics.path.so"
             if so_path not in infos:
                 fail(f"Missing native library {so_path}!")
@@ -109,7 +113,7 @@ def main() -> None:
                     fail(f"Missing native library lib/{abi}/{so} (v14.0 on-device OCR)!")
         if "assets/tessdata/fas.traineddata" not in infos:
             fail("Missing assets/tessdata/fas.traineddata (v14.0 Persian OCR)!")
-        ok(f"Native JNI libraries for {', '.join(native_abis)} present (extractNativeLibs={extract})")
+        ok(f"Native JNI libraries for {', '.join(abis_to_audit)} present (extractNativeLibs={extract})")
 
         # 3. Coroutines ServiceLoader files
         service_targets = []
