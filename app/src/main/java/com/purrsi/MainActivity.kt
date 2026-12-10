@@ -2194,8 +2194,11 @@ private fun CompanionVoiceStage(
         } else {
             if (isFa) "تمرکز" else "Focus"
         }
-        Row(
+        // v14.3.7: four pills on one row cut the labels at a large font, so they wrap to two rows.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = if (bigFont) 2 else 4,
             modifier = Modifier.fillMaxWidth()
         ) {
             StageQuickPill(
@@ -2367,7 +2370,7 @@ private fun StageQuickPill(
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .height(66.dp)
+            .heightIn(min = 66.dp)
             .clip(shape)
             .background(
                 Brush.verticalGradient(
@@ -2404,7 +2407,7 @@ private fun StageQuickPill(
             color = if (active) dexInk() else DexTextPrimary.copy(alpha = 0.92f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
