@@ -524,16 +524,29 @@ private fun CompactSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Un
         CompactSkinHeaderAction(skin, if (isFa) "تنظیمات" else "Settings", onSettings) {
             DexIconSettings(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
         }
-        Text(
-            text = if (isFa) "پرسی" else "PURRSI",
-            color = skin.palette.primaryBright,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = if (isFa) "پرسی" else "PURRSI",
+                color = skin.palette.primaryBright,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "NEURAL COMPANION · v${dexShortVersion()}",
+                color = skin.palette.muted.copy(alpha = 0.82f),
+                fontSize = 7.sp,
+                letterSpacing = 1.2.sp,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
+        }
         CompactSkinHeaderAction(skin, if (isFa) "استودیو" else "Studio", onStudio) {
             DexIconPaw(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
         }
@@ -647,10 +660,22 @@ private fun SkinTabTrack(
     ) {
         labels.forEachIndexed { i, label ->
             val selected = i == mainTab
+            val thumbProgress by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 620f),
+                label = "tabSelection"
+            )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.weight(1f).fillMaxHeight()
-                    .then(if (selected) Modifier.tabThumb(skin) else Modifier)
+                    .then(
+                        if (selected) Modifier.tabThumb(skin).graphicsLayer {
+                            val settle = 0.94f + 0.06f * thumbProgress
+                            scaleX = settle
+                            scaleY = settle
+                            alpha = 0.88f + 0.12f * thumbProgress
+                        } else Modifier
+                    )
                     .selectable(selected = selected, role = Role.Tab) { onTab(i) }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -732,9 +757,13 @@ fun DexSkinHome(skin: DexSkin, s: DexHomeState, a: DexHomeActions, sprite: @Comp
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = 4.dp, vertical = 10.dp)
         ) {
+            HomeCommandCenter(skin, s, a)
             when (skin) {
                 DexSkin.CYBER -> CyberHome(s, a, sprite)
                 DexSkin.GLASS -> GlassHome(s, a, sprite)
@@ -1370,17 +1399,42 @@ fun DexSkinDock(
         else -> {
             val btnFg = skinContent(skin, SkinRole.BUTTON)
             val priFg = skinContent(skin, SkinRole.PRIMARY)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, voiceRunning).clickable(onClick = onMic)) { micIcon(btnFg, voiceRunning) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(58.dp)
+                        .skinSurface(skin, SkinRole.BUTTON, voiceRunning)
+                        .semantics { contentDescription = if (isFa) "فعال‌سازی صدا" else "Start voice"; role = Role.Button }
+                        .clickable(role = Role.Button, onClick = onMic)
+                ) { micIcon(btnFg, voiceRunning) }
                 Row(
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.weight(1f).height(54.dp).skinSurface(skin, SkinRole.PRIMARY, petActive).clickable(onClick = onPet)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.weight(1f).height(60.dp)
+                        .skinSurface(skin, SkinRole.PRIMARY, petActive)
+                        .border(1.dp, priFg.copy(alpha = if (petActive) 0.72f else 0.28f), RoundedCornerShape(18.dp))
+                        .semantics { contentDescription = petLabel; role = Role.Button }
+                        .clickable(role = Role.Button, onClick = onPet)
                 ) {
                     if (skin == DexSkin.MATRIX) Text(">_", color = priFg, fontSize = 13.sp, fontFamily = DexSkinFonts.mono) else markIcon(priFg)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel,
+                        color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, studioOpen).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) { pawIcon(btnFg) }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(58.dp)
+                        .skinSurface(skin, SkinRole.BUTTON, studioOpen)
+                        .semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                        .clickable(role = Role.Button, onClick = onStudio)
+                ) { pawIcon(btnFg) }
             }
         }
     }
@@ -1464,3 +1518,170 @@ private fun ArcadePad(
 /** v14.3.6: the version shown in the skin headers comes from the build (it said «13.7» since v13.7). «14.3.6» → «14.3». */
 internal fun dexShortVersion(name: String = com.purrsi.BuildConfig.VERSION_NAME): String =
     name.split('.').take(2).joinToString(".").ifBlank { name }
+
+
+/**
+ * Purrsi 1.5 command center: a clear, glanceable assistant overview shared by every visual skin.
+ * Keeps each skin's identity while giving the home screen one consistent, useful starting point.
+ */
+@Composable
+private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
+    val p = skin.palette
+    val liveColor = when (s.liveState) {
+        LiveState.LISTENING -> Color(0xFF34D399)
+        LiveState.SPEAKING -> Color(0xFF60A5FA)
+        LiveState.THINKING -> Color(0xFFFBBF24)
+        LiveState.ERROR -> Color(0xFFF87171)
+        else -> p.primaryBright
+    }
+    val state = s.line().ifBlank {
+        if (s.isFa) "آماده‌ام، چه کاری انجام بدهم؟" else "Ready when you are"
+    }
+    val status = when (s.liveState) {
+        LiveState.LISTENING -> if (s.isFa) "در حال شنیدن" else "LISTENING"
+        LiveState.SPEAKING -> if (s.isFa) "در حال پاسخ" else "SPEAKING"
+        LiveState.THINKING -> if (s.isFa) "در حال فکر" else "THINKING"
+        LiveState.ERROR -> if (s.isFa) "نیاز به بررسی" else "ATTENTION"
+        else -> if (s.isFa) "آماده‌به‌کار" else "READY"
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 1.dp, vertical = 8.dp)
+            .skinSurface(skin, SkinRole.TILE, active = s.energy >= 70)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(greeting(s.isFa), color = p.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    if (s.isFa) "پرسی، همراه هوشمندت" else "YOUR AI COMPANION",
+                    color = p.text, fontSize = if (s.isFa) 19.sp else 16.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = if (s.isFa) 0.sp else 1.1.sp
+                )
+                Text(dateLine(s.isFa), color = p.muted, fontSize = 10.sp)
+            }
+            Box(
+                Modifier.clip(CircleShape)
+                    .background(liveColor.copy(alpha = 0.13f))
+                    .border(1.dp, liveColor.copy(alpha = 0.48f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(liveColor))
+                    Text(status, color = liveColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(
+                    if (s.isFa) "همه‌چیز تحت کنترله." else "Everything in sync.",
+                    color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                )
+                Text(
+                    state, color = p.muted, fontSize = 11.sp, lineHeight = 17.sp,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(94.dp)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(liveColor.copy(alpha = 0.18f), p.bg.copy(alpha = 0.12f))))
+                    .border(1.dp, liveColor.copy(alpha = 0.24f), CircleShape)
+            ) {
+                Canvas(Modifier.fillMaxSize().padding(7.dp)) {
+                    drawCircle(p.border.copy(alpha = 0.8f), style = Stroke(width = 5.dp.toPx()))
+                    drawArc(
+                        Brush.sweepGradient(listOf(p.primaryBright, liveColor, p.accent, p.primaryBright)),
+                        startAngle = -90f,
+                        sweepAngle = 360f * s.energy.coerceIn(0, 100) / 100f,
+                        useCenter = false,
+                        style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text(
+                        if (s.isFa) DexBidi.num(s.energy.coerceIn(0, 100), true) + "٪" else "${s.energy.coerceIn(0, 100)}%",
+                        color = p.text, fontSize = 18.sp, fontWeight = FontWeight.Black
+                    )
+                    Text(if (s.isFa) "انرژی" else "ENERGY", color = p.muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            CommandAction(
+                skin = skin,
+                label = if (s.isFa) "صحبت" else "Talk",
+                color = p.primaryBright,
+                foreground = p.text,
+                modifier = Modifier.weight(1f),
+                onClick = a.onMic
+            ) { DexIconMic(size = 16.dp, tint = p.text) }
+            CommandAction(
+                skin = skin,
+                label = if (s.isFa) "فرمان" else "Chat",
+                color = p.accent,
+                foreground = p.text,
+                modifier = Modifier.weight(1f),
+                onClick = a.onChat
+            ) { DexIconChat(size = 16.dp, tint = p.text) }
+            CommandAction(
+                skin = skin,
+                label = if (s.isFa) "استودیو" else "Studio",
+                color = p.accent2,
+                foreground = p.text,
+                modifier = Modifier.weight(1f),
+                onClick = a.onStudio
+            ) { DexIconGrid(size = 16.dp, tint = p.text) }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            CommandMetric(skin, if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.primaryBright, p.text, Modifier.weight(1f))
+            CommandMetric(skin, if (s.isFa) "پیوند" else "BOND XP", s.bondPoints.toString(), p.accent, p.text, Modifier.weight(1f))
+            CommandMetric(skin, if (s.isFa) "حال‌وهوا" else "MOOD", s.mood, p.accent2, p.text, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun CommandMetric(skin: DexSkin, label: String, value: String, accent: Color, foreground: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier.skinSurface(skin, SkinRole.CHIP)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(label, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = foreground, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun CommandAction(
+    skin: DexSkin,
+    label: String,
+    color: Color,
+    foreground: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit
+) {
+    Row(
+        modifier.skinSurface(skin, SkinRole.BUTTON)
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 46.dp)
+            .padding(horizontal = 9.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        icon()
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+

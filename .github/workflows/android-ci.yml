@@ -2,9 +2,9 @@ name: Android Release CI & OTA Publisher
 
 on:
   push:
-    # dev = development code (build + tests only). main = tested code. A release
-    # happens only for a tag on main; see tools/check_version_bump.py.
-    branches: [ main, dev ]
+    # dev = development code (build + tests only). main = tested code. Public
+    # releases require a tag on main or a guarded manual dispatch from main.
+    branches: [ main, dev, 'feature/**' ]
     tags: [ 'v*' ]
   pull_request:
     # main accepts code only from dev. The guard job below is a required check
@@ -52,6 +52,17 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      - name: Guard manual release source
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          REF_NAME: ${{ github.ref }}
+        run: |
+          if [ "$REF_NAME" != "refs/heads/main" ]; then
+            echo "::error::Manual public releases must be dispatched from main after the tested changes have been merged from dev."
+            exit 1
+          fi
+          echo "[PASS] Manual release requested from main."
+
       - name: Checkout Source
         uses: actions/checkout@v7
         with:
@@ -118,7 +129,7 @@ jobs:
       - name: Validate OTA worker and publisher
         run: |
           python3 -m py_compile tools/update-server/publish.py tools/update-server/deploy.py tools/audit_signed_apk.py
-          python3 -c 'import runpy; v=runpy.run_path("tools/update-server/publish.py")["gradle_versions"](); assert v == (16, "1.4.1"), v'
+          python3 -c 'import runpy; v=runpy.run_path("tools/update-server/publish.py")["gradle_versions"](); assert v == (17, "1.5.0"), v'
           node --input-type=module --check < tools/update-server/worker.js
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
         # Public repo: the private relay URL is NEVER baked into a build (anyone can download releases).
