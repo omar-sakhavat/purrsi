@@ -1374,17 +1374,42 @@ fun DexSkinDock(
         else -> {
             val btnFg = skinContent(skin, SkinRole.BUTTON)
             val priFg = skinContent(skin, SkinRole.PRIMARY)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, voiceRunning).clickable(onClick = onMic)) { micIcon(btnFg, voiceRunning) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(58.dp)
+                        .skinSurface(skin, SkinRole.BUTTON, voiceRunning)
+                        .semantics { contentDescription = if (isFa) "فعال‌سازی صدا" else "Start voice"; role = Role.Button }
+                        .clickable(role = Role.Button, onClick = onMic)
+                ) { micIcon(btnFg, voiceRunning) }
                 Row(
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.weight(1f).height(54.dp).skinSurface(skin, SkinRole.PRIMARY, petActive).clickable(onClick = onPet)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.weight(1f).height(60.dp)
+                        .skinSurface(skin, SkinRole.PRIMARY, petActive)
+                        .border(1.dp, priFg.copy(alpha = if (petActive) 0.72f else 0.28f), RoundedCornerShape(18.dp))
+                        .semantics { contentDescription = petLabel; role = Role.Button }
+                        .clickable(role = Role.Button, onClick = onPet)
                 ) {
                     if (skin == DexSkin.MATRIX) Text(">_", color = priFg, fontSize = 13.sp, fontFamily = DexSkinFonts.mono) else markIcon(priFg)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel,
+                        color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, studioOpen).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) { pawIcon(btnFg) }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(58.dp)
+                        .skinSurface(skin, SkinRole.BUTTON, studioOpen)
+                        .semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                        .clickable(role = Role.Button, onClick = onStudio)
+                ) { pawIcon(btnFg) }
             }
         }
     }
