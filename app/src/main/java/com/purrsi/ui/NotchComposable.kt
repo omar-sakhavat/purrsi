@@ -471,17 +471,7 @@ fun RealPurrsiSprite(
     // act, so the cat looked frozen no matter what the state machine did. Now the act comes from
     // DexPetMind and the engine maps it to a real clip.
     val petSnap = if (freezeWhenCalm) com.purrsi.feature.pet.DexPetMind.state.collectAsState().value else null
-    var idleMicroAct by remember(pose, liveState, isLoadingChat, petSnap?.act) {
-        val mapped = when (petSnap?.act) {
-            com.purrsi.feature.pet.PetAct.YAWN -> IdleMicroAct.YAWN
-            com.purrsi.feature.pet.PetAct.HOP -> IdleMicroAct.HOP
-            com.purrsi.feature.pet.PetAct.NAP -> IdleMicroAct.NAP
-            com.purrsi.feature.pet.PetAct.GROOM -> IdleMicroAct.GROOM
-            com.purrsi.feature.pet.PetAct.WANDER -> IdleMicroAct.WANDER
-            else -> IdleMicroAct.CALM_STAND
-        }
-        if (mapped != IdleMicroAct.CALM_STAND) mapped else IdleMicroAct.CALM_STAND
-    }
+    var idleMicroAct by remember(pose, liveState, isLoadingChat) { mutableStateOf(IdleMicroAct.CALM_STAND) }
     var lastPerformedMicroAct by remember { mutableStateOf(IdleMicroAct.PAW_SHIFT) }
     var breathPhaseRad by remember { mutableFloatStateOf(0f) }
 
