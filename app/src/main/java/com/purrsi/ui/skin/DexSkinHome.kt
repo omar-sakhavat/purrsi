@@ -766,6 +766,48 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
             modifier = Modifier.padding(vertical = 4.dp).skinSurface(skin, SkinRole.CHIP).clickable(role = Role.Button, onClick = a.onOverlayPerm).defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp)
         )
     }
+    val stateColor = when (s.liveState) {
+        LiveState.LISTENING -> Color(0xFF34D399)
+        LiveState.SPEAKING -> Color(0xFF60A5FA)
+        LiveState.THINKING -> Color(0xFFFBBF24)
+        LiveState.ERROR -> Color(0xFFF87171)
+        else -> skin.palette.accent
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 3.dp)
+            .skinSurface(skin, SkinRole.CHIP)
+            .defaultMinSize(minHeight = 52.dp)
+            .padding(horizontal = 13.dp, vertical = 8.dp)
+    ) {
+        Box(
+            Modifier.size(9.dp).clip(CircleShape).background(stateColor)
+        )
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                if (s.isFa) "وضعیت دستیار" else "ASSISTANT STATUS",
+                color = fg.copy(alpha = 0.62f), fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = if (s.isFa) 0.sp else 1.1.sp
+            )
+            Text(
+                s.statusLabel.ifBlank { if (s.isFa) "آمادهٔ فرمان" else "Ready for commands" },
+                color = fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            when (s.liveState) {
+                LiveState.LISTENING -> if (s.isFa) "در حال شنیدن" else "LISTENING"
+                LiveState.SPEAKING -> if (s.isFa) "در حال پاسخ" else "SPEAKING"
+                LiveState.THINKING -> if (s.isFa) "در حال پردازش" else "THINKING"
+                LiveState.ERROR -> if (s.isFa) "خطا" else "ERROR"
+                else -> if (s.isFa) "آماده" else "READY"
+            },
+            color = stateColor, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable
