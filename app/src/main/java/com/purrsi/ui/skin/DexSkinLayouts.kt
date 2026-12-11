@@ -408,7 +408,9 @@ private fun ColumnScope.SkinFiller(skin: DexSkin, s: DexHomeState) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (s.isFa) "دفتر گرما" else "HEAT LOG", color = p.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 1.4.sp, fontFamily = skinMono(DexSkin.EMBER))
-                listOf(("06:00", 40), ("12:00", 72), ("18:00", s.energy)).forEach { (t, v) ->
+                listOf<Pair<String, Int>>(Pair("06:00", 40), Pair("12:00", 72), Pair("18:00", s.energy)).forEach { entry ->
+                    val t = entry.first
+                    val v = entry.second
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(t, color = p.muted, fontSize = 10.sp, fontFamily = skinMono(DexSkin.EMBER))
                         Spacer(Modifier.width(8.dp))
