@@ -62,7 +62,16 @@ object DexAgent {
         runGeneration++
         job?.cancel(); job = null
         stopToken?.let { DexConfirm.resolve(c, it, false) }; stopToken = null
-        main.post { DexAccessibilityService.get()?.watchChanges(false) }
+        val dryNode = if (dryRun) dryTypedNode else null
+        val dryPrevious = dryTypedPrev.orEmpty()
+        if (dryRun) { dryRun = false; dryTypedNode = null; dryTypedPrev = null }
+        main.post {
+            DexAccessibilityService.get()?.watchChanges(false)
+            if (dryNode != null) runCatching {
+                dryNode.refresh()
+                if (dryNode.isEditable) DexAccessibilityService.get()?.setTextOn(dryNode, dryPrevious)
+            }.onFailure { DexDiagLog.fail("AGENT", "restore stopped dry-run text", it) }
+        }
         why?.let { DexPhoneOut.show(c, if (DexPhoneOut.isFa(c)) "دستیار" else "Agent", it, NOTIF_PROGRESS) }
     }
 
@@ -144,12 +153,11 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
     // ------------------------------------------------------------------ run
 
     /** QA: same as [start] but never sends — it stops at the first step that would need confirmation. */
-    @Synchronized fun startDry(c0: Context, goal: String): String { dryRun = true; return start(c0, goal, keepDry = true) }
+    @Synchronized fun startDry(c0: Context, goal: String): String = start(c0, goal, keepDry = true)
 
     @Synchronized fun start(c0: Context, goal0: String): String = start(c0, goal0, keepDry = false)
 
     @Synchronized private fun start(c0: Context, goal0: String, keepDry: Boolean): String {
-        if (!keepDry) dryRun = false
         val c = c0.applicationContext
         val goal = goal0.trim()
         if (goal.isBlank()) return t(c, "چه کاری انجام بدهم؟", "What should I do?")
@@ -160,6 +168,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
         }
         if (!DexConnectivity.isOnline(c)) return t(c, "دستیار چندمرحله‌ای به اینترنت نیاز دارد.", "The multi-step agent needs internet.")
         stop(c)
+        dryRun = keepDry
         val thisRun = runGeneration
         DexDiagLog.record("AGENT", "start (${goal.length}ch)")
         stopToken = DexConfirm.ask(c, NOTIF_PROGRESS, t(c, "پرسی دارد کار را انجام می‌دهد…", "Purrsi is working on it…"), goal, t(c, "توقف", "Stop")) { cc ->
