@@ -454,7 +454,15 @@ object DexSkinState {
     /** Purrsi 1.1: battery saver (core/DexPowerSaver) — low battery or Android power-saving mode. */
     var powerSave: Boolean by mutableStateOf(false)
 
-    val animatedEffects: Boolean get() = userEffects && !calm && !powerSave
+    /**
+     * v1.7.0: idle calm used to start 20 s after the last touch even while the user was staring at the
+     * screen, which froze every ambient animation (and, before the still-frame fix, blanked the whole FX
+     * layer). The app can now say "the user is actually here" and the calm clock restarts. The battery
+     * saving intent is unchanged: only a real interaction keeps it awake, and only for [CALM_AFTER_MS].
+     */
+    fun keepAwake() = poke()
+
+    val animatedEffects: Boolean get() = userEffects && !powerSave
 
     fun poke() {
         lastTouchMs = android.os.SystemClock.uptimeMillis()

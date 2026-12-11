@@ -90,11 +90,13 @@ fun DexFxDust(
     seed: Int = 5,
     dotDp: Dp = 1.6.dp
 ) {
-    if (!enabled) return
+    // v1.7.0 (reported: "I see no change"): a calm or power-saved screen must NOT lose the art, only
+    // the motion. Earlier this returned early, so after 20 s of idle every effect vanished and the
+    // themes looked exactly like the previous release. Draw a still frame instead.
     val parts = remember(seed, count) { sparks(seed, count) }
-    val phase = loopPhase(4600, "dust")
+    val phase = if (enabled) loopPhase(4600, "dust") else null
     Canvas(modifier.fillMaxSize()) {
-        val p = phase()
+        val p = phase?.invoke() ?: 0.35f
         parts.forEach { s ->
             val y = ((s.y - p * s.speed) % 1f + 1f) % 1f
             val x = ((s.x + p * s.drift * 0.35f) % 1f + 1f) % 1f
@@ -111,10 +113,9 @@ fun DexFxDust(
 /** Animated aurora ribbons — the glass / holo "liquid glass" background. */
 @Composable
 fun DexFxAurora(a: Color, b: Color, enabled: Boolean, modifier: Modifier = Modifier) {
-    if (!enabled) return
-    val phase = loopPhase(11000, "aurora")
+    val phase = if (enabled) loopPhase(11000, "aurora") else null
     Canvas(modifier.fillMaxSize()) {
-        val p = phase()
+        val p = phase?.invoke() ?: 0.4f
         repeat(3) { i ->
             val shift = (p + i * 0.33f) % 1f
             val baseY = size.height * (0.18f + 0.22f * i)
@@ -149,10 +150,9 @@ fun DrawScope.pixelRim(color: Color, radiusPx: Float, widthPx: Float = 1.dp.toPx
 /** Glowing horizontal "scan" line that sweeps once per period — cyber / matrix / holo chrome. */
 @Composable
 fun DexFxScanLine(color: Color, enabled: Boolean, modifier: Modifier = Modifier, periodMs: Int = 5200) {
-    if (!enabled) return
-    val phase = loopPhase(periodMs, "scan")
+    val phase = if (enabled) loopPhase(periodMs, "scan") else null
     Canvas(modifier.fillMaxSize()) {
-        val y = size.height * phase()
+        val y = size.height * (phase?.invoke() ?: 0.55f)
         drawRect(color.copy(alpha = 0.05f), topLeft = Offset(0f, y), size = Size(size.width, 3.dp.toPx()))
         drawRect(color.copy(alpha = 0.18f), topLeft = Offset(0f, y), size = Size(size.width, 1.dp.toPx()))
     }
@@ -168,8 +168,7 @@ fun DexFxTickRing(
     ringSize: Dp = 220.dp,
     reverse: Boolean = false
 ) {
-    if (!enabled) return
-    val spin = rememberSpin(true, 26_000, reverse = reverse)
+    val spin = rememberSpin(enabled, 26_000, reverse = reverse)
     Canvas(modifier.size(ringSize)) {
         val r = size.minDimension / 2f
         val center = Offset(size.width / 2f, size.height / 2f)
@@ -224,13 +223,12 @@ fun DexFxBurst(color: Color, ticket: Int, modifier: Modifier = Modifier, particl
 /** Concentric "sonar" rings — the listening / recording state. Three rings, one strike each. */
 @Composable
 fun DexFxSonar(color: Color, enabled: Boolean, modifier: Modifier = Modifier, rings: Int = 3) {
-    if (!enabled) return
-    val phase = loopPhase(2600, "sonar")
+    val phase = if (enabled) loopPhase(2600, "sonar") else null
     Canvas(modifier.fillMaxSize()) {
         val c = Offset(size.width / 2f, size.height / 2f)
         val maxR = size.minDimension * 0.48f
         repeat(rings) { i ->
-            val p = (phase() + i / rings.toFloat()) % 1f
+            val p = ((phase?.invoke() ?: 0.42f) + i / rings.toFloat()) % 1f
             drawCircle(
                 color = color.copy(alpha = (1f - p) * 0.35f),
                 radius = maxR * p,
@@ -272,11 +270,10 @@ fun DexFxVuMeter(
 /** Star field for the arcade / synthwave skies: points, not images, plus two flare stars. */
 @Composable
 fun DexFxStars(color: Color, enabled: Boolean, modifier: Modifier = Modifier, count: Int = 42, seed: Int = 11) {
-    if (!enabled) return
     val parts = remember(seed, count) { sparks(seed, count) }
-    val phase = loopPhase(7000, "stars")
+    val phase = if (enabled) loopPhase(7000, "stars") else null
     Canvas(modifier.fillMaxSize()) {
-        val p = phase()
+        val p = phase?.invoke() ?: 0.3f
         val pts = parts.map {
             Offset(size.width * it.x, size.height * ((it.y + p * it.speed * 0.2f) % 1f))
         }
@@ -294,7 +291,6 @@ fun DexFxStars(color: Color, enabled: Boolean, modifier: Modifier = Modifier, co
 /** A soft breathing glow behind the pet, tinted with the current mood colour. */
 @Composable
 fun DexFxGlowPulse(color: Color, enabled: Boolean, modifier: Modifier = Modifier, glowDp: Dp = 260.dp) {
-    if (!enabled) return
     val pulse = rememberPulse(true, 3400, 0.6f, 1f)
     Box(modifier.size(glowDp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(4.dp)) {

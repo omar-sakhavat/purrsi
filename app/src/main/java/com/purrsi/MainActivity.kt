@@ -805,6 +805,8 @@ private fun PurrsiFlagshipApp(
             activeStagePose = PurrsiPose.LAPTOP
             localPoseNonce++
             stageSpeech = DexStrings.focusStarted(isFa, 25)
+            // v1.7.0: a finished focus block is part of Purrsi's day.
+            runCatching { com.purrsi.feature.pet.DexPetDay.record(context, com.purrsi.feature.pet.DayTick.Kind.FOCUS) }
         }
     }
 

@@ -1175,48 +1175,60 @@ private fun ExpandedIsland(
                 }
             }
 
-            // quick controls — compact on short/landscape screens so both rows stay inside the island.
-            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp), modifier = Modifier.fillMaxWidth()) {
-                IslandTile(if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"), voiceOn, IslandGreen, Modifier.weight(1f), onToggleVoice, compact = compact, toggle = true, isFa = isFa) {
-                    if (voiceOn) DexIconStop(size = 15.dp, tint = Color.White) else DexIconMic(size = 15.dp, tint = IslandGreen)
+            // v1.7.0 — the island stops being a toolbar. 17 controls used to live here (three rows of
+            // four plus four timer presets), all equally weighted, so nothing was reachable. What is left
+            // is ordered by how often it is actually needed mid-task, and slots that cannot do anything
+            // right now are not drawn at all (see DexIslandActions for the research behind this).
+            val slots = IslandActions.slots(
+                hasMedia = nowPlaying != null,
+                hasReplyTarget = false,
+                torchAvailable = true,
+                timerActive = false,
+                purrsiCanSpeak = true,
+                isExpanded = !compact
+            )
+            val gap = if (compact) 5.dp else 7.dp
+            if (slots.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth()) {
+                    slots.forEach { slot ->
+                        val (label, tint, action) = when (slot) {
+                            IslandSlot.MUTE -> Triple(
+                                if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"),
+                                IslandGreen, onToggleVoice
+                            )
+                            IslandSlot.SHOT -> Triple(if (isFa) "فرمان" else "Ask", IslandPurple, onOpenFullHud)
+                            IslandSlot.TORCH -> Triple(if (isFa) "چراغ" else "Torch", IslandAmber,
+                                { PurrsiActionExecutor.toggleTorchDirect(context) })
+                            IslandSlot.TIMER -> Triple(
+                                if (hasFocus) DexBidi.clock(focusRemainingSecs / 60, focusRemainingSecs % 60, isFa) else (if (isFa) "تمرکز" else "Focus"),
+                                IslandAmber, onToggleFocusTimer
+                            )
+                            IslandSlot.MUSIC -> Triple(if (isFa) "پخش" else "Play", IslandBlue,
+                                { onMediaControl("PLAY_PAUSE") })
+                            IslandSlot.REPLY -> Triple(if (isFa) "پاسخ" else "Reply", IslandPurple, onOpenFullHud)
+                        }
+                        IslandTile(
+                            label = label,
+                            active = when (slot) {
+                                IslandSlot.MUTE -> voiceOn
+                                IslandSlot.TIMER -> hasFocus
+                                IslandSlot.TORCH -> torchOn
+                                else -> false
+                            },
+                            accent = tint, modifier = Modifier.weight(1f), onClick = action,
+                            compact = compact, toggle = slot == IslandSlot.MUTE || slot == IslandSlot.TIMER,
+                            isFa = isFa
+                        ) {
+                            when (slot) {
+                                IslandSlot.MUTE -> if (voiceOn) DexIconStop(size = 15.dp, tint = Color.White) else DexIconMic(size = 15.dp, tint = IslandGreen)
+                                IslandSlot.SHOT, IslandSlot.REPLY -> DexIconChat(size = 15.dp, tint = tint)
+                                IslandSlot.TORCH -> DexIconTorch(size = 15.dp, tint = tint)
+                                IslandSlot.TIMER -> DexIconClock(size = 15.dp, tint = tint)
+                                IslandSlot.MUSIC -> if (nowPlaying?.isPlaying == true) DexIconPause(size = 13.dp, tint = Color.White) else DexIconPlay(size = 13.dp, tint = Color.White)
+                            }
+                        }
+                    }
                 }
-                IslandTile(if (isFa) "فرمان" else "Ask", false, IslandPurple, Modifier.weight(1f), onOpenFullHud, compact = compact, isFa = isFa) {
-                    DexIconChat(size = 15.dp, tint = IslandPurple)
-                }
-                IslandTile(
-                    if (hasFocus) DexBidi.clock(focusRemainingSecs / 60, focusRemainingSecs % 60, isFa) else (if (isFa) "تمرکز" else "Focus"),
-                    hasFocus, IslandAmber, Modifier.weight(1f), onToggleFocusTimer, compact = compact, toggle = true, isFa = isFa
-                ) { DexIconClock(size = 15.dp, tint = IslandAmber) }
-                IslandTile(if (isFa) "ظاهر" else "Style", false, Color(0xFFF472B6), Modifier.weight(1f), onCycleSkin, compact = compact, isFa = isFa) {
-                    DexIconCrown(size = 15.dp, tint = Color(0xFFF472B6))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp), modifier = Modifier.fillMaxWidth()) {
-                IslandTile(
-                    if (catInside) (if (isFa) "بیا بیرون" else "Drop out") else (if (isFa) "برو تو" else "Hide"),
-                    catInside, IslandGreen, Modifier.weight(1f),
-                    if (catInside) onCatDropOut else onRecallCatInside, compact = compact, toggle = true, isFa = isFa
-                ) { if (catInside) DexIconPaw(size = 15.dp, tint = IslandGreen) else DexIconArrowUp(size = 15.dp, tint = IslandGreen) }
-                IslandTile(if (isFa) "رقص" else "Dance", beatSyncActive, Color(0xFFEC4899), Modifier.weight(1f), onToggleBeatSync, compact = compact, toggle = true, isFa = isFa) {
-                    DexIconMusicNote(size = 15.dp, tint = Color(0xFFEC4899))
-                }
-                IslandTile(if (isFa) "حرکت" else "Trick", false, IslandBlue, Modifier.weight(1f), {
-                    val tricks = listOf(PurrsiPose.BACKFLIP, PurrsiPose.SIU, PurrsiPose.DANCE, PurrsiPose.JUTSU, PurrsiPose.IDEA, PurrsiPose.WAVE)
-                    onTriggerPose(tricks[(System.currentTimeMillis() / 997L % tricks.size).toInt()])
-                }, compact = compact, isFa = isFa) { DexIconSparkle(size = 15.dp, tint = IslandBlue) }
-                IslandTile(if (isFa) "نشون بده" else "Point", false, IslandAmber, Modifier.weight(1f), onPointDemo, compact = compact, isFa = isFa) {
-                    DexIconEye(size = 15.dp, tint = IslandAmber)
-                }
-            }
-            // v14.4: the buttons people reach for most — quick timers and the torch.
-            Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp), modifier = Modifier.fillMaxWidth()) {
-                QuickTimerTile(1, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 60_000L) }
-                QuickTimerTile(5, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 5 * 60_000L) }
-                QuickTimerTile(10, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 10 * 60_000L) }
-                QuickTimerTile(25, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 25 * 60_000L) }
-                IslandTile(if (isFa) "چراغ" else "Torch", torchOn, IslandAmber, Modifier.weight(1f), {
-                    PurrsiActionExecutor.toggleTorchDirect(context)
-                }, compact = compact, toggle = true, isFa = isFa) { DexIconTorch(size = 15.dp, tint = IslandAmber) }
             }
         }
     }

@@ -403,7 +403,10 @@ fun DexSkinHero(
     // v1.7.0: one shared layer of life for every theme. The FX sit *behind* the sprite and the hero
     // chrome sits in front, so a theme's identity is untouched while it stops feeling like a screenshot.
     val p = skin.palette
-    Box(Modifier.fillMaxWidth()) {
+    // v1.7.0 fix: the FX layer used `matchParentSize()`, which only works on a direct child of a Box
+    // that already has its own size. On the adaptive home column it could resolve to zero height, so
+    // the whole layer was drawn into nothing. The Box now owns a fixed, readable height.
+    Box(Modifier.fillMaxWidth().height(262.dp)) {
         when (skin) {
             DexSkin.CYBER, DexSkin.MATRIX -> DexFxScanLine(
                 if (skin == DexSkin.MATRIX) p.primaryGlow else p.accent2, fx, Modifier.matchParentSize()

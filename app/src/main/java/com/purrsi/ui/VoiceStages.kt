@@ -426,14 +426,20 @@ internal fun SkinnedVoiceStage(
     // v1.7.0 — the living-pet rig. Purrsi is one animal shared by the whole process: the mind picks
     // idle beats (watch / groom / play / nap / wake), the rig gives it weight, eye contact and a spring
     // on every touch. The rig only touches graphicsLayer, so it never re-measures the theme layout.
+    val ctxForDay = androidx.compose.ui.platform.LocalContext.current
+    // A voice turn is part of the day too: record it once per session start.
+    LaunchedEffect(liveState) {
+        if (liveState == LiveState.LISTENING) {
+            runCatching { com.purrsi.feature.pet.DexPetDay.record(ctxForDay, com.purrsi.feature.pet.DayTick.Kind.VOICE) }
+        }
+    }
     val pet = com.purrsi.feature.pet.DexPetMind.state.collectAsState().value
     var lookAt by remember { mutableStateOf(0.5f to 0.5f) }
     var petTicket by remember { mutableIntStateOf(0) }
     var petMumble by remember { mutableStateOf<String?>(null) }
     // The mind ticks on a slow 5 s clock — four integer comparisons, no allocation, and it stops
     // completely when this stage leaves the tree (the pet simply waits, like a real one asleep).
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(ctx) {
+    LaunchedEffect(ctxForDay) {
         while (true) {
             kotlinx.coroutines.delay(5_000)
             val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
@@ -441,7 +447,7 @@ internal fun SkinnedVoiceStage(
                 hour = hour,
                 energy = vitality.energy,
                 charged = beatSyncActive,
-                batteryPct = runCatching { com.purrsi.actions.PurrsiActionExecutor.getBatteryPercent(ctx) }.getOrDefault(100),
+                batteryPct = runCatching { com.purrsi.actions.PurrsiActionExecutor.getBatteryPercent(ctxForDay) }.getOrDefault(100),
                 busy = liveState != LiveState.IDLE || isScreenPetActive,
                 calmMode = com.purrsi.ui.skin.DexSkinState.calm
             )
@@ -505,7 +511,7 @@ internal fun SkinnedVoiceStage(
                         petTicket++
                         com.purrsi.feature.pet.DexPetMind.onUserTouch()
                         // v1.7.0: every pet lands in «روزِ پرسی», the little diary of the day.
-                        com.purrsi.feature.pet.DexPetDay.record(ctx, com.purrsi.feature.pet.DayTick.Kind.PET)
+                        com.purrsi.feature.pet.DexPetDay.record(ctxForDay, com.purrsi.feature.pet.DayTick.Kind.PET)
                         // one short first-person line, Talking-Tom style; it is cleared after 2.6 s so it
                         // never fights the real transcript bubble
                         petMumble = com.purrsi.feature.pet.DexPetMind.touchLine(isFa, com.purrsi.feature.pet.PetAct.HOP)

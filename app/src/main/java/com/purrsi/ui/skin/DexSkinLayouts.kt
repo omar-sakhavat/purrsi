@@ -388,9 +388,15 @@ private fun ColumnScope.SkinFiller(skin: DexSkin, s: DexHomeState) {
             }
         }
         DexSkin.SAKURA -> {
+            // v1.7.0: these two note chips were hard-coded fake history ("three deep breaths today",
+            // "25 min focus yesterday"), which is a lie the user can spot in one second. They are now the
+            // real numbers the app actually owns.
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val day = androidx.compose.runtime.remember(ctx) { com.purrsi.feature.pet.DexPetDay.today(ctx) }
             listOf(
-                if (s.isFa) "امروز: سه نفس عمیق" else "today: three deep breaths",
-                if (s.isFa) "دیروز: ۲۵ دقیقه تمرکز" else "yesterday: 25 min focus"
+                if (s.isFa) "امروز: ${day.petsToday} نوازش · ${day.focusMinutesToday} دقیقه تمرکز"
+                else "today: ${day.petsToday} pets · ${day.focusMinutesToday} min focus",
+                if (s.isFa) "زنجیره: ${day.streakDays} روز" else "streak: ${day.streakDays} days"
             ).forEach { note ->
                 Row(
                     Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)

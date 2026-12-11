@@ -789,6 +789,10 @@ fun DexSkinHome(
         // 1.5.0 "motion": the home spine settles in on switch instead of snapping. Springy but short
         // (damping 0.75 / stiffness 380 lands around 240–300 ms), and it holds still entirely when
         // effects are off, when the app is calm, or when the system asks for reduced motion.
+        // v1.7.0: simply opening this screen means the user is here, so the idle-calm freeze must not
+        // start while they are looking at it. Battery intent is kept: calm still starts after 20 s of no
+        // touch, this only re-stamps that clock on entry and on every switch.
+        LaunchedEffect(skin) { DexSkinState.keepAwake() }
         val motion = DexSkinState.animatedEffects
         val enter = remember { Animatable(if (motion) 0f else 1f) }
         LaunchedEffect(skin, motion) {
@@ -830,6 +834,8 @@ fun DexSkinHome(
                 DexSkin.GOLD -> GoldLayout(s, a, sprite)
                 else -> GenericHome(skin, s, a, sprite)
             }
+            // v1.7.0: every theme ends with the same honest strip — what actually happened today.
+            DexSkinDayStrip(skin, s.isFa, Modifier.padding(top = 2.dp))
         }
     }
 }
