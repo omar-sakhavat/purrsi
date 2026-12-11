@@ -82,6 +82,9 @@ import com.purrsi.ui.DexIconBolt
 import com.purrsi.ui.DexIconChat
 import com.purrsi.ui.DexIconClock
 import com.purrsi.ui.DexIconCopy
+import com.purrsi.ui.DexIconEye
+import com.purrsi.ui.DexIconMusicNote
+import com.purrsi.ui.DexIconSparkle
 import com.purrsi.ui.DexIconCrown
 import com.purrsi.ui.DexIconGrid
 import com.purrsi.ui.DexIconMic
