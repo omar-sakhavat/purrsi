@@ -116,7 +116,13 @@ fun PurrsiWorkspaceHub(
     val activeSoundscape by FocusSoundscapeEngine.activeSoundscape
     var reminders by remember { mutableStateOf(PurrsiPreferences.getSmartReminders(context)) }
     var customRoutines by remember { mutableStateOf(PurrsiPreferences.getCustomRoutines(context)) }
-    var torchOn by remember { mutableStateOf(PurrsiActionExecutor.isTorchCurrentlyOn) }
+    // Keep the dashboard indicator tied to the executor's authoritative state, including voice/agent changes.
+    val torchOn by produceState(initialValue = PurrsiActionExecutor.isTorchCurrentlyOn) {
+        while (true) {
+            delay(500L)
+            value = PurrsiActionExecutor.isTorchCurrentlyOn
+        }
+    }
     val batteryPct by produceState(initialValue = PurrsiActionExecutor.getBatteryPercent(context)) {
         while (true) {
             delay(60_000L)
@@ -161,6 +167,7 @@ fun PurrsiWorkspaceHub(
                 .clip(dexShape(13.dp))
                 .background(dexSurf(Color(0xFF12121A)))
                 .border(dexStroke(), DexBorder, dexShape(13.dp))
+                .selectableGroup()
                 .padding(4.dp)
         ) {
             HubSubTabPill(
@@ -312,7 +319,7 @@ fun PurrsiWorkspaceHub(
                                 },
                                 active = torchOn,
                                 modifier = Modifier.weight(1f),
-                                onClick = { torchOn = PurrsiActionExecutor.toggleTorchDirect(context) }
+                                onClick = { PurrsiActionExecutor.toggleTorchDirect(context) }
                             ) {
                                 DexIconTorch(size = 14.dp, tint = if (torchOn) Color(0xFFFBBF24) else DexTextMuted)
                             }
