@@ -18,11 +18,14 @@ class V1440AgentSafetyTest {
     fun unlabeledAndUnknownTargetsAlwaysRequireConfirmation() {
         assertTrue(DexAgent.isSensitive("", false))
         assertTrue(DexAgent.isSensitive("(no label)", false))
+        assertTrue(DexAgent.isSensitive("Continue", false))
+        assertTrue(DexAgent.isSensitive("Allow", false))
+        assertTrue(DexAgent.isSensitive("Install", false))
     }
 
     @Test
     fun sendingAndDestructiveLabelsRequireConfirmation() {
-        listOf("Send", "Delete", "Pay now", "Publish", "Call").forEach {
+        listOf("Send", "Delete", "Pay now", "Publish", "Call", "Next", "Subscribe", "Save").forEach {
             assertTrue("$it must be confirmed", DexAgent.isSensitive(it, false))
         }
     }
