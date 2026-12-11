@@ -140,7 +140,7 @@ class V137SkinScreenshotTest {
                     val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
                     for (description in descriptions) {
                         val matchingNodes = compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes()
-                        assertTrue("$description must remain visible at fontScale=$fontScale", matchingNodes.any { node ->
+                        assertTrue("$description must remain visible at fontScale=$fontScale; root=$root; matches=${matchingNodes.map { it.boundsInRoot }}", matchingNodes.any { node ->
                             val bounds = node.boundsInRoot
                             bounds.width > 0f && bounds.height > 0f &&
                                 bounds.left >= root.left && bounds.right <= root.right &&
