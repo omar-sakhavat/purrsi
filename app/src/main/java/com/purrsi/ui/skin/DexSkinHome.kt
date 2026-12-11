@@ -735,6 +735,7 @@ fun DexSkinHome(skin: DexSkin, s: DexHomeState, a: DexHomeActions, sprite: @Comp
             verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
         ) {
+            HomeCommandCenter(skin, s, a)
             when (skin) {
                 DexSkin.CYBER -> CyberHome(s, a, sprite)
                 DexSkin.GLASS -> GlassHome(s, a, sprite)
@@ -1464,3 +1465,137 @@ private fun ArcadePad(
 /** v14.3.6: the version shown in the skin headers comes from the build (it said «13.7» since v13.7). «14.3.6» → «14.3». */
 internal fun dexShortVersion(name: String = com.purrsi.BuildConfig.VERSION_NAME): String =
     name.split('.').take(2).joinToString(".").ifBlank { name }
+
+
+/**
+ * Purrsi 1.5 command center: a clear, glanceable assistant overview shared by every visual skin.
+ * Keeps each skin's identity while giving the home screen one consistent, useful starting point.
+ */
+@Composable
+private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
+    val p = skin.palette
+    val liveColor = when (s.liveState) {
+        LiveState.LISTENING -> Color(0xFF34D399)
+        LiveState.SPEAKING -> Color(0xFF60A5FA)
+        LiveState.THINKING -> Color(0xFFFBBF24)
+        LiveState.ERROR -> Color(0xFFF87171)
+        else -> p.primary
+    }
+    val title = if (s.isFa) greeting(true) else greeting(false)
+    val state = s.statusLabel.ifBlank {
+        if (s.isFa) "آماده‌ام، چه کاری انجام بدهم؟" else "Ready when you are"
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 2.dp, vertical = 7.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(p.surface, p.surface.copy(alpha = 0.78f), p.bg)))
+            .border(1.dp, p.primary.copy(alpha = 0.24f), RoundedCornerShape(24.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = p.text.copy(alpha = 0.68f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    if (s.isFa) "مرکز فرمان پرسی" else "PURRSI COMMAND CENTER",
+                    color = p.text, fontSize = 17.sp, fontWeight = FontWeight.Black,
+                    letterSpacing = if (s.isFa) 0.sp else 1.1.sp
+                )
+                Text(dateLine(s.isFa), color = p.text.copy(alpha = 0.55f), fontSize = 10.sp)
+            }
+            Box(
+                Modifier.clip(CircleShape)
+                    .background(liveColor.copy(alpha = 0.14f))
+                    .border(1.dp, liveColor.copy(alpha = 0.45f), CircleShape)
+                    .padding(horizontal = 11.dp, vertical = 7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(liveColor))
+                    Text(
+                        when (s.liveState) {
+                            LiveState.LISTENING -> if (s.isFa) "شنونده" else "LISTENING"
+                            LiveState.SPEAKING -> if (s.isFa) "در حال پاسخ" else "SPEAKING"
+                            LiveState.THINKING -> if (s.isFa) "در حال فکر" else "THINKING"
+                            LiveState.ERROR -> if (s.isFa) "نیاز به بررسی" else "ATTENTION"
+                            else -> if (s.isFa) "آنلاین" else "READY"
+                        },
+                        color = liveColor, fontSize = 9.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        Text(
+            state,
+            color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(p.bg.copy(alpha = 0.62f))
+                .padding(horizontal = 12.dp, vertical = 11.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            CommandMetric(if (s.isFa) "انرژی" else "ENERGY", "\u0024{s.energy.coerceIn(0, 100)}%", p.primary, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.accent, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "پیوند" else "BOND", s.bondPoints.toString(), liveColor, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+            CommandAction(
+                label = if (s.isFa) "صحبت" else "Talk",
+                color = p.primary,
+                modifier = Modifier.weight(1f),
+                onClick = a.onMic
+            ) { DexIconMic(size = 17.dp, tint = p.text) }
+            CommandAction(
+                label = if (s.isFa) "فرمان" else "Command",
+                color = p.accent,
+                modifier = Modifier.weight(1f),
+                onClick = a.onChat
+            ) { DexIconChat(size = 17.dp, tint = p.text) }
+            CommandAction(
+                label = if (s.isFa) "استودیو" else "Studio",
+                color = p.primary,
+                modifier = Modifier.weight(1f),
+                onClick = a.onStudio
+            ) { DexIconGrid(size = 17.dp, tint = p.text) }
+        }
+    }
+}
+
+@Composable
+private fun CommandMetric(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(13.dp))
+            .background(accent.copy(alpha = 0.10f))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(label, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun CommandAction(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit
+) {
+    Row(
+        modifier.clip(RoundedCornerShape(13.dp))
+            .background(color.copy(alpha = 0.15f))
+            .border(1.dp, color.copy(alpha = 0.32f), RoundedCornerShape(13.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 46.dp)
+            .padding(horizontal = 9.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        icon()
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
