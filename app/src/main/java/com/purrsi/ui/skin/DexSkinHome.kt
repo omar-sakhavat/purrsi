@@ -156,9 +156,9 @@ class DexHomeActions(
 
 enum class HomeTile { VOICE, CHAT, FOCUS, STYLE, CLIPBOARD, ISLAND }
 
-private class TileInfo(val label: String, val active: Boolean, val onClick: () -> Unit, val icon: @Composable (Color, Dp) -> Unit)
+internal class TileInfo(val label: String, val active: Boolean, val onClick: () -> Unit, val icon: @Composable (Color, Dp) -> Unit)
 
-private fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo {
+internal fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo {
     val fa = s.isFa
     return when (t) {
         HomeTile.VOICE -> TileInfo(if (fa) "صدا" else "Voice", s.voiceRunning, a.onMic) { c, d ->
