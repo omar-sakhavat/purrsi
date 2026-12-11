@@ -7,7 +7,6 @@ import android.view.View
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.boundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
