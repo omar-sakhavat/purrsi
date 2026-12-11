@@ -2,8 +2,8 @@ name: Android Release CI & OTA Publisher
 
 on:
   push:
-    # dev = development code (build + tests only). main = tested code. A release
-    # happens only for a tag on main; see tools/check_version_bump.py.
+    # dev = development code (build + tests only). main = tested code. Public
+    # releases require a tag on main or a guarded manual dispatch from main.
     branches: [ main, dev, 'feature/**' ]
     tags: [ 'v*' ]
   pull_request:
