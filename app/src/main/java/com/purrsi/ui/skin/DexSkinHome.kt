@@ -1536,7 +1536,7 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
                 .semantics { liveRegion = LiveRegionMode.Polite }
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            CommandMetric(if (s.isFa) "انرژی" else "ENERGY", "\u0024{s.energy.coerceIn(0, 100)}%", p.primary, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "انرژی" else "ENERGY", "${s.energy.coerceIn(0, 100)}%", p.primary, Modifier.weight(1f))
             CommandMetric(if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.accent, Modifier.weight(1f))
             CommandMetric(if (s.isFa) "پیوند" else "BOND", s.bondPoints.toString(), liveColor, Modifier.weight(1f))
         }
