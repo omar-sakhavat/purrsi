@@ -1,48 +1,42 @@
-# Purrsi 1.5.0 — Experience Overhaul
+# Purrsi 1.5.0 — Visual Experience Overhaul
 
 ## Product goal
-Make the next version feel like a meaningful product upgrade, not a collection of invisible maintenance commits. Preserve the existing cat companion, Dynamic Island, offline tools, permissions model, language support, and selectable skins while making the home screen faster to understand and easier to operate.
+Make the next version visibly feel like a new product experience. The priority is the interface: stronger visual hierarchy, a polished home dashboard, clearer live states, better spacing, and more useful touch-first actions while preserving Purrsi's existing features and selectable skin identities.
 
-## Workstreams
+## Implemented in the current visual pass
+- Rebuilt the shared home command center as a prominent, skin-aware dashboard card.
+- Added a high-contrast live status pill with distinct listening, speaking, thinking, error, and ready states.
+- Added an animated-looking energy gauge rendered with Compose Canvas, driven by the actual energy value.
+- Reorganized the primary Talk, Chat, and Studio actions into a full-width touch-friendly action row.
+- Added compact Level, Bond XP, and Mood metrics with skin-derived colors.
+- Improved home vertical rhythm and consistent spacing without removing the per-skin home layouts.
+- Kept Persian/English strings, RTL/LTR behavior, live-region semantics, and existing action callbacks.
 
-### 1. Home command center
-- Add a shared assistant overview across every skin.
-- Surface greeting/date, live assistant state, current status, and pet progression metrics.
-- Put the three highest-frequency actions (voice, command/chat, studio) in a consistent, thumb-friendly action row.
-- Keep skin palettes and typography intact; retain Persian RTL and English LTR.
-- Keep status changes accessible through polite live-region semantics.
+## Next visual work
+### 1. Home and navigation
+- Redesign the app header and tab/navigation system for clearer active states and stronger visual identity.
+- Refine each skin's hero area, quick tiles, status surfaces, and bottom dock as a coherent screen rather than isolated widgets.
+- Add responsive behavior for compact phones, landscape, and large accessibility font scales.
 
-### 2. Dynamic Island interaction redesign
-- Audit compact, expanded, split-activity, and event states as one coherent interaction system.
-- Improve hierarchy and discoverability of media, timer, navigation, voice, captions, recording, and pet/game actions.
-- Standardize touch targets, long-press/swipe affordances, haptics, and TalkBack labels.
+### 2. Dynamic Island
+- Refresh compact and expanded activity hierarchy, typography, action affordances, and transitions.
+- Improve the visual treatment of media, timer, navigation, voice, captions, recording, and pet/game states.
 - Preserve window sizing safeguards and avoid per-frame WindowManager relayout.
 
-### 3. Visual system and navigation
-- Normalize spacing, card radii, typography hierarchy, icon sizing, and motion timing.
-- Improve home-to-tool navigation and active/selected states without removing existing skins.
-- Verify small screens, large font scales, RTL, and landscape layouts.
+### 3. Shared visual system
+- Normalize typography scale, card radii, borders, elevation/glow, icon sizing, and motion timing.
+- Give every selectable skin a coherent visual language while retaining its own palette and signature treatment.
+- Improve empty, loading, permission, and error states so they feel designed rather than incidental.
 
-### 4. Assistant capability quality
-- Review voice/chat loading, error, retry, and permission states.
-- Make offline vs online capability and network availability understandable.
-- Ensure sensitive actions remain confirmation-gated; do not weaken privacy or permission boundaries.
+## Validation requirements
+- Release build and complete Robolectric suite pass.
+- Persian RTL and English LTR layouts render correctly.
+- All selectable skins retain their identity and remain readable.
+- Primary actions invoke their existing callbacks.
+- Small screens, landscape, and large font scales remain usable.
+- TalkBack announces live assistant status without repeated noisy announcements.
+- Dynamic Island interactions are regression-tested.
+- ARM64 APK installs and core flows are tested on a physical device.
 
-### 5. Reliability and performance
-- Run the complete Robolectric suite and release lint.
-- Add/refresh Compose screenshot coverage for the redesigned home and key island states.
-- Check recomposition, animation and overlay lifecycle behavior.
-- Build signed ARM64 and ARM32 APKs; do not publish a release until device testing is complete.
-
-## Initial implementation
-The first code change adds the shared home command center above the existing skin-specific home layouts. It is deliberately additive so the existing skin designs and action wiring remain available while the new experience is validated.
-
-## Acceptance checklist
-- [ ] Release build and Robolectric tests pass.
-- [ ] Persian and English layouts render correctly.
-- [ ] All skin variants retain their own visual identity.
-- [ ] Voice, command, and studio actions invoke their existing callbacks.
-- [ ] Large font scale and narrow screens remain usable.
-- [ ] TalkBack announces assistant status without noisy repeated announcements.
-- [ ] Dynamic Island interactions are regression-tested.
-- [ ] ARM64 APK installs and core flows are tested on a physical device.
+## Release policy
+This visual pass is development work, not a public release. Do not publish until CI passes, the PR is merged through the repository's normal path, and physical-device/accessibility checks are complete.
