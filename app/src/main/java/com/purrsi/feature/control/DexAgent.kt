@@ -62,6 +62,7 @@ object DexAgent {
         runGeneration++
         job?.cancel(); job = null
         stopToken?.let { DexConfirm.resolve(c, it, false) }; stopToken = null
+        main.post { DexAccessibilityService.get()?.watchChanges(false) }
         why?.let { DexPhoneOut.show(c, if (DexPhoneOut.isFa(c)) "دستیار" else "Agent", it, NOTIF_PROGRESS) }
     }
 
@@ -391,19 +392,26 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             result = t(c, "به حداکثر ${DexPhoneControl.faDigits(MAX_STEPS.toString())} قدم رسیدم؛ متوقف شدم.", "Reached $MAX_STEPS steps — stopped.")
         } finally {
             // A cancelled older run must never clear the newer run's observer, token, result or job.
-            if (!ownsRun(thisRun, runGeneration)) return
-            DexAccessibilityService.get()?.let { a -> main.post { a.watchChanges(false) } }
-            val r = result
-            lastResult = r ?: "cancelled"
-            if (dryRun) restoreDryText()
-            if (r != null && dryRun) { dryRun = false; DexDiagLog.record("AGENT", "dry end"); job = null; stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }; return }
-            if (r != null) {
-                DexDiagLog.record("AGENT", "end (${r.length}ch)")
-                stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }
-                main.post { DexPhoneOut.show(c, t(c, "دستیار", "Agent"), r, NOTIF_PROGRESS + 10) }
-                runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "" + r.take(150)) }
+            if (ownsRun(thisRun, runGeneration)) {
+                DexAccessibilityService.get()?.let { a -> main.post { a.watchChanges(false) } }
+                val r = result
+                lastResult = r ?: "cancelled"
+                if (dryRun) restoreDryText()
+                if (r != null && dryRun) {
+                    dryRun = false
+                    DexDiagLog.record("AGENT", "dry end")
+                    job = null
+                    stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }
+                } else {
+                    if (r != null) {
+                        DexDiagLog.record("AGENT", "end (${r.length}ch)")
+                        stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }
+                        main.post { DexPhoneOut.show(c, t(c, "دستیار", "Agent"), r, NOTIF_PROGRESS + 10) }
+                        runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "" + r.take(150)) }
+                    }
+                    job = null
+                }
             }
-            job = null
         }
     }
 
