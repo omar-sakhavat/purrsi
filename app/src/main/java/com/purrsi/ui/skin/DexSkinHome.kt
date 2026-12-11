@@ -1482,7 +1482,7 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
         else -> p.primary
     }
     val title = if (s.isFa) greeting(true) else greeting(false)
-    val state = s.statusLabel.ifBlank {
+    val state = s.line().ifBlank {
         if (s.isFa) "آماده‌ام، چه کاری انجام بدهم؟" else "Ready when you are"
     }
     Column(
@@ -1536,9 +1536,9 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
                 .semantics { liveRegion = LiveRegionMode.Polite }
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            CommandMetric(if (s.isFa) "انرژی" else "ENERGY", "${s.energy.coerceIn(0, 100)}%", p.primary, Modifier.weight(1f))
-            CommandMetric(if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.accent, Modifier.weight(1f))
-            CommandMetric(if (s.isFa) "پیوند" else "BOND", s.bondPoints.toString(), liveColor, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "انرژی" else "ENERGY", "${s.energy.coerceIn(0, 100)}%", p.primary, p.text, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.accent, p.text, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "پیوند" else "BOND", s.bondPoints.toString(), liveColor, p.text, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
             CommandAction(
@@ -1564,7 +1564,7 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
 }
 
 @Composable
-private fun CommandMetric(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+private fun CommandMetric(label: String, value: String, accent: Color, foreground: Color, modifier: Modifier = Modifier) {
     Column(
         modifier.clip(RoundedCornerShape(13.dp))
             .background(accent.copy(alpha = 0.10f))
@@ -1572,7 +1572,7 @@ private fun CommandMetric(label: String, value: String, accent: Color, modifier:
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(label, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(value, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = foreground, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -1596,6 +1596,6 @@ private fun CommandAction(
     ) {
         icon()
         Spacer(Modifier.width(6.dp))
-        Text(label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
