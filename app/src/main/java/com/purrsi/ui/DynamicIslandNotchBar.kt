@@ -394,6 +394,10 @@ fun DynamicIslandNotchBar(
                                 clip = true
                             }
                             .background(IslandBlack)
+                            .semantics {
+                                contentDescription = islandAccessibilityLabel(primary, isFa, isExpanded)
+                                role = Role.Button
+                            }
                             .drawBehind { drawIslandTexture(IslandSpec) }
                             .islandBorder(IslandSpec, accent, islandShape(IslandSpec.shape, cAnim.value))
                             .pointerInput(catInside, primary) {
