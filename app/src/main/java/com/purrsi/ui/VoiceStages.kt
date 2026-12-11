@@ -483,7 +483,8 @@ internal fun SkinnedVoiceStage(
     val petPose = if (activePose == PurrsiPose.IDLE && liveState == LiveState.IDLE) {
         com.purrsi.feature.pet.DexPetMind.poseFor(pet.act)
     } else activePose
-    com.purrsi.ui.skin.DexSkinHome(skin, if (petMumble != null) state.copy(speech = petMumble) else state, actions) { spriteSize ->
+    val mumble = petMumble
+    com.purrsi.ui.skin.DexSkinHome(skin, state, actions, mumble) { spriteSize ->
         com.purrsi.ui.skin.DexLivingPet(
             act = pet.act,
             facingLeft = pet.facingLeft,

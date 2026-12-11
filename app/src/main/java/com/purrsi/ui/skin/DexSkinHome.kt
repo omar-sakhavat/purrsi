@@ -330,6 +330,9 @@ private fun sendMediaPlayPause(context: Context) {
 /** What Purrsi is "saying" right now: his reply, else the live status. */
 internal fun DexHomeState.line(): String = speech?.takeIf { it.isNotBlank() } ?: statusLabel
 
+/** What a bubble should say right now: the real transcript wins, then the pet's own mumble, then the status. */
+internal fun DexHomeState.bubbleLine(mumble: String?): String = line().let { it.takeIf { speech != null && speech.isNotBlank() } ?: mumble?.takeIf { it.isNotBlank() } ?: it }
+
 // ================================================================================================
 // HEADER (brand row) + TAB ROW
 // ================================================================================================
@@ -778,7 +781,14 @@ private fun tabThumbContent(skin: DexSkin): Color = when (skin) {
 // HOME
 // ================================================================================================
 @Composable
-fun DexSkinHome(skin: DexSkin, s: DexHomeState, a: DexHomeActions, sprite: @Composable (Dp) -> Unit) {
+fun DexSkinHome(
+    skin: DexSkin,
+    s: DexHomeState,
+    a: DexHomeActions,
+    /** v1.7.0: a short first-person mumble after a touch; shown only when the real transcript is empty. */
+    petMumble: String? = null,
+    sprite: @Composable (Dp) -> Unit
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // 1.5.0 "motion": the home spine settles in on switch instead of snapping. Springy but short
         // (damping 0.75 / stiffness 380 lands around 240–300 ms), and it holds still entirely when
@@ -991,11 +1001,11 @@ private fun ColumnScope.GlassHome(s: DexHomeState, a: DexHomeActions, sprite: @C
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
-                if (s.speech.isNullOrBlank()) (if (s.isFa) "سرحالم!" else "Feeling great!") else (if (s.isFa) "پرسی:" else "Purrsi:"),
+                if (s.bubbleLine(petMumble).isBlank()) (if (s.isFa) "سرحالم!" else "Feeling great!") else (if (s.isFa) "پرسی:" else "Purrsi:"),
                 color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black
             )
             Text(
-                s.speech?.takeIf { it.isNotBlank() } ?: (if (s.isFa) "${s.mood} · انرژی ${DexBidi.num(s.energy, true)}٪" else "${s.mood} · ${s.energy}% energy"),
+                (s.speech?.takeIf { it.isNotBlank() } ?: petMumble) ?: (if (s.isFa) "${s.mood} · انرژی ${DexBidi.num(s.energy, true)}٪" else "${s.mood} · ${s.energy}% energy"),
                 color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
@@ -1120,7 +1130,7 @@ private fun ColumnScope.NothingHome(s: DexHomeState, a: DexHomeActions) {
         Spacer(Modifier.width(6.dp))
         Box(Modifier.size(7.dp).graphicsLayer { alpha = blink() }.clip(CircleShape).background(Color(0xFFD71921)))
     }
-    if (!s.speech.isNullOrBlank() || s.live || s.statusIsError) {
+    if (!s.speech.isNullOrBlank() || petMumble != null || s.live || s.statusIsError) {
         Text(
             s.line(), color = if (s.statusIsError) Color(0xFFD71921) else Color.White, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 3,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp)
@@ -1191,7 +1201,7 @@ private fun ColumnScope.ArcadeHome(s: DexHomeState, a: DexHomeActions) {
             DexRetroSprite(RetroStyle.PIXELS, s.pose, s.liveState, 150.dp)
         }
         Text(
-            s.speech?.takeIf { it.isNotBlank() } ?: if (s.live) s.statusLabel else if (s.isFa) "میو! بازی کنیم؟" else "MEOW! PLAY?",
+            (s.speech?.takeIf { it.isNotBlank() } ?: petMumble) ?: if (s.live) s.statusLabel else if (s.isFa) "میو! بازی کنیم؟" else "MEOW! PLAY?",
             color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).width(150.dp).pixelBox(Color.White).padding(horizontal = 9.dp, vertical = 6.dp)
         )
@@ -1260,7 +1270,7 @@ private fun ColumnScope.BrutalHome(s: DexHomeState, a: DexHomeActions, sprite: @
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)) { sprite(176.dp) }
         Text(
-            s.speech?.takeIf { it.isNotBlank() } ?: if (s.live) s.statusLabel else if (s.isFa) "امروز چی کار کنیم رفیق؟" else "What are we doing today?",
+            (s.speech?.takeIf { it.isNotBlank() } ?: petMumble) ?: if (s.live) s.statusLabel else if (s.isFa) "امروز چی کار کنیم رفیق؟" else "What are we doing today?",
             color = Ink, fontSize = 12.5.sp, fontWeight = FontWeight.Black, maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.TopEnd).padding(14.dp).width(190.dp).graphicsLayer { rotationZ = wob() }
                 .brutalBox(Color.White, radius = 14.dp, offset = 3.dp, stroke = 2.5.dp).padding(horizontal = 11.dp, vertical = 7.dp)
@@ -1325,7 +1335,7 @@ private fun ColumnScope.HoloHome(s: DexHomeState, a: DexHomeActions, sprite: @Co
         }
     }
     Text(
-        "«" + (s.speech?.takeIf { it.isNotBlank() } ?: if (s.live || s.statusIsError) s.statusLabel else if (s.isFa) "بگو پرسی… گوش می‌دم" else "Say “Purrsi”… I’m listening") + "»",
+        "«" + ((s.speech?.takeIf { it.isNotBlank() } ?: petMumble) ?: if (s.live || s.statusIsError) s.statusLabel else if (s.isFa) "بگو پرسی… گوش می‌دم" else "Say “Purrsi”… I’m listening") + "»",
         color = if (s.statusIsError) Color(0xFFF87171) else p.text.copy(alpha = 0.85f), fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 3,
         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp)
     )

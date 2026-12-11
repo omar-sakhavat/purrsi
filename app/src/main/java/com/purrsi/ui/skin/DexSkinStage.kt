@@ -434,6 +434,7 @@ private fun HeroForSkin(
     isFa: Boolean,
     sprite: @Composable () -> Unit
 ) {
+    val fx = DexSkinState.animatedEffects
     when (skin) {
         DexSkin.CYBER -> CyberHero(fx, live, mood, energy, level, isFa, sprite)
         DexSkin.GLASS -> GlassHero(mood, energy, isFa, focusActive, sprite)
