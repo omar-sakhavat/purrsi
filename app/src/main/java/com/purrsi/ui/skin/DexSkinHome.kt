@@ -903,6 +903,8 @@ private fun ColumnScope.CyberHome(s: DexHomeState, a: DexHomeActions, sprite: @C
             .background(p.accent2.copy(alpha = 0.06f)).border(1.dp, p.accent2.copy(alpha = 0.55f), CutCornerShape(topEnd = 14.dp, bottomStart = 14.dp))
             .clickable(role = Role.Button, onClick = a.onStudio).padding(horizontal = 14.dp)
     ) {
+        // HUD bracket: the signature element of this skin, drawn rather than decorated
+        Text("◤", color = p.accent2, fontSize = 11.sp, fontFamily = DexSkinFonts.orbitron)
         Text(if (s.isFa) "سینک عصبی" else "NEURAL SYNC", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(10.dp))
         Canvas(Modifier.weight(1f).height(14.dp)) {
@@ -948,7 +950,9 @@ private fun ColumnScope.GlassHome(s: DexHomeState, a: DexHomeActions, sprite: @C
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().height(188.dp).clip(RoundedCornerShape(30.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF8B5CF6).copy(alpha = 0.55f), Color(0xFFEC4899).copy(alpha = 0.22f), Color(0xFF3B82F6).copy(alpha = 0.30f))))
-            .glassBox(RoundedCornerShape(30.dp), strong = true).clickable(onClick = a.onStudio).padding(horizontal = 18.dp)
+            .glassBox(RoundedCornerShape(30.dp), strong = true)
+            .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(30.dp))
+            .clickable(onClick = a.onStudio).padding(horizontal = 18.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(

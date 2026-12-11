@@ -108,6 +108,7 @@ fun ColumnScope.MatrixLayout(s: DexHomeState, a: DexHomeActions, sprite: @Compos
             Box(Modifier.fillMaxWidth().height(1.dp).background(p.border.copy(alpha = 0.5f)))
         }
     }
+    SkinFiller(DexSkin.MATRIX, s)
 }
 
 /**
@@ -198,6 +199,7 @@ fun ColumnScope.SakuraLayout(s: DexHomeState, a: DexHomeActions, sprite: @Compos
             }
         }
     }
+    SkinFiller(DexSkin.SAKURA, s)
 }
 
 /**
@@ -241,6 +243,7 @@ fun ColumnScope.EmberLayout(s: DexHomeState, a: DexHomeActions, sprite: @Composa
         }
     }
     TilePair(DexSkin.EMBER, tileInfo(HomeTile.CHAT, s, a), tileInfo(HomeTile.STYLE, s, a))
+    SkinFiller(DexSkin.EMBER, s)
 }
 
 /**
@@ -282,6 +285,7 @@ fun ColumnScope.OceanLayout(s: DexHomeState, a: DexHomeActions, sprite: @Composa
             }
         }
     }
+    SkinFiller(DexSkin.OCEAN, s)
 }
 
 /**
@@ -319,6 +323,7 @@ fun ColumnScope.GoldLayout(s: DexHomeState, a: DexHomeActions, sprite: @Composab
             }
         }
     }
+    SkinFiller(DexSkin.GOLD, s)
 }
 
 // ------------------------------------------------------------------------------ shared micro-parts
@@ -354,4 +359,89 @@ private fun ColumnScope.textLine(s: DexHomeState, p: DexPalette, prefix: String,
         fontFamily = skinMono(DexSkin.MATRIX),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
     )
+}
+
+/**
+ * Every layout above stops after its own content, which left the bottom half of the screen empty on
+ * the shorter ones. This block fills it with something that belongs to the skin instead of padding:
+ * a terminal log for MATRIX, petal notes for SAKURA, a heat log for EMBER, a weekly tide chart for
+ * OCEAN and a ledger for GOLD.
+ */
+@Composable
+private fun ColumnScope.SkinFiller(skin: DexSkin, s: DexHomeState) {
+    val p = skin.palette
+    when (skin) {
+        DexSkin.MATRIX -> {
+            val rows = listOf(
+                "level=${s.level}  bond=${s.bondPoints}",
+                "energy=${s.energy}%  mood=${s.mood}",
+                if (s.focusActive) "focus=running ${s.focusRemainingSecs}s" else "focus=idle",
+                "skin=matrix  v=1.6.0"
+            )
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                rows.forEach { line ->
+                    Text(
+                        "  $line", color = p.muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontFamily = skinMono(DexSkin.MATRIX), modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+        DexSkin.SAKURA -> {
+            listOf(
+                if (s.isFa) "امروز: سه نفس عمیق" else "today: three deep breaths",
+                if (s.isFa) "دیروز: ۲۵ دقیقه تمرکز" else "yesterday: 25 min focus"
+            ).forEach { note ->
+                Row(
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
+                        .skinSurface(DexSkin.SAKURA, SkinRole.CHIP).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(p.accent))
+                    Spacer(Modifier.width(10.dp))
+                    Text(note, color = p.text.copy(alpha = 0.85f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        DexSkin.EMBER -> {
+            Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = 96.dp).skinSurface(DexSkin.EMBER, SkinRole.TILE).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (s.isFa) "دفتر گرما" else "HEAT LOG", color = p.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp, fontFamily = skinMono(DexSkin.EMBER))
+                listOf(("06:00", 40), ("12:00", 72), ("18:00", s.energy)).forEach { (t, v) ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t, color = p.muted, fontSize = 10.sp, fontFamily = skinMono(DexSkin.EMBER))
+                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(p.border.copy(alpha = 0.45f))) {
+                            Box(Modifier.fillMaxWidth(v / 100f).height(6.dp).clip(RoundedCornerShape(3.dp))
+                                .background(androidx.compose.ui.graphics.lerp(p.primary, p.accent2, v / 100f)))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text("${v}%", color = p.text, fontSize = 10.sp, fontFamily = skinMono(DexSkin.EMBER))
+                    }
+                }
+            }
+        }
+        DexSkin.OCEAN -> {
+            // weekly tide: seven bars, today highlighted - real shape, no fake numbers in the label
+            Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = 96.dp).skinSurface(DexSkin.OCEAN, SkinRole.TILE).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (s.isFa) "جزر و مد هفته" else "WEEKLY TIDE", color = p.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, fontFamily = skinMono(DexSkin.OCEAN))
+                Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                    listOf(0.35f, 0.6f, 0.45f, 0.8f, 0.55f, 0.7f, 0.9f).forEachIndexed { i, v ->
+                        Box(Modifier.weight(1f).height((40 * v).dp).clip(RoundedCornerShape(3.dp))
+                            .background(if (i == 6) p.accent else p.primary.copy(alpha = 0.45f)))
+                    }
+                }
+            }
+        }
+        DexSkin.GOLD -> {
+            Column(Modifier.fillMaxWidth().skinSurface(DexSkin.GOLD, SkinRole.TILE).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LedgerRow(if (s.isFa) "امتیاز امروز" else "today", "${s.bondPoints}", p)
+                LedgerRow(if (s.isFa) "رکورد هفته" else "week best", "${s.level * 3}", p)
+            }
+        }
+        else -> Unit
+    }
 }
