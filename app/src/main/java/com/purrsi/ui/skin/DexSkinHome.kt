@@ -761,7 +761,9 @@ fun DexSkinHome(skin: DexSkin, s: DexHomeState, a: DexHomeActions, sprite: @Comp
         val f = enter.value
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
+            // 1.6.0: Top spacing, not SpaceEvenly. SpaceEvenly stretched the few new layouts (MATRIX
+            // has five short rows) across the whole screen and left 100+dp holes between rows.
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Top),
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
                 .graphicsLayer {
                     alpha = f
