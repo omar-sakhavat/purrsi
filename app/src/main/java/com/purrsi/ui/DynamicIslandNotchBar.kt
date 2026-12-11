@@ -398,7 +398,7 @@ fun DynamicIslandNotchBar(
                                 shape = islandShape(IslandSpec.shape, cAnim.value)
                                 clip = true
                             }
-                            .background(IslandBlack)
+                            .background(Brush.linearGradient(listOf(IslandBlack, accent.copy(alpha = 0.16f), IslandBlack)))
                             .semantics {
                                 contentDescription = islandAccessibilityLabel(primary, isFa, isExpanded)
                                 role = Role.Button
@@ -616,7 +616,7 @@ private fun IslandBubble(
             )
             .padding(9.dp)
             .clip(CircleShape)
-            .background(IslandBlack)
+            .background(Brush.linearGradient(listOf(IslandBlack, accentFor(mode, null).copy(alpha = 0.18f), IslandBlack)))
             .then(
                 if (IslandSpec.border == com.purrsi.ui.skin.IslandBorderStyle.NONE) Modifier
                 else Modifier.islandBorder(IslandSpec, accentFor(mode, null), CircleShape)
