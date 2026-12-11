@@ -1191,22 +1191,30 @@ private fun ExpandedIsland(
             if (slots.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth()) {
                     slots.forEach { slot ->
-                        val (label, tint, action) = when (slot) {
+                        // Explicit types: a `when` that returns Triples of lambdas infers Function0<Any>
+                        // as soon as one branch returns a value (toggleTorchDirect returns Boolean).
+                        val label: String
+                        val tint: Color
+                        val action: () -> Unit
+                        val spec = when (slot) {
                             IslandSlot.MUTE -> Triple(
                                 if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"),
-                                IslandGreen, onToggleVoice
+                                IslandGreen, onToggleVoice as () -> Unit
                             )
-                            IslandSlot.SHOT -> Triple(if (isFa) "فرمان" else "Ask", IslandPurple, onOpenFullHud)
+                            IslandSlot.SHOT -> Triple(if (isFa) "فرمان" else "Ask", IslandPurple, onOpenFullHud as () -> Unit)
                             IslandSlot.TORCH -> Triple(if (isFa) "چراغ" else "Torch", IslandAmber,
-                                { PurrsiActionExecutor.toggleTorchDirect(context) })
+                                { PurrsiActionExecutor.toggleTorchDirect(context); Unit })
                             IslandSlot.TIMER -> Triple(
                                 if (hasFocus) DexBidi.clock(focusRemainingSecs / 60, focusRemainingSecs % 60, isFa) else (if (isFa) "تمرکز" else "Focus"),
-                                IslandAmber, onToggleFocusTimer
+                                IslandAmber, onToggleFocusTimer as () -> Unit
                             )
                             IslandSlot.MUSIC -> Triple(if (isFa) "پخش" else "Play", IslandBlue,
-                                { onMediaControl("PLAY_PAUSE") })
-                            IslandSlot.REPLY -> Triple(if (isFa) "پاسخ" else "Reply", IslandPurple, onOpenFullHud)
+                                { onMediaControl("PLAY_PAUSE"); Unit })
+                            IslandSlot.REPLY -> Triple(if (isFa) "پاسخ" else "Reply", IslandPurple, onOpenFullHud as () -> Unit)
                         }
+                        label = spec.first
+                        tint = spec.second
+                        action = spec.third
                         IslandTile(
                             label = label,
                             active = when (slot) {
