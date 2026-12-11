@@ -534,6 +534,7 @@ fun DynamicIslandNotchBar(
                                 isFa = isFa, focusRemainingSecs = focusRemainingSecs,
                                 prayerCountdown = prayerCountdown, clock = clock, nav = nav,
                                 download = download, captions = captions, mediaPlaying = mediaPlaying,
+                                tasbih = tasbih, onTasbihTap = onTasbihTap,
                                 onClick = onToggleExpand
                             )
                             if (tertiary != null) {
@@ -543,6 +544,7 @@ fun DynamicIslandNotchBar(
                                     isFa = isFa, focusRemainingSecs = focusRemainingSecs,
                                     prayerCountdown = prayerCountdown, clock = clock, nav = nav,
                                     download = download, captions = captions, mediaPlaying = mediaPlaying,
+                                    tasbih = tasbih, onTasbihTap = onTasbihTap,
                                     onClick = onToggleExpand
                                 )
                             }
@@ -568,6 +570,8 @@ private fun IslandBubble(
     download: com.purrsi.feature.island.DexDownload?,
     captions: com.purrsi.feature.translate.CaptionState?,
     mediaPlaying: Boolean,
+    tasbih: com.purrsi.feature.today.TasbihState?,
+    onTasbihTap: () -> Unit,
     onClick: () -> Unit
 ) {
     Box(
@@ -583,6 +587,7 @@ private fun IslandBubble(
                     IslandMode.DOWNLOAD -> if (isFa) "پیشرفت دانلود" else "Download progress"
                     IslandMode.CAPTIONS -> if (isFa) "زیرنویس زنده" else "Live captions"
                     IslandMode.RECORDING -> if (isFa) "ضبط صدا" else "Voice recording"
+                    IslandMode.TASBIH -> if (isFa) "ذکر، لمس برای شمارش" else "Tasbih, tap to count"
                     else -> if (isFa) "فعالیت زنده" else "Live activity"
                 }
                 role = Role.Button
@@ -591,7 +596,7 @@ private fun IslandBubble(
                 role = Role.Button,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = onClick
+                onClick = if (mode == IslandMode.TASBIH) onTasbihTap else onClick
             )
             .padding(9.dp)
             .clip(CircleShape)
@@ -622,6 +627,12 @@ private fun IslandBubble(
             IslandMode.DOWNLOAD -> LiveRing(((download?.pct ?: 0).coerceAtLeast(0)) / 100f, IslandBlue, 18.dp)
             IslandMode.CAPTIONS -> Text("CC", color = IslandTeal, fontSize = 9.sp, fontWeight = FontWeight.Black)
             IslandMode.RECORDING -> RecDot(9.dp)
+            IslandMode.TASBIH -> Text(
+                text = DexBidi.num(tasbih?.count ?: 0, isFa),
+                color = IslandGreen,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
             else -> {}
         }
     }
