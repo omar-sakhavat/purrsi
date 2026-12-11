@@ -1616,6 +1616,7 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
 
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
             CommandAction(
+                skin = skin,
                 label = if (s.isFa) "صحبت" else "Talk",
                 color = p.primaryBright,
                 foreground = p.text,
@@ -1623,6 +1624,7 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
                 onClick = a.onMic
             ) { DexIconMic(size = 16.dp, tint = p.text) }
             CommandAction(
+                skin = skin,
                 label = if (s.isFa) "فرمان" else "Chat",
                 color = p.accent,
                 foreground = p.text,
@@ -1630,6 +1632,7 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
                 onClick = a.onChat
             ) { DexIconChat(size = 16.dp, tint = p.text) }
             CommandAction(
+                skin = skin,
                 label = if (s.isFa) "استودیو" else "Studio",
                 color = p.accent2,
                 foreground = p.text,
@@ -1660,6 +1663,7 @@ private fun CommandMetric(skin: DexSkin, label: String, value: String, accent: C
 
 @Composable
 private fun CommandAction(
+    skin: DexSkin,
     label: String,
     color: Color,
     foreground: Color,
@@ -1668,9 +1672,7 @@ private fun CommandAction(
     icon: @Composable () -> Unit
 ) {
     Row(
-        modifier.clip(RoundedCornerShape(14.dp))
-            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.24f), color.copy(alpha = 0.09f))))
-            .border(1.dp, color.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
+        modifier.skinSurface(skin, SkinRole.BUTTON)
             .clickable(role = Role.Button, onClick = onClick)
             .defaultMinSize(minHeight = 46.dp)
             .padding(horizontal = 9.dp, vertical = 9.dp),
