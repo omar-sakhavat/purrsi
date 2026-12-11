@@ -66,8 +66,8 @@ object DexAgent {
     // ------------------------------------------------------------------ pure helpers (unit-tested)
 
     private val SENSITIVE_WORDS = listOf(
-        "send", "post", "publish", "share", "pay", "buy", "purchase", "order", "checkout", "delete", "remove", "confirm", "transfer", "submit", "call",
-        "ارسال", "بفرست", "فرستادن", "انتشار", "پست", "پرداخت", "خرید", "بخر", "سفارش", "حذف", "پاک", "تأیید", "تایید", "انتقال", "ثبت", "تماس"
+        "send", "post", "publish", "share", "pay", "buy", "purchase", "order", "checkout", "delete", "remove", "confirm", "transfer", "submit", "call", "continue", "next", "allow", "grant", "install", "subscribe", "accept", "agree", "save",
+        "ارسال", "بفرست", "فرستادن", "انتشار", "پست", "پرداخت", "خرید", "بخر", "سفارش", "حذف", "پاک", "تأیید", "تایید", "انتقال", "ثبت", "تماس", "ادامه", "بعدی", "اجازه", "نصب", "اشتراک", "قبول", "موافق", "ذخیره"
     )
 
     /** A tap / key press that sends, buys, deletes… must be confirmed. Pure. */
