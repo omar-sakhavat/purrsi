@@ -28,13 +28,15 @@ object DexRoutines {
     /** A screen element identity used for safe routine replay. */
     data class NodeKey(val label: String, val kind: String, val vid: String = "")
 
-    /** Exact label + kind are mandatory; a missing stored target must never fall through to an arbitrary edit field. */
+    /** Exact label + kind are mandatory; legacy targets without IDs must also be unique, never guessed. */
     fun findStepNodeIndex(step: RStep, nodes: List<NodeKey>): Int? {
         if (step.label.isBlank() || step.kind.isBlank()) return null
         val matches = nodes.withIndex().filter { (_, node) -> node.label == step.label && node.kind == step.kind }
         if (matches.isEmpty()) return null
-        if (step.vid.isNotBlank()) return matches.firstOrNull { it.value.vid == step.vid }?.index
-        return matches.first().index
+        if (step.vid.isNotBlank()) return matches.singleOrNull { it.value.vid == step.vid }?.index
+        // Legacy routines have no stable view ID. If two controls share a label and kind, choosing the first
+        // can type into or tap the wrong control, so abandon replay and let the agent re-evaluate the screen.
+        return matches.singleOrNull()?.index
     }
 
     fun collapse(s: String) = s.trim().replace(Regex("\\s+"), " ")
