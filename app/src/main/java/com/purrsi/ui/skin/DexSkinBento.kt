@@ -117,7 +117,7 @@ fun ColumnScope.DexSkinBentoBlock(
                     )
                     if (heroUnit != null) {
                         Text(
-                            heroUnit,
+                            heroUnit!!,
                             color = muted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
