@@ -3,6 +3,35 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.7.0 (`versionCode 20`)
+
+### Living companion (research-driven)
+- `feature/pet/DexPetMind.kt`: Purrsi now runs a real autonomous state machine (watch, look around, yawn,
+  groom, play, nap, wake, wander, hop, perk-up). Idle is where a virtual pet's budget belongs, so this is
+  where it went: weighted choices (never the same act twice in a row), night/hunger/charge aware, and it
+  is silent while you talk to it. Pure + unit tested (`V170PetMindTest`).
+- `ui/skin/DexSkinLife.kt`: a living rig for the sprite — eye contact with the last touch, breathing
+  weight, a squash-and-spring on every pet, a contact shadow that tightens when awake and spreads in a
+  nap. `graphicsLayer` only: no re-layout, no re-measure.
+- A short first-person mumble after a touch, cleared after 2.6 s, so it never fights the transcript.
+
+### Graphics pass
+- `ui/skin/DexSkinFx.kt`: a shared Canvas FX kit (dust, aurora, scan line, tick ring, spark burst, sonar,
+  VU meter, stars, glow pulse, HUD corners). Pure drawing, zero assets, zero APK growth, off with
+  `animatedEffects`.
+- EMBER, OCEAN and GOLD stop sharing one glow ring: each now has its own hero art (campfire heat shimmer
+  + embers, caustic bands + tide arc + bubbles, engraved plates + guilloche rosette + ledger ticks).
+
+### Dynamic Island
+- `ui/DexIslandActions.kt`: the action bar is now contextual — six ordered slots (Mute, Shot, Torch,
+  Timer, Music, Reply), at most three while compact, and a slot that cannot do anything is not shown.
+  Removed: the layout toggle, the duplicate recorder and the per-preset timer row. Tested in
+  `V170IslandActionsTest`.
+
+### New feature
+- `feature/pet/DexPetDay.kt`: «روزِ پرسی», a local diary of the day (pets, focus, voice turns, prayer
+  reminders) with a streak and one honest sentence summarising it. No upload, no guessing.
+
 ## 1.6.1 (`versionCode 19`)
 
 ### Fixed

@@ -504,6 +504,8 @@ internal fun SkinnedVoiceStage(
                         lookAt = nx to ny
                         petTicket++
                         com.purrsi.feature.pet.DexPetMind.onUserTouch()
+                        // v1.7.0: every pet lands in «روزِ پرسی», the little diary of the day.
+                        com.purrsi.feature.pet.DexPetDay.record(ctx, com.purrsi.feature.pet.DayTick.Kind.PET)
                         // one short first-person line, Talking-Tom style; it is cleared after 2.6 s so it
                         // never fights the real transcript bubble
                         petMumble = com.purrsi.feature.pet.DexPetMind.touchLine(isFa, com.purrsi.feature.pet.PetAct.HOP)
