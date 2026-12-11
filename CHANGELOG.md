@@ -3,6 +3,29 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.7.1 (`versionCode 21`)
+
+Reported by the user after 1.7.0: «هیچ تغییری نمی‌بینم». Correct — 1.7.0 shipped three changes that were
+real but invisible on the home screen. This release makes them visible, and fixes what hid them:
+
+### Fixed
+- **Ambient effects disappeared after 20 s of idle.** `animatedEffects` turns false when the screen is calm,
+  and every FX entry point did `if (!enabled) return`, so the whole new graphics layer vanished and the
+  themes looked identical to the previous release. They now render a still frame instead of nothing, and
+  opening the home screen re-stamps the calm clock (`DexSkinState.keepAwake()`).
+- **The FX layer could measure to zero height.** It used `matchParentSize()` on a wrapper that had no
+  intrinsic height; the hero box now owns a 262 dp height.
+- **The island redesign was not in the app.** `DexIslandActions` existed and was tested but nothing used it;
+  the expanded island still drew 17 controls. The bar is now the contextual six-slot row (max three when
+  compact).
+- **Sakura showed invented history** ("three deep breaths today", "25 min focus yesterday"). It now shows
+  today's real numbers and the streak.
+
+### Added (visible)
+- `ui/skin/DexSkinDayStrip.kt`: «روزِ پرسی» on every theme's home — a 24-hour sparkline of what actually
+  happened today, the streak, and one plain sentence. Focus sessions, voice turns and pets are recorded
+  into it.
+
 ## 1.7.0 (`versionCode 20`)
 
 ### Living companion (research-driven)

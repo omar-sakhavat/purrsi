@@ -82,10 +82,10 @@ fun DexSkinDayStrip(
             val peak = (hourBuckets.maxOfOrNull { it.value.size } ?: 1).coerceAtLeast(1)
             for (h in 0 until slots) {
                 val n = hourBuckets[h]?.size ?: 0
-                val frac = if (n == 0) 0.10f else 0.28f + (n.toFloat() / peak) * 0.72f
+                val frac = if (n == 0) 0.18f else 0.38f + (n.toFloat() / peak) * 0.62f
                 val hPx = size.height * frac
                 drawRoundRect(
-                    color = if (n == 0) fg.copy(alpha = 0.16f) else accent.copy(alpha = 0.35f + 0.5f * frac),
+                    color = if (n == 0) fg.copy(alpha = 0.28f) else accent.copy(alpha = 0.45f + 0.5f * frac),
                     topLeft = Offset((w + gap) * h, size.height - hPx),
                     size = Size(w, hPx),
                     cornerRadius = CornerRadius(w / 2f, w / 2f)
