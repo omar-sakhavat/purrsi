@@ -423,33 +423,6 @@ internal fun SkinnedVoiceStage(
         isScreenPetActive -> if (isFa) "پرسی روی صفحه فعال است" else "Active over other apps"
         else -> if (isFa) "برای مکالمه صوتی روی میکروفون بزنید" else "Tap the microphone to start talking"
     }
-    val state = com.purrsi.ui.skin.DexHomeState(
-        liveState = liveState,
-        isSpeechDetected = isSpeechDetected,
-        statusLabel = petMumble ?: statusLabel,
-        statusIsError = liveState == LiveState.ERROR,
-        speech = liveAction ?: stageSpeech,
-        mood = if (isFa) vitality.moodFa else vitality.moodEn,
-        energy = vitality.energy,
-        level = vitality.level,
-        bondPoints = vitality.bondPoints,
-        focusRemainingSecs = focusRemainingSecs,
-        styleLabel = if (accessory == PurrsiAccessory.NONE) { if (isFa) "ظاهر" else "Style" } else accessory.localized(isFa),
-        styleActive = accessory != PurrsiAccessory.NONE,
-        catInsideNotch = catInsideNotch,
-        petActive = isScreenPetActive,
-        voiceRunning = voiceRunning,
-        hasOverlayPermission = hasOverlayPermission,
-        pose = activePose,
-        isFa = isFa,
-        amplitude = { amplitudeState.floatValue }
-    )
-    val actions = com.purrsi.ui.skin.DexHomeActions(
-        onMic = onMic, onChat = onChat, onFocus = onToggleFocus, onStyle = onCycleStyle, onClipboard = onClipboardAnalyze,
-        onIsland = onToggleNotchDock, onForceSend = onForceSendVoice, onOverlayPerm = onRequestOverlayPerm, onPet = onPet,
-        onStudio = onCycleStyle,
-        onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
-    )
     // v1.7.0 — the living-pet rig. Purrsi is one animal shared by the whole process: the mind picks
     // idle beats (watch / groom / play / nap / wake), the rig gives it weight, eye contact and a spring
     // on every touch. The rig only touches graphicsLayer, so it never re-measures the theme layout.
@@ -483,6 +456,34 @@ internal fun SkinnedVoiceStage(
     val petPose = if (activePose == PurrsiPose.IDLE && liveState == LiveState.IDLE) {
         com.purrsi.feature.pet.DexPetMind.poseFor(pet.act)
     } else activePose
+
+    val state = com.purrsi.ui.skin.DexHomeState(
+        liveState = liveState,
+        isSpeechDetected = isSpeechDetected,
+        statusLabel = petMumble ?: statusLabel,
+        statusIsError = liveState == LiveState.ERROR,
+        speech = liveAction ?: stageSpeech,
+        mood = if (isFa) vitality.moodFa else vitality.moodEn,
+        energy = vitality.energy,
+        level = vitality.level,
+        bondPoints = vitality.bondPoints,
+        focusRemainingSecs = focusRemainingSecs,
+        styleLabel = if (accessory == PurrsiAccessory.NONE) { if (isFa) "ظاهر" else "Style" } else accessory.localized(isFa),
+        styleActive = accessory != PurrsiAccessory.NONE,
+        catInsideNotch = catInsideNotch,
+        petActive = isScreenPetActive,
+        voiceRunning = voiceRunning,
+        hasOverlayPermission = hasOverlayPermission,
+        pose = activePose,
+        isFa = isFa,
+        amplitude = { amplitudeState.floatValue }
+    )
+    val actions = com.purrsi.ui.skin.DexHomeActions(
+        onMic = onMic, onChat = onChat, onFocus = onToggleFocus, onStyle = onCycleStyle, onClipboard = onClipboardAnalyze,
+        onIsland = onToggleNotchDock, onForceSend = onForceSendVoice, onOverlayPerm = onRequestOverlayPerm, onPet = onPet,
+        onStudio = onCycleStyle,
+        onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
+    )
     com.purrsi.ui.skin.DexSkinHome(skin, state, actions) { spriteSize ->
         com.purrsi.ui.skin.DexLivingPet(
             act = pet.act,
