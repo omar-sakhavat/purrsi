@@ -163,7 +163,10 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
         val thisRun = runGeneration
         DexDiagLog.record("AGENT", "start (${goal.length}ch)")
         stopToken = DexConfirm.ask(c, NOTIF_PROGRESS, t(c, "پرسی دارد کار را انجام می‌دهد…", "Purrsi is working on it…"), goal, t(c, "توقف", "Stop")) { cc ->
-            stopToken = null; stop(cc, t(cc, "متوقف شد.", "Stopped."))
+            if (ownsRun(thisRun, runGeneration)) {
+                stopToken = null
+                stop(cc, t(cc, "متوقف شد.", "Stopped."))
+            }
         }
         runCatching { PurrsiPreferences.triggerPoseFromApp(c, PurrsiPose.LAPTOP) }
         job = scope.launch { runLoop(c, goal, thisRun) }
