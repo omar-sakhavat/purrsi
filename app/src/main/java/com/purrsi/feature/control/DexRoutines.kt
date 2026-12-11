@@ -25,6 +25,18 @@ object DexRoutines {
 
     data class Routine(val template: String, val steps: List<RStep>, val done: String, val uses: Int, val fails: Int, val at: Long)
 
+    /** A screen element identity used for safe routine replay. */
+    data class NodeKey(val label: String, val kind: String, val vid: String = "")
+
+    /** Exact label + kind are mandatory; a missing stored target must never fall through to an arbitrary edit field. */
+    fun findStepNodeIndex(step: RStep, nodes: List<NodeKey>): Int? {
+        if (step.label.isBlank() || step.kind.isBlank()) return null
+        val matches = nodes.withIndex().filter { (_, node) -> node.label == step.label && node.kind == step.kind }
+        if (matches.isEmpty()) return null
+        return matches.firstOrNull { step.vid.isNotBlank() && it.value.vid == step.vid }?.index
+            ?: matches.first().index
+    }
+
     fun collapse(s: String) = s.trim().replace(Regex("\\s+"), " ")
 
     /** Builds the template: the first typed text that appears in the goal becomes [SLOT] (in the goal and in the step). */

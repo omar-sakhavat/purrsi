@@ -1,6 +1,7 @@
 package com.purrsi
 
 import com.purrsi.feature.control.DexAgent
+import com.purrsi.feature.control.DexRoutines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,6 +36,30 @@ class V1440AgentSafetyTest {
         assertFalse(DexAgent.isSensitive("Search", false))
         assertFalse(DexAgent.isSensitive("Settings", false))
         assertTrue(DexAgent.isSensitive("Search", true))
+    }
+
+    @Test
+    fun routineReplayRequiresExactStoredTargetAndKind() {
+        val step = DexRoutines.RStep("type", label = "Message", kind = "edit", vid = "message_input")
+        val nodes = listOf(
+            DexRoutines.NodeKey("Search", "edit", "search_input"),
+            DexRoutines.NodeKey("Message", "button", "send_button"),
+            DexRoutines.NodeKey("Message", "edit", "message_input")
+        )
+        assertEquals(2, DexRoutines.findStepNodeIndex(step, nodes))
+        assertEquals(null, DexRoutines.findStepNodeIndex(step, nodes.take(2)))
+        assertEquals(null, DexRoutines.findStepNodeIndex(step.copy(label = ""), nodes))
+        assertEquals(null, DexRoutines.findStepNodeIndex(step.copy(kind = ""), nodes))
+    }
+
+    @Test
+    fun routineReplayNeverSubstitutesTheFirstEditField() {
+        val step = DexRoutines.RStep("type", label = "Old recipient", kind = "edit")
+        val currentScreen = listOf(
+            DexRoutines.NodeKey("Search", "edit", "search"),
+            DexRoutines.NodeKey("Message", "edit", "message")
+        )
+        assertEquals(null, DexRoutines.findStepNodeIndex(step, currentScreen))
     }
 
     @Test
