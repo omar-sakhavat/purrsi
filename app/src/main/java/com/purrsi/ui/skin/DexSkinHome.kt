@@ -41,8 +41,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
@@ -777,6 +779,7 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 3.dp)
             .skinSurface(skin, SkinRole.CHIP)
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .defaultMinSize(minHeight = 52.dp)
             .padding(horizontal = 13.dp, vertical = 8.dp)
     ) {
