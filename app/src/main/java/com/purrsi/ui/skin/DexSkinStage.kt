@@ -411,23 +411,78 @@ fun DexSkinHero(
         DexSkin.MATRIX -> MatrixHero(fx, mood, energy, level, isFa, sprite)
         DexSkin.SAKURA -> SakuraHero(fx, sprite)
         DexSkin.EMBER, DexSkin.OCEAN, DexSkin.GOLD -> GlowHero(skin, fx, sprite)
-        DexSkin.CLASSIC -> Box(contentAlignment = Alignment.Center) { sprite() }
+        DexSkin.CLASSIC -> ClassicHero(fx, live, sprite)
     }
 }
 
-/** Shared hero for the warm, deep and gold skins: soft glow, one thin ring and the sprite. */
+/** Distinct warm / deep / luxury hero treatments, not three recolours of one ring. */
 @Composable
 private fun GlowHero(skin: DexSkin, fx: Boolean, sprite: @Composable () -> Unit) {
     val p = skin.palette
-    val ring = rememberSpin(fx, 22000, reverse = true)
-    val pulse = rememberPulse(fx, 3200, 0.72f, 1f)
+    val rotation = rememberSpin(fx, if (skin == DexSkin.EMBER) 9000 else 22000, reverse = skin != DexSkin.EMBER)
+    val pulse = rememberPulse(fx, if (skin == DexSkin.OCEAN) 4200 else 2800, 0.68f, 1f)
     HeroBox(height = 256.dp) {
-        Canvas(Modifier.size(228.dp).graphicsLayer { alpha = pulse() }) {
-            drawCircle(Brush.radialGradient(listOf(p.primaryBright.copy(alpha = 0.30f), Color.Transparent)))
+        Canvas(Modifier.size(232.dp).graphicsLayer { alpha = pulse() }) {
+            drawCircle(Brush.radialGradient(listOf(p.primaryBright.copy(alpha = 0.32f), p.primary.copy(alpha = 0.08f), Color.Transparent)))
         }
-        Canvas(Modifier.size(200.dp).graphicsLayer { rotationZ = ring() }) {
-            drawCircle(p.primaryBright.copy(alpha = 0.55f), style = Stroke(1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 12f))))
-            drawArc(p.accent.copy(alpha = 0.75f), 30f, 90f, false, style = Stroke(2.dp.toPx()))
+        when (skin) {
+            DexSkin.EMBER -> Canvas(Modifier.size(218.dp).graphicsLayer { rotationZ = rotation() }) {
+                val c = p.primaryBright.copy(alpha = 0.72f)
+                drawCircle(c.copy(alpha = 0.22f), radius = size.minDimension * 0.43f, style = Stroke(1.dp.toPx()))
+                for (i in 0 until 18) {
+                    val a = i * (360f / 18f)
+                    val rad = Math.toRadians(a.toDouble())
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val r1 = size.minDimension * 0.36f
+                    val r2 = size.minDimension * (if (i % 3 == 0) 0.49f else 0.44f)
+                    drawLine(c, Offset(cx + kotlin.math.cos(rad).toFloat() * r1, cy + kotlin.math.sin(rad).toFloat() * r1),
+                        Offset(cx + kotlin.math.cos(rad).toFloat() * r2, cy + kotlin.math.sin(rad).toFloat() * r2),
+                        if (i % 3 == 0) 2.dp.toPx() else 1.dp.toPx(), cap = StrokeCap.Round)
+                }
+            }
+            DexSkin.OCEAN -> Canvas(Modifier.size(224.dp).graphicsLayer { rotationZ = rotation() }) {
+                for (i in 0 until 4) {
+                    drawArc(p.accent.copy(alpha = 0.48f - i * 0.08f), 195f + i * 8f, 150f, false,
+                        topLeft = Offset(size.width * (0.08f + i * 0.035f), size.height * (0.22f + i * 0.07f)),
+                        size = Size(size.width * (0.84f - i * 0.07f), size.height * (0.60f - i * 0.05f)),
+                        style = Stroke((1.2f + i * 0.25f).dp.toPx(), cap = StrokeCap.Round))
+                }
+            }
+            DexSkin.GOLD -> Canvas(Modifier.size(214.dp).graphicsLayer { rotationZ = rotation() }) {
+                drawCircle(p.primaryGlow.copy(alpha = 0.60f), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 7.dp.toPx()))))
+                drawCircle(p.primaryBright.copy(alpha = 0.38f), radius = size.minDimension * 0.37f, style = Stroke(1.4.dp.toPx()))
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                for (i in 0 until 4) {
+                    val a = Math.toRadians((45 + i * 90).toDouble())
+                    val x = cx + kotlin.math.cos(a).toFloat() * size.minDimension * 0.46f
+                    val y = cy + kotlin.math.sin(a).toFloat() * size.minDimension * 0.46f
+                    drawCircle(p.primaryGlow, radius = 2.2.dp.toPx(), center = Offset(x, y))
+                }
+            }
+            else -> Unit
+        }
+        sprite()
+    }
+}
+
+/** The original Purrsi identity gets its own orbital violet HUD instead of an undecorated sprite. */
+@Composable
+private fun ClassicHero(fx: Boolean, live: Boolean, sprite: @Composable () -> Unit) {
+    val p = DexSkin.CLASSIC.palette
+    val orbit = rememberSpin(fx, if (live) 7200 else 18000)
+    val breathe = rememberPulse(fx, 3000, 0.72f, 1f)
+    HeroBox(height = 256.dp) {
+        Canvas(Modifier.size(236.dp).graphicsLayer { alpha = breathe() }) {
+            drawCircle(Brush.radialGradient(listOf(p.primaryGlow.copy(alpha = 0.30f), p.primary.copy(alpha = 0.06f), Color.Transparent)))
+        }
+        Canvas(Modifier.size(214.dp).graphicsLayer { rotationZ = orbit() }) {
+            drawCircle(p.primaryBright.copy(alpha = 0.42f), style = Stroke(1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 8.dp.toPx()))))
+            drawArc(p.accent.copy(alpha = 0.82f), 28f, 118f, false, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(p.primaryGlow.copy(alpha = 0.70f), 208f, 74f, false, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+            drawCircle(p.accent, radius = 3.dp.toPx(), center = Offset(size.width * 0.5f, size.height * 0.04f))
+            drawCircle(p.primaryGlow, radius = 2.dp.toPx(), center = Offset(size.width * 0.96f, size.height * 0.5f))
         }
         sprite()
     }
