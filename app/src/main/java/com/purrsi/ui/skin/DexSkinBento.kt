@@ -115,9 +115,10 @@ fun ColumnScope.DexSkinBentoBlock(
                         maxLines = 1,
                         fontFamily = skinMono(skin)
                     )
-                    if (heroUnit != null) {
+                    val unitText = heroUnit
+                    if (unitText != null) {
                         Text(
-                            heroUnit!!,
+                            text = unitText,
                             color = muted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
