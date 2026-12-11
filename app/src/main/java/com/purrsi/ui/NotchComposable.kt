@@ -466,7 +466,22 @@ fun RealPurrsiSprite(
 
     var sustainPhase by remember(pose) { mutableStateOf(false) }
     var frameStep by remember(pose, liveState, isLoadingChat) { mutableIntStateOf(0) }
-    var idleMicroAct by remember(pose, liveState, isLoadingChat) { mutableStateOf(IdleMicroAct.CALM_STAND) }
+    // v1.8.0 — the living pet drives the idle clips. Before this, the mind picked a behaviour
+    // (yawn / play / nap / groom / wander) but the sprite could not play it: the atlas ignored the
+    // act, so the cat looked frozen no matter what the state machine did. Now the act comes from
+    // DexPetMind and the engine maps it to a real clip.
+    val petSnap = if (freezeWhenCalm) com.purrsi.feature.pet.DexPetMind.state.collectAsState().value else null
+    var idleMicroAct by remember(pose, liveState, isLoadingChat, petSnap?.act) {
+        val mapped = when (petSnap?.act) {
+            com.purrsi.feature.pet.PetAct.YAWN -> IdleMicroAct.YAWN
+            com.purrsi.feature.pet.PetAct.HOP -> IdleMicroAct.HOP
+            com.purrsi.feature.pet.PetAct.NAP -> IdleMicroAct.NAP
+            com.purrsi.feature.pet.PetAct.GROOM -> IdleMicroAct.GROOM
+            com.purrsi.feature.pet.PetAct.WANDER -> IdleMicroAct.WANDER
+            else -> IdleMicroAct.CALM_STAND
+        }
+        if (mapped != IdleMicroAct.CALM_STAND) mapped else IdleMicroAct.CALM_STAND
+    }
     var lastPerformedMicroAct by remember { mutableStateOf(IdleMicroAct.PAW_SHIFT) }
     var breathPhaseRad by remember { mutableFloatStateOf(0f) }
 
@@ -507,6 +522,11 @@ fun RealPurrsiSprite(
             delay(restMs)
             if (!isActive) break
             if (frozen()) continue
+            // When the mind is driving, the sprite keeps its act; it only self-picks when the mind is quiet.
+            if (petSnap?.act != null && petSnap.act != com.purrsi.feature.pet.PetAct.WATCH &&
+                petSnap.act != com.purrsi.feature.pet.PetAct.LOOK_AROUND &&
+                petSnap.act != com.purrsi.feature.pet.PetAct.ALERT
+            ) { delay(600); continue }
             val nextAct = Purrsi3DAtlasEngine.pickNextIdleMicroAct(lastPerformedMicroAct)
             lastPerformedMicroAct = nextAct
             idleMicroAct = nextAct
@@ -515,7 +535,13 @@ fun RealPurrsiSprite(
         }
     }
 
-    val clipSpec = remember(pose, liveState, isLoadingChat, facingLeft, sustainPhase, idleMicroAct, gaitFps) {
+    val clipSpec = remember(pose, liveState, isLoadingChat, facingLeft, sustainPhase, idleMicroAct, gaitFps, petSnap?.act) {
+        // v1.8.0: a real autonomous act (nap / yawn / hop / groom / play / wander) takes the whole
+        // sprite. It is only allowed while Purrsi is otherwise idle, so it can never interrupt a turn.
+        val mindAct = petSnap?.act
+        if (mindAct != null && pose == PurrsiPose.IDLE && liveState == LiveState.IDLE && !isLoadingChat) {
+            return@remember Purrsi3DAtlasEngine.specForAct(mindAct, facingLeft)
+        }
         val base = Purrsi3DAtlasEngine.specForPose(
             pose = pose,
             liveState = liveState,

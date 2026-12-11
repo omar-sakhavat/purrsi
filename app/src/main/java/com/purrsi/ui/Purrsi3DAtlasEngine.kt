@@ -43,7 +43,15 @@ enum class IdleMicroAct(val durationMs: Long) {
     EAR_SCRATCH(1300L),
     PAW_SHIFT(950L),
     CLEAN_SHADES(2100L),
-    RARE_WATCH_PEEK(1650L)
+    RARE_WATCH_PEEK(1650L),
+    // v1.8.0 — the acts the living pet needs. They reuse existing atlas clips, so nothing new is
+    // downloaded and the APK does not grow: a yawn is the tail of the "waiting" clip, a hop is a
+    // single thumbs-up, a nap is the slow sleep loop.
+    YAWN(2_600L),
+    HOP(1_400L),
+    NAP(9_000L),
+    GROOM(2_400L),
+    WANDER(3_200L)
 }
 
 data class AtlasClipSpec(
@@ -161,7 +169,12 @@ object Purrsi3DAtlasEngine {
             IdleMicroAct.EAR_SCRATCH to 26,
             IdleMicroAct.PAW_SHIFT to 22,
             IdleMicroAct.CLEAN_SHADES to 11,
-            IdleMicroAct.RARE_WATCH_PEEK to 7
+            IdleMicroAct.RARE_WATCH_PEEK to 7,
+            IdleMicroAct.YAWN to 12,
+            IdleMicroAct.HOP to 5,
+            IdleMicroAct.NAP to 8,
+            IdleMicroAct.GROOM to 9,
+            IdleMicroAct.WANDER to 7
         ).filter { it.first != previous }
 
         val totalWeight = candidates.sumOf { it.second }.coerceAtLeast(1)
@@ -171,6 +184,42 @@ object Purrsi3DAtlasEngine {
             roll -= w
         }
         return IdleMicroAct.CURIOUS_GLANCE
+    }
+
+    /**
+     * v1.8.0 — the mind's act wins over the pose. The sprite used to be told "IDLE" and nothing else, so
+     * every autonomous behaviour the pet picked was thrown away. Returning a clip directly here keeps the
+     * decision in one place and works for every caller (home, overlay pet, chat stage).
+     */
+    fun specForAct(act: com.purrsi.feature.pet.PetAct, facingLeft: Boolean): AtlasClipSpec = when (act) {
+        com.purrsi.feature.pet.PetAct.NAP -> AtlasClipSpec(
+            resId = R.drawable.atlas_sleep, totalFrames = 13, fromFrame = 7, toFrame = 10, fps = 3, mode = ClipPlayMode.LOOP
+        )
+        com.purrsi.feature.pet.PetAct.YAWN -> AtlasClipSpec(
+            resId = R.drawable.atlas_waiting, totalFrames = 15, fromFrame = 8, toFrame = 14, fps = 5, mode = ClipPlayMode.ONCE
+        )
+        com.purrsi.feature.pet.PetAct.HOP -> AtlasClipSpec(
+            resId = R.drawable.atlas_thumbs_up, totalFrames = 11, fromFrame = 0, toFrame = 5, fps = 13, mode = ClipPlayMode.ONCE
+        )
+        com.purrsi.feature.pet.PetAct.GROOM -> AtlasClipSpec(
+            resId = R.drawable.atlas_glasses, totalFrames = 21, fromFrame = 0, toFrame = 12, fps = 9, mode = ClipPlayMode.PING_PONG
+        )
+        com.purrsi.feature.pet.PetAct.PLAY -> AtlasClipSpec(
+            resId = R.drawable.atlas_six_seven, totalFrames = 11, fps = 9, mode = ClipPlayMode.PING_PONG
+        )
+        com.purrsi.feature.pet.PetAct.WANDER -> AtlasClipSpec(
+            resId = if (facingLeft) R.drawable.atlas_walk_left else R.drawable.atlas_walk_right,
+            totalFrames = 12, fps = 9, mode = ClipPlayMode.PING_PONG
+        )
+        com.purrsi.feature.pet.PetAct.WAKE -> AtlasClipSpec(
+            resId = R.drawable.atlas_sit, totalFrames = 10, fromFrame = 0, toFrame = 6, fps = 8, mode = ClipPlayMode.ONCE
+        )
+        com.purrsi.feature.pet.PetAct.WATCH -> AtlasClipSpec(
+            resId = R.drawable.atlas_listen, totalFrames = 11, fromFrame = 0, toFrame = 5, fps = 8, mode = ClipPlayMode.PING_PONG
+        )
+        else -> AtlasClipSpec(
+            resId = R.drawable.atlas_waiting, totalFrames = 15, fromFrame = 8, toFrame = 14, fps = 4, mode = ClipPlayMode.PING_PONG
+        )
     }
 
     fun specForPose(
@@ -277,6 +326,49 @@ object Purrsi3DAtlasEngine {
                     toFrame = 14,
                     fps = 10,
                     mode = ClipPlayMode.ONCE
+                )
+                // v1.8.0: the tail head-tilt of the waiting clip reads as a yawn at half speed.
+                IdleMicroAct.YAWN -> AtlasClipSpec(
+                    resId = R.drawable.atlas_waiting,
+                    totalFrames = 15,
+                    fromFrame = 8,
+                    toFrame = 14,
+                    fps = 5,
+                    mode = ClipPlayMode.ONCE
+                )
+                // one clap of the thumbs-up clip = a hop of joy
+                IdleMicroAct.HOP -> AtlasClipSpec(
+                    resId = R.drawable.atlas_thumbs_up,
+                    totalFrames = 11,
+                    fromFrame = 0,
+                    toFrame = 5,
+                    fps = 13,
+                    mode = ClipPlayMode.ONCE
+                )
+                // the 3 fps sustain frames of the sleep clip = a light nap
+                IdleMicroAct.NAP -> AtlasClipSpec(
+                    resId = R.drawable.atlas_sleep,
+                    totalFrames = 13,
+                    fromFrame = 7,
+                    toFrame = 10,
+                    fps = 3,
+                    mode = ClipPlayMode.LOOP
+                )
+                // paw over the face = grooming
+                IdleMicroAct.GROOM -> AtlasClipSpec(
+                    resId = R.drawable.atlas_glasses,
+                    totalFrames = 21,
+                    fromFrame = 0,
+                    toFrame = 12,
+                    fps = 9,
+                    mode = ClipPlayMode.PING_PONG
+                )
+                // a short walk away and back (the clip is symmetric, so ping-pong needs no return leg)
+                IdleMicroAct.WANDER -> AtlasClipSpec(
+                    resId = R.drawable.atlas_walk_right,
+                    totalFrames = 12,
+                    fps = 9,
+                    mode = ClipPlayMode.PING_PONG
                 )
             }
             PurrsiPose.WALK, PurrsiPose.LASER -> AtlasClipSpec(
