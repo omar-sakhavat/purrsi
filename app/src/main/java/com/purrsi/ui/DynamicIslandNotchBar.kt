@@ -1239,9 +1239,9 @@ private fun IslandTile(
             .semantics {
                 contentDescription = label
                 if (toggle) stateDescription = if (active) (if (isFa) "فعال" else "On") else (if (isFa) "غیرفعال" else "Off")
-                role = Role.Button
+                role = if (toggle) Role.Switch else Role.Button
             }
-            .clickable(role = Role.Button) {
+            .clickable(role = if (toggle) Role.Switch else Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
