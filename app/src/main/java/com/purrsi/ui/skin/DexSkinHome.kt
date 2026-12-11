@@ -900,8 +900,16 @@ private fun ColumnScope.GlassHome(s: DexHomeState, a: DexHomeActions, sprite: @C
         }
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(46.dp).clip(CircleShape).background(Color.White)
-                .clickable { if (np != null) sendMediaPlayPause(context) else a.onMic() }
+            modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White)
+                .semantics {
+                    contentDescription = when {
+                        np?.isPlaying == true -> if (s.isFa) "مکث رسانه" else "Pause media"
+                        np != null -> if (s.isFa) "پخش رسانه" else "Play media"
+                        else -> if (s.isFa) "شروع فرمان صوتی" else "Start voice command"
+                    }
+                    role = Role.Button
+                }
+                .clickable(role = Role.Button) { if (np != null) sendMediaPlayPause(context) else a.onMic() }
         ) {
             when {
                 np?.isPlaying == true -> DexIconPause(size = 16.dp, tint = Color(0xFF111827))
