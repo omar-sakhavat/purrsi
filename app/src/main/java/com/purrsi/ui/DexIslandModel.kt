@@ -170,12 +170,14 @@ object DexIslandModel {
         primary: IslandMode, focusRemainingSecs: Int, mediaPlaying: Boolean, prayerSoon: Boolean = false,
         navActive: Boolean = false, clockActive: Boolean = false, downloadActive: Boolean = false,
         captionsActive: Boolean = false,
-        recordingActive: Boolean = false
+        recordingActive: Boolean = false,
+        tasbihActive: Boolean = false
     ): IslandMode? {
         if (!primary.isCompactActivity && primary != IslandMode.CAT && primary != IslandMode.IDLE) return null
         if (primary == IslandMode.CAT || primary == IslandMode.IDLE) return null
         return when {
             primary != IslandMode.RECORDING && recordingActive -> IslandMode.RECORDING
+            primary != IslandMode.TASBIH && tasbihActive -> IslandMode.TASBIH
             primary != IslandMode.NAV && navActive -> IslandMode.NAV
             primary != IslandMode.CAPTIONS && captionsActive -> IslandMode.CAPTIONS
             primary != IslandMode.CLOCK && clockActive -> IslandMode.CLOCK
@@ -201,12 +203,14 @@ object DexIslandModel {
         clockActive: Boolean = false,
         downloadActive: Boolean = false,
         captionsActive: Boolean = false,
-        recordingActive: Boolean = false
+        recordingActive: Boolean = false,
+        tasbihActive: Boolean = false
     ): IslandMode? {
         if (secondary == null) return null
         if (!primary.isCompactActivity) return null
         val candidates = listOf(
             IslandMode.RECORDING to recordingActive,
+            IslandMode.TASBIH to tasbihActive,
             IslandMode.NAV to navActive,
             IslandMode.CAPTIONS to captionsActive,
             IslandMode.CLOCK to clockActive,
