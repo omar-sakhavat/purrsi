@@ -3,6 +3,16 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.6.0 (`versionCode 18`)
+
+### Changed
+- **One skin, one layout.** MATRIX, SYNTHWAVE, SAKURA, EMBER, OCEAN and GOLD all rendered through
+  `GenericHome`, so six themes shared a single structure and only changed colour. Each now has its
+  own composition in `DexSkinLayouts.kt`: a shell-prompt list, a sun-disc horizon with a console
+  strip, a petal ring with round chips, a heat ladder with the cat at the bottom, a tide sheet, and
+  an engraved ledger with a 2x2 plate.
+- `TileInfo` now carries its own `HomeTile`, so per-tile surfaces can branch without re-deriving it.
+
 ## 1.5.1 (`versionCode 17`)
 
 ### Added

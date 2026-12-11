@@ -156,11 +156,17 @@ class DexHomeActions(
 
 enum class HomeTile { VOICE, CHAT, FOCUS, STYLE, CLIPBOARD, ISLAND }
 
-internal class TileInfo(val label: String, val active: Boolean, val onClick: () -> Unit, val icon: @Composable (Color, Dp) -> Unit)
+internal class TileInfo(
+    val label: String,
+    val active: Boolean,
+    val onClick: () -> Unit,
+    val tile: HomeTile = HomeTile.VOICE,
+    val icon: @Composable (Color, Dp) -> Unit
+)
 
 internal fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo {
     val fa = s.isFa
-    return when (t) {
+    return tagged(t, when (t) {
         HomeTile.VOICE -> TileInfo(if (fa) "صدا" else "Voice", s.voiceRunning, a.onMic) { c, d ->
             if (s.voiceRunning) DexIconStop(size = d, tint = c) else DexIconMic(size = d, tint = c)
         }
@@ -175,8 +181,12 @@ internal fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo
             if (s.catInsideNotch) (if (fa) "پایین" else "Drop") else (if (fa) "جزیره" else "Island"),
             s.catInsideNotch, a.onIsland
         ) { c, d -> PillIcon(c, d) }
-    }
+    }, t)
 }
+
+/** Tags every tile with its own [HomeTile] so surface renderers can branch per tile without re-deriving it. */
+private fun tagged(t: HomeTile, info: TileInfo): TileInfo =
+    TileInfo(info.label, info.active, info.onClick, t, info.icon)
 
 /** Which quick tiles a skin shows (exactly as in its mockup). */
 fun skinTiles(skin: DexSkin): List<HomeTile> = when (skin) {
@@ -766,6 +776,14 @@ fun DexSkinHome(skin: DexSkin, s: DexHomeState, a: DexHomeActions, sprite: @Comp
                 DexSkin.ARCADE -> ArcadeHome(s, a)
                 DexSkin.BRUTAL -> BrutalHome(s, a, sprite)
                 DexSkin.HOLO -> HoloHome(s, a, sprite)
+                // 1.6.0: one skin, one structure. These six used to share GenericHome, which is why
+                // thirteen themes still read as one app in thirteen palettes.
+                DexSkin.MATRIX -> MatrixLayout(s, a, sprite)
+                DexSkin.SYNTHWAVE -> SynthwaveLayout(s, a, sprite)
+                DexSkin.SAKURA -> SakuraLayout(s, a, sprite)
+                DexSkin.EMBER -> EmberLayout(s, a, sprite)
+                DexSkin.OCEAN -> OceanLayout(s, a, sprite)
+                DexSkin.GOLD -> GoldLayout(s, a, sprite)
                 else -> GenericHome(skin, s, a, sprite)
             }
         }
