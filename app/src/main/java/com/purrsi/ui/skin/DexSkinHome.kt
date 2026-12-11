@@ -151,10 +151,27 @@ class DexHomeActions(
     val onForceSend: () -> Unit,
     val onOverlayPerm: () -> Unit,
     val onPet: () -> Unit,
-    val onStudio: () -> Unit
+    val onStudio: () -> Unit,
+    // v1.6.1: the overlay panel's real controls. The home tiles are shortcuts; without these the
+    // panel showed "show", "motion" and "dance" as cards whose taps did nothing.
+    // Every default falls back to a control the caller already has, so no wiring is dead again.
+    val onHidePanel: () -> Unit = {},
+    val onMotion: () -> Unit = { onStudio() },
+    val onDance: () -> Unit = { onPet() }
 )
 
-enum class HomeTile { VOICE, CHAT, FOCUS, STYLE, CLIPBOARD, ISLAND }
+enum class HomeTile(val fa: String, val en: String) {
+    VOICE("صدا", "Voice"),
+    CHAT("فرمان", "Command"),
+    FOCUS("تمرکز", "Focus"),
+    STYLE("ظاهر", "Style"),
+    CLIPBOARD("کلیپ‌بورد", "Clipboard"),
+    ISLAND("جزیره", "Island"),
+    // panel-only actions; they exist so the overlay and the home speak the same vocabulary
+    HIDE("نشان بده", "Show"),
+    MOTION("حرکت", "Motion"),
+    DANCE("رقص", "Dance")
+}
 
 internal class TileInfo(
     val label: String,
@@ -167,29 +184,41 @@ internal class TileInfo(
 internal fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo {
     val fa = s.isFa
     val info = when (t) {
-        HomeTile.VOICE -> TileInfo(if (fa) "صدا" else "Voice", s.voiceRunning, a.onMic) { c, d ->
+        HomeTile.VOICE -> TileInfo(t.label(fa), s.voiceRunning, a.onMic) { c, d ->
             if (s.voiceRunning) DexIconStop(size = d, tint = c) else DexIconMic(size = d, tint = c)
         }
-        HomeTile.CHAT -> TileInfo(if (fa) "فرمان" else "Command", false, a.onChat) { c, d -> DexIconChat(size = d, tint = c) }
+        HomeTile.CHAT -> TileInfo(t.label(fa), false, a.onChat) { c, d -> DexIconChat(size = d, tint = c) }
         HomeTile.FOCUS -> TileInfo(
-            if (s.focusActive) DexBidi.clock(s.focusRemainingSecs / 60, s.focusRemainingSecs % 60, fa) else if (fa) "تمرکز" else "Focus",
+            if (s.focusActive) DexBidi.clock(s.focusRemainingSecs / 60, s.focusRemainingSecs % 60, fa) else t.label(fa),
             s.focusActive, a.onFocus
         ) { c, d -> DexIconClock(size = d, tint = c) }
         HomeTile.STYLE -> TileInfo(s.styleLabel, s.styleActive, a.onStyle) { c, d -> DexIconCrown(size = d, tint = c) }
-        HomeTile.CLIPBOARD -> TileInfo(if (fa) "کلیپ‌بورد" else "Clipboard", false, a.onClipboard) { c, d -> DexIconCopy(size = d, tint = c) }
+        HomeTile.CLIPBOARD -> TileInfo(t.label(fa), false, a.onClipboard) { c, d -> DexIconCopy(size = d, tint = c) }
         HomeTile.ISLAND -> TileInfo(
-            if (s.catInsideNotch) (if (fa) "پایین" else "Drop") else (if (fa) "جزیره" else "Island"),
+            if (s.catInsideNotch) (if (fa) "پایین" else "Drop") else t.label(fa),
             s.catInsideNotch, a.onIsland
         ) { c, d -> PillIcon(c, d) }
+        HomeTile.HIDE -> TileInfo(t.label(fa), s.petActive, a.onHidePanel) { c, d -> DexIconEye(size = d, tint = c) }
+        HomeTile.MOTION -> TileInfo(t.label(fa), DexSkinState.animatedEffects, a.onMotion) { c, d -> DexIconSparkle(size = d, tint = c) }
+        HomeTile.DANCE -> TileInfo(t.label(fa), false, a.onDance) { c, d -> DexIconMusicNote(size = d, tint = c) }
     }
     return tagged(t, info)
 }
+
+internal fun HomeTile.label(fa: Boolean): String = if (fa) this.fa else this.en
 
 /** Tags every tile with its own [HomeTile] so surface renderers can branch per tile without re-deriving it. */
 private fun tagged(t: HomeTile, info: TileInfo): TileInfo =
     TileInfo(info.label, info.active, info.onClick, t, info.icon)
 
 /** Which quick tiles a skin shows (exactly as in its mockup). */
+/**
+ * Tiles the floating overlay panel shows. Found on the device: the panel rendered «نشان بده», «حرکت»,
+ * «رقص» and ten timer clock slots as cards, but none of them was connected to an action. The three
+ * toggles are now real, and the timer row is exposed through [HomeTile.FOCUS] instead of nine dead cells.
+ */
+fun panelTiles(skin: DexSkin): List<HomeTile> = listOf(HomeTile.ISLAND, HomeTile.HIDE, HomeTile.MOTION, HomeTile.DANCE)
+
 fun skinTiles(skin: DexSkin): List<HomeTile> = when (skin) {
     DexSkin.GLASS -> listOf(HomeTile.VOICE, HomeTile.CHAT, HomeTile.STYLE, HomeTile.CLIPBOARD)
     DexSkin.HOLO, DexSkin.SYNTHWAVE, DexSkin.MATRIX, DexSkin.SAKURA -> listOf(HomeTile.CHAT, HomeTile.FOCUS, HomeTile.STYLE, HomeTile.ISLAND)

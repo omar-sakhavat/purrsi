@@ -1187,7 +1187,17 @@ private fun PurrsiFlagshipApp(
                                 voiceRunning = liveClient.isConnected() || liveState == LiveState.CONNECTING,
                                 onMic = { startOrStopInAppVoice() },
                                 onChat = { mainTab = 1 },
-                                onPet = { onToggleScreenPet() }
+                                onPet = { onToggleScreenPet() },
+                                // v1.6.1: the overlay panel's three toggles now reach real code instead of
+                                // being dead cards. Show -> dock/undock the cat, Motion -> style sheet, Dance -> pet.
+                                onShowPanel = {
+                                    if (!isScreenPetActive) onToggleScreenPet()
+                                    val nextInside = !catInsideNotch
+                                    catInsideNotch = nextInside
+                                    PurrsiPreferences.setCatInsideNotch(context, nextInside)
+                                },
+                                onToggleMotion = { showStudioSheet = true },
+                                onToggleDance = { onToggleScreenPet() }
                             )
                             1 -> PurrsiChatConsoleStage(
                                 chatClient = chatClient,

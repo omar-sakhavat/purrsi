@@ -85,7 +85,10 @@ internal fun CompanionVoiceStage(
     voiceRunning: Boolean = false,
     onMic: () -> Unit = {},
     onChat: () -> Unit = {},
-    onPet: () -> Unit = {}
+    onPet: () -> Unit = {},
+    onShowPanel: () -> Unit = { onToggleNotchDock() },
+    onToggleMotion: () -> Unit = { onCycleStyle() },
+    onToggleDance: () -> Unit = { onPet() }
 ) {
     val stageSkin = com.purrsi.ui.skin.DexSkinState.skin
     if (stageSkin != com.purrsi.ui.skin.DexSkin.CLASSIC) {
@@ -97,7 +100,8 @@ internal fun CompanionVoiceStage(
             hasOverlayPermission = hasOverlayPermission, isFa = isFa, onForceSendVoice = onForceSendVoice,
             onTouchPurrsi = onTouchPurrsi, onToggleNotchDock = onToggleNotchDock, onToggleFocus = onToggleFocus,
             onCycleStyle = onCycleStyle, onClipboardAnalyze = onClipboardAnalyze, onRequestOverlayPerm = onRequestOverlayPerm,
-            voiceRunning = voiceRunning, onMic = onMic, onChat = onChat, onPet = onPet
+            voiceRunning = voiceRunning, onMic = onMic, onChat = onChat, onPet = onPet,
+            onShowPanel = onShowPanel, onToggleMotion = onToggleMotion, onToggleDance = onToggleDance
         )
         return
     }
@@ -399,7 +403,11 @@ internal fun SkinnedVoiceStage(
     voiceRunning: Boolean = false,
     onMic: () -> Unit = {},
     onChat: () -> Unit = {},
-    onPet: () -> Unit = {}
+    onPet: () -> Unit = {},
+    // v1.6.1: real handlers for the overlay panel toggles; each falls back to a control we already have.
+    onShowPanel: () -> Unit = { onToggleNotchDock() },
+    onToggleMotion: () -> Unit = { onCycleStyle() },
+    onToggleDance: () -> Unit = { onPet() }
 ) {
     val statusLabel = when {
         liveState == LiveState.ERROR && !liveError.isNullOrBlank() -> liveError
@@ -435,7 +443,8 @@ internal fun SkinnedVoiceStage(
     val actions = com.purrsi.ui.skin.DexHomeActions(
         onMic = onMic, onChat = onChat, onFocus = onToggleFocus, onStyle = onCycleStyle, onClipboard = onClipboardAnalyze,
         onIsland = onToggleNotchDock, onForceSend = onForceSendVoice, onOverlayPerm = onRequestOverlayPerm, onPet = onPet,
-        onStudio = onCycleStyle
+        onStudio = onCycleStyle,
+        onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
     )
     com.purrsi.ui.skin.DexSkinHome(skin, state, actions) { spriteSize ->
         Box(

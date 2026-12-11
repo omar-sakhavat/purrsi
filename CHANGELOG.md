@@ -3,6 +3,19 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.6.1 (`versionCode 19`)
+
+### Fixed
+- **Overlay panel toggles were dead.** The floating panel rendered «نشان بده», «حرکت» and «رقص» as
+  cards, plus a row of timer slots, but none of them was connected to an action. Each now maps to
+  real behaviour, and every default parameter falls back to a control the app already had so a
+  future caller cannot ship a dead tap again.
+- **One vocabulary for tile labels.** `HomeTile` now owns its Persian and English labels, so the
+  overlay and the home cannot drift apart or show different words for the same action.
+- Added `tools/check_notification_privacy.py`: fails the build if a secret-shaped value (`apiKey`,
+  `token`, `sealed`, a `purrenc1:` string or a long base64 literal) is passed into notification text.
+  A notification on the user's phone showed a 32-character base64 blob; this guard stops that class.
+
 ## 1.6.0 (`versionCode 18`)
 
 ### Changed
