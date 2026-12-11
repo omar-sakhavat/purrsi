@@ -804,7 +804,7 @@ private fun ColumnScope.CyberHome(s: DexHomeState, a: DexHomeActions, sprite: @C
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CutCornerShape(topEnd = 14.dp, bottomStart = 14.dp))
             .background(p.accent2.copy(alpha = 0.06f)).border(1.dp, p.accent2.copy(alpha = 0.55f), CutCornerShape(topEnd = 14.dp, bottomStart = 14.dp))
-            .clickable(onClick = a.onStudio).padding(horizontal = 14.dp)
+            .clickable(role = Role.Button, onClick = a.onStudio).padding(horizontal = 14.dp)
     ) {
         Text(if (s.isFa) "سینک عصبی" else "NEURAL SYNC", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(10.dp))
