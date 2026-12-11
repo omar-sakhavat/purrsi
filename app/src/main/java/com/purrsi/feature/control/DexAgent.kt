@@ -58,7 +58,7 @@ object DexAgent {
     /** QA dry run: stop at the first step that would need the user's confirmation instead of asking. */
     @Volatile private var dryRun = false
 
-    fun stop(c: Context, why: String? = null) {
+    @Synchronized fun stop(c: Context, why: String? = null) {
         runGeneration++
         job?.cancel(); job = null
         stopToken?.let { DexConfirm.resolve(c, it, false) }; stopToken = null
@@ -144,11 +144,11 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
     // ------------------------------------------------------------------ run
 
     /** QA: same as [start] but never sends — it stops at the first step that would need confirmation. */
-    fun startDry(c0: Context, goal: String): String { dryRun = true; return start(c0, goal, keepDry = true) }
+    @Synchronized fun startDry(c0: Context, goal: String): String { dryRun = true; return start(c0, goal, keepDry = true) }
 
-    fun start(c0: Context, goal0: String): String = start(c0, goal0, keepDry = false)
+    @Synchronized fun start(c0: Context, goal0: String): String = start(c0, goal0, keepDry = false)
 
-    private fun start(c0: Context, goal0: String, keepDry: Boolean): String {
+    @Synchronized private fun start(c0: Context, goal0: String, keepDry: Boolean): String {
         if (!keepDry) dryRun = false
         val c = c0.applicationContext
         val goal = goal0.trim()
