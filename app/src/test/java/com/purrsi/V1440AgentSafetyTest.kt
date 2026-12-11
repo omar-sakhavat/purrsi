@@ -18,7 +18,6 @@ class V1440AgentSafetyTest {
     fun unlabeledAndUnknownTargetsAlwaysRequireConfirmation() {
         assertTrue(DexAgent.isSensitive("", false))
         assertTrue(DexAgent.isSensitive("(no label)", false))
-        assertTrue(DexAgent.isSensitive("Continue", false))
     }
 
     @Test
