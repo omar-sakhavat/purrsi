@@ -80,7 +80,7 @@ private class DexCanvasPressNode(
  */
 val VazirmatnFontFamily = FontFamily(
     Font(R.font.vazirmatn_regular, FontWeight.Normal),
-    Font(R.font.vazirmatn_regular, FontWeight.Medium),
+    Font(R.font.vazirmatn_semibold, FontWeight.Medium),
     Font(R.font.vazirmatn_semibold, FontWeight.SemiBold),
     Font(R.font.vazirmatn_bold, FontWeight.Bold)
 )
