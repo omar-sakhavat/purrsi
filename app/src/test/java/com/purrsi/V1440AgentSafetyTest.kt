@@ -16,6 +16,15 @@ import org.robolectric.annotation.Config
 class V1440AgentSafetyTest {
 
     @Test
+    fun phoneAndSmsLinksAreSensitiveButOrdinaryNavigationIsNot() {
+        assertTrue(DexAgent.isSensitiveLink("tel:+15551234567"))
+        assertTrue(DexAgent.isSensitiveLink("sms:+15551234567"))
+        assertTrue(DexAgent.isSensitiveLink("smsto:+15551234567"))
+        assertFalse(DexAgent.isSensitiveLink("https://example.com"))
+        assertFalse(DexAgent.isSensitiveLink("geo:0,0"))
+    }
+
+    @Test
     fun unlabeledAndSensitiveTransitionsAlwaysRequireConfirmation() {
         assertTrue(DexAgent.isSensitive("", false))
         assertTrue(DexAgent.isSensitive("(no label)", false))
