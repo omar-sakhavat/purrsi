@@ -1227,7 +1227,7 @@ private fun SettingsJumpChip(label: String, onClick: () -> Unit) {
             .background(DexSurface)
             .border(dexStroke(), DexBorder, RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick)
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = 11.dp, vertical = 7.dp)
     ) {
         Text(label, color = DexTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1249,7 +1249,7 @@ private fun VoiceChoiceTile(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .height(46.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clip(dexShape(9.dp))
             .background(if (selected) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
             .border(dexStroke(), if (selected) DexPurpleBright else DexBorder, dexShape(9.dp))
