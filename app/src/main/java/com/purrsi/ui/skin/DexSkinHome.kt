@@ -544,8 +544,8 @@ private fun CompactSkinHeaderAction(skin: DexSkin, label: String, onClick: () ->
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(48.dp)
             .skinSurface(skin, SkinRole.BUTTON)
-            .semantics { contentDescription = label }
             .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label; role = Role.Button }
     ) { icon() }
 }
 
@@ -675,8 +675,8 @@ private fun TabIconButton(skin: DexSkin, label: String, onClick: () -> Unit, act
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON, active)
-            .semantics { contentDescription = label }
             .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label; role = Role.Button }
     ) { content() }
 }
 
