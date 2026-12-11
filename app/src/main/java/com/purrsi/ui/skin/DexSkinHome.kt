@@ -732,8 +732,11 @@ fun DexSkinHome(skin: DexSkin, s: DexHomeState, a: DexHomeActions, sprite: @Comp
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = 4.dp, vertical = 10.dp)
         ) {
             HomeCommandCenter(skin, s, a)
             when (skin) {
