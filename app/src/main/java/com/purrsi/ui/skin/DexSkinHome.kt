@@ -802,9 +802,9 @@ private fun ColumnScope.CyberHome(s: DexHomeState, a: DexHomeActions, sprite: @C
     // neural sync bar
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().height(40.dp).clip(CutCornerShape(topEnd = 14.dp, bottomStart = 14.dp))
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CutCornerShape(topEnd = 14.dp, bottomStart = 14.dp))
             .background(p.accent2.copy(alpha = 0.06f)).border(1.dp, p.accent2.copy(alpha = 0.55f), CutCornerShape(topEnd = 14.dp, bottomStart = 14.dp))
-            .clickable(onClick = a.onStudio).padding(horizontal = 14.dp)
+            .clickable(role = Role.Button, onClick = a.onStudio).padding(horizontal = 14.dp)
     ) {
         Text(if (s.isFa) "سینک عصبی" else "NEURAL SYNC", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(10.dp))
@@ -1073,7 +1073,7 @@ private fun ColumnScope.ArcadeHome(s: DexHomeState, a: DexHomeActions) {
                 pair.forEach { (label, sel, click) ->
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.weight(1f).height(46.dp).pixelBox(if (sel) Color(0xFFFFD23F) else Color(0xFF2B2A6B)).clickable(onClick = click)
+                        modifier = Modifier.weight(1f).height(48.dp).pixelBox(if (sel) Color(0xFFFFD23F) else Color(0xFF2B2A6B)).clickable(role = Role.Button, onClick = click)
                     ) { Text(label, color = if (sel) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
