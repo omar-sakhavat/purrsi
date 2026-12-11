@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.layout
@@ -401,6 +402,19 @@ fun DynamicIslandNotchBar(
                             .semantics {
                                 contentDescription = islandAccessibilityLabel(primary, isFa, isExpanded)
                                 role = Role.Button
+                                onClick(label = islandAccessibilityLabel(primary, isFa, isExpanded)) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    when (primary) {
+                                        IslandMode.GAME -> onGameTap(0.5f, 0.5f)
+                                        IslandMode.RECORDING -> onRecordingTap()
+                                        IslandMode.EVENT -> onDismissEvent()
+                                        IslandMode.TASBIH -> onTasbihTap()
+                                        IslandMode.CLOCK -> onClockTap()
+                                        IslandMode.NAV -> onNavTap()
+                                        else -> onToggleExpand()
+                                    }
+                                    true
+                                }
                             }
                             .drawBehind { drawIslandTexture(IslandSpec) }
                             .islandBorder(IslandSpec, accent, islandShape(IslandSpec.shape, cAnim.value))
