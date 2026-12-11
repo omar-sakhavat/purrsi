@@ -11,6 +11,7 @@ Make the next version visibly feel like a new product experience. The priority i
 - Added compact Level, Bond XP, and Mood metrics with skin-derived colors.
 - Improved home vertical rhythm and consistent spacing without removing the per-skin home layouts.
 - Kept Persian/English strings, RTL/LTR behavior, live-region semantics, and existing action callbacks.
+- Added skin-accented gradient surfaces to the Dynamic Island's main pill and detached activity bubbles, so live states carry their own visual accent without replacing the selected island skin or its texture.
 
 ## Next visual work
 ### 1. Home and navigation
@@ -19,7 +20,8 @@ Make the next version visibly feel like a new product experience. The priority i
 - Add responsive behavior for compact phones, landscape, and large accessibility font scales.
 
 ### 2. Dynamic Island
-- Refresh compact and expanded activity hierarchy, typography, action affordances, and transitions.
+- Add a consistent live-accent treatment to the main pill and detached activity bubbles (implemented in this pass).
+- Continue refining compact and expanded activity hierarchy, typography, action affordances, and transitions.
 - Improve the visual treatment of media, timer, navigation, voice, captions, recording, and pet/game states.
 - Preserve window sizing safeguards and avoid per-frame WindowManager relayout.
 
