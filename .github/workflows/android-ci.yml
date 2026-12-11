@@ -4,7 +4,7 @@ on:
   push:
     # dev = development code (build + tests only). main = tested code. A release
     # happens only for a tag on main; see tools/check_version_bump.py.
-    branches: [ main, dev ]
+    branches: [ main, dev, 'feature/**' ]
     tags: [ 'v*' ]
   pull_request:
     # main accepts code only from dev. The guard job below is a required check
