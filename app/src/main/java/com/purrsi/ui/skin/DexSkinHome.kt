@@ -1153,7 +1153,7 @@ private fun ColumnScope.BrutalHome(s: DexHomeState, a: DexHomeActions, sprite: @
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.weight(1f).height(68.dp).brutalBox(colors[r * 2 + c], radius = 18.dp, offset = 5.dp).clickable(onClick = ti.onClick)
+                        modifier = Modifier.weight(1f).height(68.dp).brutalBox(colors[r * 2 + c], radius = 18.dp, offset = 5.dp).semantics { contentDescription = ti.label }.clickable(role = Role.Button, onClick = ti.onClick)
                     ) {
                         Text(ti.label, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.width(8.dp))
