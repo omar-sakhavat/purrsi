@@ -1544,13 +1544,10 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
         LiveState.ERROR -> if (s.isFa) "نیاز به بررسی" else "ATTENTION"
         else -> if (s.isFa) "آماده‌به‌کار" else "READY"
     }
-    val shape = RoundedCornerShape(28.dp)
     Column(
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = 1.dp, vertical = 8.dp)
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(p.surface, p.card, p.bg)))
-            .border(1.dp, p.primary.copy(alpha = 0.34f), shape)
+            .skinSurface(skin, SkinRole.TILE, active = s.energy >= 70)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -1642,19 +1639,17 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            CommandMetric(if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.primaryBright, p.text, Modifier.weight(1f))
-            CommandMetric(if (s.isFa) "پیوند" else "BOND XP", s.bondPoints.toString(), p.accent, p.text, Modifier.weight(1f))
-            CommandMetric(if (s.isFa) "حال‌وهوا" else "MOOD", s.mood, p.accent2, p.text, Modifier.weight(1f))
+            CommandMetric(skin, if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.primaryBright, p.text, Modifier.weight(1f))
+            CommandMetric(skin, if (s.isFa) "پیوند" else "BOND XP", s.bondPoints.toString(), p.accent, p.text, Modifier.weight(1f))
+            CommandMetric(skin, if (s.isFa) "حال‌وهوا" else "MOOD", s.mood, p.accent2, p.text, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun CommandMetric(label: String, value: String, accent: Color, foreground: Color, modifier: Modifier = Modifier) {
+private fun CommandMetric(skin: DexSkin, label: String, value: String, accent: Color, foreground: Color, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(14.dp))
-            .background(accent.copy(alpha = 0.10f))
-            .border(1.dp, accent.copy(alpha = 0.20f), RoundedCornerShape(14.dp))
+        modifier.skinSurface(skin, SkinRole.CHIP)
             .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
