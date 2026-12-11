@@ -1536,22 +1536,6 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    CommandAction(
-                        label = if (s.isFa) "صحبت" else "Talk",
-                        color = p.primaryBright,
-                        foreground = p.text,
-                        modifier = Modifier.weight(1f),
-                        onClick = a.onMic
-                    ) { DexIconMic(size = 16.dp, tint = p.text) }
-                    CommandAction(
-                        label = if (s.isFa) "فرمان" else "Chat",
-                        color = p.accent,
-                        foreground = p.text,
-                        modifier = Modifier.weight(1f),
-                        onClick = a.onChat
-                    ) { DexIconChat(size = 16.dp, tint = p.text) }
-                }
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1580,16 +1564,34 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            CommandMetric(if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.primaryBright, p.text, Modifier.weight(1f))
-            CommandMetric(if (s.isFa) "امتیاز پیوند" else "BOND XP", s.bondPoints.toString(), p.accent, p.text, Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            CommandAction(
+                label = if (s.isFa) "صحبت" else "Talk",
+                color = p.primaryBright,
+                foreground = p.text,
+                modifier = Modifier.weight(1f),
+                onClick = a.onMic
+            ) { DexIconMic(size = 16.dp, tint = p.text) }
+            CommandAction(
+                label = if (s.isFa) "فرمان" else "Chat",
+                color = p.accent,
+                foreground = p.text,
+                modifier = Modifier.weight(1f),
+                onClick = a.onChat
+            ) { DexIconChat(size = 16.dp, tint = p.text) }
             CommandAction(
                 label = if (s.isFa) "استودیو" else "Studio",
                 color = p.accent2,
                 foreground = p.text,
-                modifier = Modifier.weight(1.05f),
+                modifier = Modifier.weight(1f),
                 onClick = a.onStudio
-            ) { DexIconGrid(size = 17.dp, tint = p.text) }
+            ) { DexIconGrid(size = 16.dp, tint = p.text) }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            CommandMetric(if (s.isFa) "سطح" else "LEVEL", s.level.toString(), p.primaryBright, p.text, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "پیوند" else "BOND XP", s.bondPoints.toString(), p.accent, p.text, Modifier.weight(1f))
+            CommandMetric(if (s.isFa) "حال‌وهوا" else "MOOD", s.mood, p.accent2, p.text, Modifier.weight(1f))
         }
     }
 }
