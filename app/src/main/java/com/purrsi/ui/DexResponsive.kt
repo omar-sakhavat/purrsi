@@ -69,7 +69,7 @@ data class DexWindow(
 
     /** A chat bubble keeps its old size on a phone and gets a wider (but bounded) line on a tablet. */
     fun bubbleMaxWidth(fraction: Float = 0.80f, max: Dp = 520.dp): Dp =
-        (width * fraction).coerceIn(200.dp, max)
+        (width * fraction).coerceAtMost(max).coerceAtMost(width).coerceAtLeast(minOf(200.dp, width))
 }
 
 val LocalDexWindow = compositionLocalOf { DexWindow(360.dp, 800.dp, 1f) }
