@@ -317,9 +317,15 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                     "scroll" -> { onMain { a11y.scroll(!s.text.equals("up", true)) }; history += "scrolled ${s.text.ifBlank { "down" }}"; rec += DexRoutines.RStep("scroll", text = s.text); recAddedLast = true }
                     "link" -> {
                         val url = resolveLink(c, s.text)
-                        val ok = url != null && onMain { openLink(c, url) }
+                        val sensitiveLink = url?.let(::isSensitiveLink) == true
+                        val approved = !sensitiveLink || (!dryRun && confirm(
+                            c,
+                            t(c, "پیوند تماس یا پیام را باز کنم؟", "Open this phone or messaging link?"),
+                            s.say.ifBlank { goal }
+                        ))
+                        val ok = url != null && approved && onMain { openLink(c, url) }
                         // the history keeps the link as the AI wrote it ({phone:…} stays a placeholder — no numbers go out)
-                        history += "opened link ${s.text.take(90)}" + when { url == null -> " (refused: unknown contact or link type)"; !ok -> " (failed)"; else -> "" }
+                        history += "opened link ${s.text.take(90)}" + when { url == null -> " (refused: unknown contact or link type)"; !approved -> " (cancelled: confirmation required)"; !ok -> " (failed)"; else -> "" }
                         if (ok) { rec += DexRoutines.RStep("link", text = s.text); recAddedLast = true }
                     }
                     "open" -> {
@@ -517,6 +523,12 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                 "open" -> { onMain { PurrsiActionExecutor.openAppPublic(c, st.text) }; history += "opened app ${st.text}" }
                 "link" -> {
                     val url = resolveLink(c, st.text.replace(DexRoutines.SLOT, android.net.Uri.encode(fill))) ?: run { DexRoutines.failed(c, r.template); return null }
+                    if (isSensitiveLink(url)) {
+                        if (dryRun) return "DRY (replay, no AI): reached a phone or messaging link — would ask before opening it"
+                        if (!confirm(c, t(c, "پیوند تماس یا پیام را باز کنم؟", "Open this phone or messaging link?"), goal)) {
+                            return t(c, "لغو شد؛ پیوند باز نشد.", "Cancelled — link was not opened.")
+                        }
+                    }
                     if (!onMain { openLink(c, url) }) { DexRoutines.failed(c, r.template); return null }
                     history += "opened link ${st.text.take(90)}"
                 }
@@ -571,6 +583,9 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
     }
 
     private val LINK_SCHEMES = setOf("tg", "https", "http", "geo", "market", "whatsapp", "settings", "tel", "sms", "smsto", "mailto", "spotify", "google.navigation")
+
+    /** Phone and SMS links can initiate an external communication flow and must never auto-run from AI or memory. */
+    fun isSensitiveLink(url: String): Boolean = android.net.Uri.parse(url).scheme?.lowercase() in setOf("tel", "sms", "smsto")
 
     /** settings:<page> → the Android settings screen (opened directly instead of scrolling through Settings). */
     private val SETTINGS_PAGES = mapOf(
