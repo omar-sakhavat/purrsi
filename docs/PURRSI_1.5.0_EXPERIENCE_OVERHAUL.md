@@ -42,3 +42,11 @@ Make the next version visibly feel like a new product experience. The priority i
 
 ## Release policy
 This visual pass is development work, not a public release. Do not publish until CI passes, the PR is merged through the repository's normal path, and physical-device/accessibility checks are complete.
+
+## Lightweight visual inspection workflow
+- Use the existing Robolectric + Roborazzi screenshot harness; do not boot a full emulator just to inspect layout.
+- The Android CI workflow uploads a `skin-shots` artifact containing the generated home, chat, hub, settings, studio, and theme screenshots for the available skins, plus the test report.
+- Download and inspect the artifact after each UI-focused CI run. Review a montage first, then inspect individual screens at native resolution.
+- Review Persian RTL and English LTR, compact widths, and increased font scale. Prioritize clipped text, overlapping controls, weak contrast, inconsistent spacing, and touch targets below 48dp.
+- Keep screenshot capture deterministic and treat the screenshots as a visual review aid; they do not replace interaction tests or physical-device validation.
+- Current navigation polish adds a short spring-settled scale/fade to the selected skin tab, without changing skin-specific colors or tab semantics.
