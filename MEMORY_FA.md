@@ -1,8 +1,12 @@
 # حافظهٔ پروژهٔ پِرسی (Purrsi) — یادداشت کاری
 
-آخرین به‌روزرسانی: ۱۹ قوس ۱۴۰۵ (۱۰ دسامبر ۲۰۲۶)
-نسخهٔ جاری: ۱.۳.۲ (versionCode 11)
-شاخهٔ کاری: `dev` (شاخهٔ چت: `freebuff/7d7542ee540c6b148733600d`)
+آخرین به‌روزرسانی: ۲۰ قوس ۱۴۰۵ (۱۱ دسامبر ۲۰۲۶)
+نسخهٔ جاری: ۱.۴.۱ (versionCode 16)
+شاخهٔ کاری: `dev`؛ کار بصری ۱.۵.۰ روی PR #61 (`feature/1.5.0-experience-overhaul`)
+
+> **توجه:** این فایل از نسخهٔ ۱.۳.۲ عقب مانده بود. اعداد و فهرست فایل‌ها
+> به‌روز شد. برای تاریخچهٔ دقیق تغییرها `CHANGELOG.md` و `docs/releases/`
+> را ببینید؛ برای نقشهٔ کد `docs/ARCHITECTURE.md`.
 
 ---
 
@@ -23,6 +27,8 @@
   - `dev` = در حال توسعه. با هر push بیلد و تست اجرا می‌شود.
   - `main` = تست‌شده. merge فقط از `dev` به `main` و فقط وقتی تست‌ها سبز باشند.
   - انتشار = تگ `vX.Y.Z` روی `main`.
+- **CI حالا روی PR ها هم بیلد می‌زند** (قبلاً فقط push روی `dev`/`main`). PR ها
+  debug-signed بیلد می‌شوند و هرگز منتشر نمی‌شوند.
 - `tools/check_version_bump.py` سه قاعده دارد:
   1. `versionCode` باید از همهٔ تگ‌های منتشرشده بزرگ‌تر باشد.
   2. روی تگ، نام تگ باید `v` + `versionName` باشد.
@@ -65,9 +71,21 @@
 ### تأیید
 
 - CI برای `df5ef63` سبز (run `48489757650`)، `e744935` سبز (`48493160034`)، `79c6511` سبز (`48498444156`)، `96f3912` سبز (`48502153590`).
+- **۱۱ دسامبر ۲۰۲۶:** تقسیم `MainActivity.kt` (۲٬۹۵۵ → ۱٬۷۲۱ خط) با CI سبز
+  (run `48771950471`) — بیلد release + کل تست Robolectric + امضا.
 - `tools/check_no_emoji.py` قبل از هر کامیت سبز بود.
 - هیچ تست تازه‌ای برای این تغییرها نوشته نشد؛ تأیید با CI و مقایسهٔ ابعاد.
 - ظاهر تغییرها روی گوشی توسط دستیار دیده نشده. کاربر باید تست کند.
+
+## ۳.۵ وضعیت بدهی فنی (۱۱ دسامبر ۲۰۲۶)
+
+- `MainActivity.kt`: ۲٬۹۵۵ → **۱٬۷۲۱** خط (انجام شد).
+- `NotchOverlayService.kt`: **۳٬۷۷۷** خط — هنوز دست‌نخورده. سه تکه دارد:
+  `OverlayLifecycleOwner` (خط ۱۰۰)، `NotchOverlayService` (خط ۱۲۷)،
+  `IslandTouchFrame` (خط ۳٬۶۵۸). دو کلاس آخر بی‌خطر قابل انتقال‌اند؛
+  کلاس اصلی یک کلاس است و بدون تبدیل به extension/partial قابل شکستن نیست.
+- `GeminiLiveClient.kt`: ۱٬۹۷۶ خط — دست‌نخورده.
+- `PurrsiActionExecutor.kt`: ۱٬۸۲۰ خط — `object` تنهاست، دست‌نخورده.
 
 ## ۴. کارهای باز (TODO)
 
@@ -88,6 +106,8 @@
 - `app/src/main/java/com/purrsi/ui/skin/DexSkinPicker.kt` — تم‌ها و جزیره، `gridCols`.
 - `app/src/main/java/com/purrsi/ui/PurrsiStudioSheet.kt` — استودیو.
 - `app/src/main/java/com/purrsi/MainActivity.kt` — ریشهٔ اپ، تب‌ها، `dexWin`.
+  (کامپوزبل‌های کمکی از این فایل جدا شدند: `ui/MainToolbar.kt`،
+  `ui/StageHosts.kt`، `ui/VoiceStages.kt`، `ui/ChatConsoleStage.kt`.)
 - `app/build.gradle.kts` — `versionCode` و `versionName`.
 - `.github/workflows/android-ci.yml` — «Android Release CI & OTA Publisher»، حدود ۷ تا ۸ دقیقه.
 - `tools/check_no_emoji.py` — قبل از هر کامیت.

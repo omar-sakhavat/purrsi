@@ -31,11 +31,14 @@ Settings → Advanced network settings (Proxy / Relay). Without a personal relay
 
 ## Install
 Download the latest signed APK from **Releases**. Updates install over the previous version without losing data.
-Android 8.0+ (minSdk 26, targetSdk 36). Releases provide two signed APKs: `arm64-v8a` for 64-bit ARM phones and `armeabi-v7a` for 32-bit ARM phones; there is no universal APK. Install the file matching your phone. For ABI-split releases, download manually from Releases or Drive—the in-app OTA feed is not ABI-aware yet.
+Android 8.0+ (minSdk 26, targetSdk 36). Releases provide three signed APKs: `arm64-v8a` for 64-bit ARM phones, `armeabi-v7a` for 32-bit ARM phones, and a `universal` APK that runs on either. Prefer the ABI-matched one — it is much smaller. The in-app OTA feed is ABI-aware and picks the right file; downloading manually from Releases or Drive means choosing it yourself.
 
 ## Build
 Kotlin + Jetpack Compose. Built and signed by GitHub Actions (`.github/workflows/android-ci.yml`).
 Local build: `./gradlew :app:assembleRelease` (without `keystore.properties` it is debug-signed).
+See [docs/DEVELOPING.md](docs/DEVELOPING.md) for the full workflow and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is laid out.
+Changes per release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Branches
 - `dev` — code under development. Every push builds and runs the tests.
