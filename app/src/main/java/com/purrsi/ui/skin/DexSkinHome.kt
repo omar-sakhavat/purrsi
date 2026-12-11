@@ -870,7 +870,7 @@ private fun ColumnScope.GlassHome(s: DexHomeState, a: DexHomeActions, sprite: @C
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         GlassRingWidget(
             Modifier.weight(1f), progress = battery.coerceAtLeast(0) / 100f, color = Color(0xFF34D399),
-            value = batteryLabel(battery, s.isFa), label = if (s.isFa) "باتری" else "Battery", onClick = {}
+            value = batteryLabel(battery, s.isFa), label = if (s.isFa) "باتری" else "Battery"
         )
         val mins = if (s.focusActive) (s.focusRemainingSecs + 59) / 60 else 25
         GlassRingWidget(
@@ -932,12 +932,14 @@ private fun GlassPill(text: String) {
 }
 
 @Composable
-private fun GlassRingWidget(modifier: Modifier, progress: Float, color: Color, value: String, label: String, onClick: () -> Unit) {
+private fun GlassRingWidget(modifier: Modifier, progress: Float, color: Color, value: String, label: String, onClick: (() -> Unit)? = null) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.height(124.dp).glassBox(RoundedCornerShape(26.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF3B82F6).copy(alpha = 0.22f), Color.Transparent)))
-            .clickable(onClick = onClick).padding(top = 12.dp, bottom = 8.dp)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .semantics { contentDescription = "$label: $value" }
+            .padding(top = 12.dp, bottom = 8.dp)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(74.dp)) {
             Canvas(Modifier.fillMaxSize()) {
