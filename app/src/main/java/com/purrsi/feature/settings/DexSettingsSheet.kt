@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -437,7 +439,10 @@ fun PurrsiSettingsSheet(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 // v14.3.8: a steady two-column grid instead of a ragged flow — the rows line up now.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().selectableGroup()
+                ) {
                     GeminiChatModel.entries.chunked(gridCols).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             pair.forEach { m ->
@@ -446,11 +451,11 @@ fun PurrsiSettingsSheet(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(44.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clip(dexShape(9.dp))
                                         .background(if (sel) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
                                         .border(dexStroke(), if (sel) DexPurpleBright else DexBorder, dexShape(9.dp))
-                                        .clickable { onSelectModel(m) }
+                                        .selectable(selected = sel, role = Role.RadioButton, onClick = { onSelectModel(m) })
                                         .padding(horizontal = 8.dp)
                                 ) {
                                     Text(
