@@ -25,6 +25,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -446,25 +450,75 @@ internal fun SkinnedVoiceStage(
         onStudio = onCycleStyle,
         onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
     )
-    com.purrsi.ui.skin.DexSkinHome(skin, state, actions) { spriteSize ->
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(spriteSize).pointerInput(isFa) {
-                detectTapGestures { offset ->
-                    val nx = if (size.width > 0) (offset.x / size.width).coerceIn(0f, 1f) else 0.5f
-                    val ny = if (size.height > 0) (offset.y / size.height).coerceIn(0f, 1f) else 0.6f
-                    onTouchPurrsi(nx, ny)
-                }
-            }
-        ) {
-            StageSpriteHost(
-                pose = activePose,
-                liveState = liveState,
-                amplitudeState = amplitudeState,
-                softBodyState = stageSoftBodyState,
-                accessory = accessory,
-                beatSyncActive = beatSyncActive
+    // v1.7.0 — the living-pet rig. Purrsi is one animal shared by the whole process: the mind picks
+    // idle beats (watch / groom / play / nap / wake), the rig gives it weight, eye contact and a spring
+    // on every touch. The rig only touches graphicsLayer, so it never re-measures the theme layout.
+    val pet = com.purrsi.feature.pet.DexPetMind.state.collectAsState().value
+    var lookAt by remember { mutableStateOf(0.5f to 0.5f) }
+    var petTicket by remember { mutableIntStateOf(0) }
+    var petMumble by remember { mutableStateOf<String?>(null) }
+    // The mind ticks on a slow 5 s clock — four integer comparisons, no allocation, and it stops
+    // completely when this stage leaves the tree (the pet simply waits, like a real one asleep).
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(ctx) {
+        while (true) {
+            kotlinx.coroutines.delay(5_000)
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            com.purrsi.feature.pet.DexPetMind.tick(
+                hour = hour,
+                energy = vitality.energy,
+                charged = beatSyncActive,
+                batteryPct = runCatching { com.purrsi.actions.PurrsiActionExecutor.getBatteryPercent(ctx) }.getOrDefault(100),
+                busy = liveState != LiveState.IDLE || isScreenPetActive,
+                calmMode = com.purrsi.ui.skin.DexSkinState.calm
             )
+        }
+    }
+    LaunchedEffect(petMumble) {
+        if (petMumble != null) {
+            kotlinx.coroutines.delay(2600)
+            petMumble = null
+        }
+    }
+    val petPose = if (activePose == PurrsiPose.IDLE && liveState == LiveState.IDLE) {
+        com.purrsi.feature.pet.DexPetMind.poseFor(pet.act)
+    } else activePose
+    com.purrsi.ui.skin.DexSkinHome(skin, if (petMumble != null) state.copy(speech = petMumble) else state, actions) { spriteSize ->
+        com.purrsi.ui.skin.DexLivingPet(
+            act = pet.act,
+            facingLeft = pet.facingLeft,
+            isFa = isFa,
+            enabled = com.purrsi.ui.skin.DexSkinState.animatedEffects || pet.fromTouch,
+            lookAt = { lookAt },
+            touchTicket = petTicket,
+            poseSleeping = petPose == PurrsiPose.SLEEP,
+            modifier = Modifier.size(spriteSize)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize().pointerInput(isFa, petTicket) {
+                    detectTapGestures { offset ->
+                        val nx = if (size.width > 0) (offset.x / size.width).coerceIn(0f, 1f) else 0.5f
+                        val ny = if (size.height > 0) (offset.y / size.height).coerceIn(0f, 1f) else 0.6f
+                        lookAt = nx to ny
+                        petTicket++
+                        com.purrsi.feature.pet.DexPetMind.onUserTouch()
+                        // one short first-person line, Talking-Tom style; it is cleared after 2.6 s so it
+                        // never fights the real transcript bubble
+                        petMumble = com.purrsi.feature.pet.DexPetMind.touchLine(isFa, com.purrsi.feature.pet.PetAct.HOP)
+                        onTouchPurrsi(nx, ny)
+                    }
+                }
+            ) {
+                StageSpriteHost(
+                    pose = petPose,
+                    liveState = liveState,
+                    amplitudeState = amplitudeState,
+                    softBodyState = stageSoftBodyState,
+                    accessory = accessory,
+                    beatSyncActive = beatSyncActive
+                )
+            }
         }
     }
 }

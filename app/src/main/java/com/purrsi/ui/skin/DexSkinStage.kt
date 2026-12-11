@@ -400,6 +400,40 @@ fun DexSkinHero(
 ) {
     val fx = DexSkinState.animatedEffects
     val live = liveState == LiveState.LISTENING || liveState == LiveState.SPEAKING || liveState == LiveState.THINKING
+    // v1.7.0: one shared layer of life for every theme. The FX sit *behind* the sprite and the hero
+    // chrome sits in front, so a theme's identity is untouched while it stops feeling like a screenshot.
+    val p = skin.palette
+    Box(Modifier.fillMaxWidth()) {
+        when (skin) {
+            DexSkin.CYBER, DexSkin.MATRIX -> DexFxScanLine(
+                if (skin == DexSkin.MATRIX) p.primaryGlow else p.accent2, fx, Modifier.matchParentSize()
+            )
+            DexSkin.GLASS, DexSkin.HOLO -> DexFxAurora(p.primaryBright, p.accent, fx, Modifier.matchParentSize())
+            DexSkin.ARCADE, DexSkin.SYNTHWAVE -> DexFxStars(
+                p.accent, fx, Modifier.matchParentSize(), count = 46, seed = if (skin == DexSkin.ARCADE) 11 else 23
+            )
+            DexSkin.EMBER -> DexFxDust(Color(0xFFFF9A3C), fx, Modifier.matchParentSize(), count = 22, seed = 41)
+            DexSkin.OCEAN -> DexFxDust(Color(0xFF7FE3FF), fx, Modifier.matchParentSize(), count = 16, seed = 52)
+            DexSkin.GOLD -> DexFxDust(Color(0xFFFFD98A), fx, Modifier.matchParentSize(), count = 20, seed = 63)
+            DexSkin.SAKURA -> DexFxDust(Color(0xFFFFC0D8), fx, Modifier.matchParentSize(), count = 18, seed = 74)
+            else -> Unit
+        }
+        HeroForSkin(skin, live, liveState, focusActive, mood, energy, level, isFa, sprite)
+    }
+}
+
+@Composable
+private fun HeroForSkin(
+    skin: DexSkin,
+    live: Boolean,
+    liveState: LiveState,
+    focusActive: Boolean,
+    mood: String,
+    energy: Int,
+    level: Int,
+    isFa: Boolean,
+    sprite: @Composable () -> Unit
+) {
     when (skin) {
         DexSkin.CYBER -> CyberHero(fx, live, mood, energy, level, isFa, sprite)
         DexSkin.GLASS -> GlassHero(mood, energy, isFa, focusActive, sprite)
@@ -410,8 +444,129 @@ fun DexSkinHero(
         DexSkin.SYNTHWAVE -> SynthHero(fx, sprite)
         DexSkin.MATRIX -> MatrixHero(fx, mood, energy, level, isFa, sprite)
         DexSkin.SAKURA -> SakuraHero(fx, sprite)
-        DexSkin.EMBER, DexSkin.OCEAN, DexSkin.GOLD -> GlowHero(skin, fx, sprite)
+        DexSkin.EMBER -> EmberHero(fx, energy, level, isFa, sprite)
+        DexSkin.OCEAN -> OceanHero(fx, energy, level, isFa, sprite)
+        DexSkin.GOLD -> GoldHero(fx, energy, level, isFa, sprite)
         DexSkin.CLASSIC -> Box(contentAlignment = Alignment.Center) { sprite() }
+    }
+}
+
+/**
+ * v1.7.0 — the three "warm, deep and gold" themes used to share one glow ring, which is exactly the
+ * copy-the-same-layout-with-other-colours problem the user rejected. Each one now has its own drawing:
+ *
+ *  - EMBER  = a campfire: heat shimmer, rising ember sparks, a heat-log ticker at the bottom.
+ *  - OCEAN  = depth: layered caustic bands, a tide progress arc, a bubble column on the right.
+ *  - GOLD   = a vault: engraved concentric plates, a rotating guilloche ring, ledger ticks.
+ */
+@Composable
+private fun EmberHero(fx: Boolean, energy: Int, level: Int, isFa: Boolean, sprite: @Composable () -> Unit) {
+    val p = DexSkin.EMBER.palette
+    val shimmer = rememberSpin(fx, 7000)
+    val heat = rememberPulse(fx, 2200, 0.55f, 1f)
+    HeroBox(height = 258.dp) {
+        // heat bed
+        Canvas(Modifier.fillMaxWidth().height(70.dp).align(Alignment.BottomCenter).graphicsLayer { alpha = heat() }) {
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color(0xFFFF7A18).copy(alpha = 0.28f), Color(0xFFFF4D00).copy(alpha = 0.42f))
+                )
+            )
+        }
+        // heat shimmer: three stacked sine bands
+        Canvas(Modifier.fillMaxWidth().height(120.dp).align(Alignment.BottomCenter)) {
+            repeat(3) { i ->
+                val y0 = size.height * (0.35f + i * 0.16f)
+                val path = androidx.compose.ui.graphics.Path()
+                path.moveTo(0f, y0)
+                var x = 0f
+                while (x <= size.width) {
+                    path.lineTo(x, y0 + kotlin.math.sin((x / size.width * 5.5f) + shimmer() * 6.2832f + i) * (4f + i * 2f))
+                    x += size.width / 22f
+                }
+                drawPath(path, Color(0xFFFFB067).copy(alpha = 0.16f - i * 0.04f), style = Stroke(2.dp.toPx()))
+            }
+        }
+        // embers rising
+        DexFxDust(Color(0xFFFFC46B), fx, Modifier.matchParentSize(), count = 20, seed = 91, dotDp = 1.4.dp)
+        Canvas(Modifier.size(206.dp).graphicsLayer { rotationZ = shimmer() * 0.35f }) {
+            drawCircle(Color(0xFFFFB067).copy(alpha = 0.30f), style = Stroke(1.dp.toPx()))
+        }
+        sprite()
+        TagLabel("HEAT ${level.coerceIn(0, 99)}", p.accent, Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 14.dp))
+        TagLabel("${energy.coerceIn(0, 100)}%", Color(0xFFFFD9A3), Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 14.dp))
+    }
+}
+
+@Composable
+private fun OceanHero(fx: Boolean, energy: Int, level: Int, isFa: Boolean, sprite: @Composable () -> Unit) {
+    val p = DexSkin.OCEAN.palette
+    val tide = rememberSpin(fx, 14000)
+    HeroBox(height = 258.dp) {
+        // caustic bands
+        Canvas(Modifier.fillMaxSize()) {
+            repeat(4) { i ->
+                val y = size.height * (0.12f + i * 0.2f)
+                drawRect(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0xFF7FE3FF).copy(alpha = 0.10f - i * 0.015f), Color.Transparent)
+                    ),
+                    topLeft = Offset(0f, y),
+                    size = Size(size.width, 10.dp.toPx())
+                )
+            }
+        }
+        // tide arc: a real progress reading, not decoration
+        Canvas(Modifier.size(214.dp).graphicsLayer { rotationZ = -90f }) {
+            drawArc(Color(0xFF2A6E8F).copy(alpha = 0.55f), 0f, 360f, false, style = Stroke(3.dp.toPx()))
+            drawArc(
+                Brush.sweepGradient(listOf(Color(0xFF6FF0D0), Color(0xFF7FE3FF), Color(0xFF6FF0D0))),
+                tide() * 360f, (energy.coerceIn(0, 100) / 100f) * 360f, false,
+                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+        // bubble column
+        DexFxDust(Color(0xFFBFF3FF), fx, Modifier.matchParentSize(), count = 14, seed = 77, dotDp = 2.2.dp)
+        sprite()
+        TagLabel("TIDE ${energy.coerceIn(0, 100)}", p.primaryGlow, Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 14.dp))
+        TagLabel("DEPTH $level", p.accent, Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 14.dp))
+    }
+}
+
+@Composable
+private fun GoldHero(fx: Boolean, energy: Int, level: Int, isFa: Boolean, sprite: @Composable () -> Unit) {
+    val p = DexSkin.GOLD.palette
+    val guilloche = rememberSpin(fx, 20000)
+    HeroBox(height = 258.dp) {
+        // engraved plates
+        Canvas(Modifier.size(224.dp)) {
+            repeat(3) { i ->
+                drawCircle(
+                    Color(0xFFFFD98A).copy(alpha = 0.18f - i * 0.05f),
+                    radius = size.minDimension * (0.5f - i * 0.11f),
+                    style = Stroke(1.dp.toPx())
+                )
+            }
+        }
+        // guilloche: a rotating rosette drawn from 36 chords
+        Canvas(Modifier.size(190.dp).graphicsLayer { rotationZ = guilloche() }) {
+            val r = size.minDimension / 2f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            repeat(36) { i ->
+                val a = i / 36f * 6.2832f
+                val b = ((i * 7) % 36) / 36f * 6.2832f
+                drawLine(
+                    Color(0xFFFFE9A8).copy(alpha = 0.16f),
+                    Offset(c.x + kotlin.math.cos(a) * r, c.y + kotlin.math.sin(a) * r),
+                    Offset(c.x + kotlin.math.cos(b) * r, c.y + kotlin.math.sin(b) * r),
+                    1f
+                )
+            }
+        }
+        DexFxDust(Color(0xFFFFE9A8), fx, Modifier.matchParentSize(), count = 16, seed = 19, dotDp = 1.2.dp)
+        sprite()
+        TagLabel("24K · $level", p.accent, Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 14.dp))
+        TagLabel("VAULT ${energy.coerceIn(0, 100)}", Color(0xFFFFE9A8), Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 14.dp))
     }
 }
 

@@ -138,7 +138,10 @@ class DexHomeState(
     val hasOverlayPermission: Boolean,
     val pose: PurrsiPose,
     val isFa: Boolean,
-    val amplitude: () -> Float
+    val amplitude: () -> Float,
+    // v1.7.0: what Purrsi is doing on its own right now (watching you, napping, playing) and a
+    // one-shot cue ticket for a particle beat. Both are optional so every existing call site compiles.
+    val petCue: Int = 0
 ) {
     val focusActive: Boolean get() = focusRemainingSecs > 0
     val live: Boolean get() = liveState == LiveState.LISTENING || liveState == LiveState.SPEAKING || liveState == LiveState.THINKING
