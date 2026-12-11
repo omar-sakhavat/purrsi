@@ -69,7 +69,18 @@ class V1440AgentSafetyTest {
             DexRoutines.NodeKey("Message", "edit", "other_message_input")
         )
         assertEquals(null, DexRoutines.findStepNodeIndex(step, nodes))
-        assertEquals(0, DexRoutines.findStepNodeIndex(step.copy(vid = ""), nodes))
+        assertEquals(null, DexRoutines.findStepNodeIndex(step.copy(vid = ""), nodes))
+    }
+
+    @Test
+    fun legacyRoutineReplayRejectsAmbiguousDuplicateTargets() {
+        val step = DexRoutines.RStep("tap", label = "Continue", kind = "button")
+        val nodes = listOf(
+            DexRoutines.NodeKey("Continue", "button", "continue_primary"),
+            DexRoutines.NodeKey("Continue", "button", "continue_secondary")
+        )
+        assertEquals(null, DexRoutines.findStepNodeIndex(step, nodes))
+        assertEquals(1, DexRoutines.findStepNodeIndex(step.copy(vid = "continue_secondary"), nodes))
     }
 
     @Test
