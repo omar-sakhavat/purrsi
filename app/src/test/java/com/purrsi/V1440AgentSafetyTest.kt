@@ -94,6 +94,12 @@ class V1440AgentSafetyTest {
     }
 
     @Test
+    fun staleAgentRunCannotOwnCurrentRunState() {
+        assertFalse(DexAgent.ownsRun(7L, 8L))
+        assertTrue(DexAgent.ownsRun(8L, 8L))
+    }
+
+    @Test
     fun completionClaimIsRejectedWhenWrongAppIsForeground() {
         assertEquals("wrongapp", DexAgent.verifyDone(0, true, setOf("com.example.target"), "com.android.settings"))
     }

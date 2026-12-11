@@ -42,6 +42,9 @@ object DexAgent {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var job: Job? = null
     @Volatile private var stopToken: String? = null
+    @Volatile private var runGeneration: Long = 0L
+
+    internal fun ownsRun(generation: Long, currentGeneration: Long): Boolean = generation == currentGeneration
 
     fun running() = job?.isActive == true
 
@@ -55,9 +58,20 @@ object DexAgent {
     /** QA dry run: stop at the first step that would need the user's confirmation instead of asking. */
     @Volatile private var dryRun = false
 
-    fun stop(c: Context, why: String? = null) {
+    @Synchronized fun stop(c: Context, why: String? = null) {
+        runGeneration++
         job?.cancel(); job = null
         stopToken?.let { DexConfirm.resolve(c, it, false) }; stopToken = null
+        val dryNode = if (dryRun) dryTypedNode else null
+        val dryPrevious = dryTypedPrev.orEmpty()
+        if (dryRun) { dryRun = false; dryTypedNode = null; dryTypedPrev = null }
+        main.post {
+            DexAccessibilityService.get()?.watchChanges(false)
+            if (dryNode != null) runCatching {
+                dryNode.refresh()
+                if (dryNode.isEditable) DexAccessibilityService.get()?.setTextOn(dryNode, dryPrevious)
+            }.onFailure { DexDiagLog.fail("AGENT", "restore stopped dry-run text", it) }
+        }
         why?.let { DexPhoneOut.show(c, if (DexPhoneOut.isFa(c)) "دستیار" else "Agent", it, NOTIF_PROGRESS) }
     }
 
@@ -139,12 +153,11 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
     // ------------------------------------------------------------------ run
 
     /** QA: same as [start] but never sends — it stops at the first step that would need confirmation. */
-    fun startDry(c0: Context, goal: String): String { dryRun = true; return start(c0, goal, keepDry = true) }
+    @Synchronized fun startDry(c0: Context, goal: String): String = start(c0, goal, keepDry = true)
 
-    fun start(c0: Context, goal0: String): String = start(c0, goal0, keepDry = false)
+    @Synchronized fun start(c0: Context, goal0: String): String = start(c0, goal0, keepDry = false)
 
-    private fun start(c0: Context, goal0: String, keepDry: Boolean): String {
-        if (!keepDry) dryRun = false
+    @Synchronized private fun start(c0: Context, goal0: String, keepDry: Boolean): String {
         val c = c0.applicationContext
         val goal = goal0.trim()
         if (goal.isBlank()) return t(c, "چه کاری انجام بدهم؟", "What should I do?")
@@ -155,18 +168,24 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
         }
         if (!DexConnectivity.isOnline(c)) return t(c, "دستیار چندمرحله‌ای به اینترنت نیاز دارد.", "The multi-step agent needs internet.")
         stop(c)
+        dryRun = keepDry
+        val thisRun = runGeneration
         DexDiagLog.record("AGENT", "start (${goal.length}ch)")
         stopToken = DexConfirm.ask(c, NOTIF_PROGRESS, t(c, "پرسی دارد کار را انجام می‌دهد…", "Purrsi is working on it…"), goal, t(c, "توقف", "Stop")) { cc ->
-            stopToken = null; stop(cc, t(cc, "متوقف شد.", "Stopped."))
+            if (ownsRun(thisRun, runGeneration)) {
+                stopToken = null
+                stop(cc, t(cc, "متوقف شد.", "Stopped."))
+            }
         }
         runCatching { PurrsiPreferences.triggerPoseFromApp(c, PurrsiPose.LAPTOP) }
-        job = scope.launch { runLoop(c, goal) }
+        job = scope.launch { runLoop(c, goal, thisRun) }
         return t(c, "باشه، قدم‌به‌قدم انجامش می‌دهم (هر وقت خواستید «توقف» را بزنید): $goal", "OK, doing it step by step (tap Stop any time): $goal")
     }
 
     private suspend fun <T> onMain(f: () -> T): T = withContext(Dispatchers.Main) { f() }
 
-    private suspend fun runLoop(c: Context, goal: String) {
+    private suspend fun runLoop(c: Context, goal: String, thisRun: Long) {
+        if (!ownsRun(thisRun, runGeneration)) return
         val fa = DexPhoneOut.isFa(c)
         val history = ArrayList<String>()
         val log = ArrayList<String>()
@@ -205,7 +224,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             var recOk = true
             var recAddedLast = false
             DexRoutines.find(c, goal)?.let { (r, fill) ->
-                val out = replay(c, goal, r, fill, log, history, rec)
+                val out = replay(c, goal, r, fill, log, history, rec, thisRun)
                 if (out != null) {
                     result = if (out.startsWith("")) {
                         val (pkgNow, sigNow) = currentSig() ?: ("" to "")
@@ -231,6 +250,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             }
             val memHints = HashMap<String, String>()
             for (step in 1..MAX_STEPS) {
+                if (!ownsRun(thisRun, runGeneration)) return
                 val a0 = DexAccessibilityService.get()
                 if (a0 != null) {
                     when {
@@ -286,6 +306,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                     reply = ask(c, p, null)
                     s0 = reply?.let { parseStep(it) }
                 }
+                if (!ownsRun(thisRun, runGeneration)) return
                 val s = s0 ?: run { result = t(c, "هوش مصنوعی جواب درستی نداد؛ متوقف شدم.", "The AI didn't give a usable step — stopped."); return }
                 val sig = "${s.action}|${s.id}|${s.text}"
                 repeats = if (sig == lastSig) repeats + 1 else 0
@@ -383,18 +404,27 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             }
             result = t(c, "به حداکثر ${DexPhoneControl.faDigits(MAX_STEPS.toString())} قدم رسیدم؛ متوقف شدم.", "Reached $MAX_STEPS steps — stopped.")
         } finally {
-            DexAccessibilityService.get()?.let { a -> main.post { a.watchChanges(false) } }
-            val r = result
-            lastResult = r ?: "cancelled"
-            if (dryRun) restoreDryText()
-            if (r != null && dryRun) { dryRun = false; DexDiagLog.record("AGENT", "dry end"); job = null; stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }; return }
-            if (r != null) {
-                DexDiagLog.record("AGENT", "end (${r.length}ch)")
-                stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }
-                main.post { DexPhoneOut.show(c, t(c, "دستیار", "Agent"), r, NOTIF_PROGRESS + 10) }
-                runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "" + r.take(150)) }
+            // A cancelled older run must never clear the newer run's observer, token, result or job.
+            if (ownsRun(thisRun, runGeneration)) {
+                DexAccessibilityService.get()?.let { a -> main.post { a.watchChanges(false) } }
+                val r = result
+                lastResult = r ?: "cancelled"
+                if (dryRun) restoreDryText()
+                if (r != null && dryRun) {
+                    dryRun = false
+                    DexDiagLog.record("AGENT", "dry end")
+                    job = null
+                    stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }
+                } else {
+                    if (r != null) {
+                        DexDiagLog.record("AGENT", "end (${r.length}ch)")
+                        stopToken?.let { tok -> stopToken = null; main.post { DexConfirm.resolve(c, tok, false) } }
+                        main.post { DexPhoneOut.show(c, t(c, "دستیار", "Agent"), r, NOTIF_PROGRESS + 10) }
+                        runCatching { PurrsiPreferences.pushReminderOverlayAlert(c, "" + r.take(150)) }
+                    }
+                    job = null
+                }
             }
-            job = null
         }
     }
 
@@ -485,11 +515,12 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
      */
     private suspend fun replay(
         c: Context, goal: String, r: DexRoutines.Routine, fill: String, log: MutableList<String>, history: MutableList<String>,
-        rec: MutableList<DexRoutines.RStep>
+        rec: MutableList<DexRoutines.RStep>, thisRun: Long
     ): String? {
         val sh = c.resources.displayMetrics.heightPixels.coerceAtLeast(1)
         var prev = if (history.isEmpty()) "" else "link"
         for ((i, st) in r.steps.withIndex()) {
+            if (!ownsRun(thisRun, runGeneration)) return null
             val a11y = DexAccessibilityService.get() ?: return null
             if (DexPhoneControl.locked(c)) return t(c, "گوشی قفل شد؛ متوقف شدم.", "The phone locked — stopped.")
             when {
@@ -515,6 +546,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                 DexRoutines.failed(c, r.template)
                 return null
             }
+            if (!ownsRun(thisRun, runGeneration)) return null
             log += "R${i + 1}. ${st.a}" + (node?.let { " [${kindOf(it)}] " + DexUiMask.mask(it.label) } ?: "") + (if (st.sens) " S" else "") + " app=${DexAgentFast.appTag(pkg)}"
             when (st.a) {
                 "back" -> { onMain { a11y.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) }; history += "pressed back" }
