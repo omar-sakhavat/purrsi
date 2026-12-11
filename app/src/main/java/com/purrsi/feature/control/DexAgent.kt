@@ -215,7 +215,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             var recOk = true
             var recAddedLast = false
             DexRoutines.find(c, goal)?.let { (r, fill) ->
-                val out = replay(c, goal, r, fill, log, history, rec)
+                val out = replay(c, goal, r, fill, log, history, rec, thisRun)
                 if (out != null) {
                     result = if (out.startsWith("")) {
                         val (pkgNow, sigNow) = currentSig() ?: ("" to "")
@@ -297,6 +297,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                     reply = ask(c, p, null)
                     s0 = reply?.let { parseStep(it) }
                 }
+                if (!ownsRun(thisRun, runGeneration)) return
                 val s = s0 ?: run { result = t(c, "هوش مصنوعی جواب درستی نداد؛ متوقف شدم.", "The AI didn't give a usable step — stopped."); return }
                 val sig = "${s.action}|${s.id}|${s.text}"
                 repeats = if (sig == lastSig) repeats + 1 else 0
@@ -505,11 +506,12 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
      */
     private suspend fun replay(
         c: Context, goal: String, r: DexRoutines.Routine, fill: String, log: MutableList<String>, history: MutableList<String>,
-        rec: MutableList<DexRoutines.RStep>
+        rec: MutableList<DexRoutines.RStep>, thisRun: Long
     ): String? {
         val sh = c.resources.displayMetrics.heightPixels.coerceAtLeast(1)
         var prev = if (history.isEmpty()) "" else "link"
         for ((i, st) in r.steps.withIndex()) {
+            if (!ownsRun(thisRun, runGeneration)) return null
             val a11y = DexAccessibilityService.get() ?: return null
             if (DexPhoneControl.locked(c)) return t(c, "گوشی قفل شد؛ متوقف شدم.", "The phone locked — stopped.")
             when {
@@ -535,6 +537,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                 DexRoutines.failed(c, r.template)
                 return null
             }
+            if (!ownsRun(thisRun, runGeneration)) return null
             log += "R${i + 1}. ${st.a}" + (node?.let { " [${kindOf(it)}] " + DexUiMask.mask(it.label) } ?: "") + (if (st.sens) " S" else "") + " app=${DexAgentFast.appTag(pkg)}"
             when (st.a) {
                 "back" -> { onMain { a11y.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) }; history += "pressed back" }
