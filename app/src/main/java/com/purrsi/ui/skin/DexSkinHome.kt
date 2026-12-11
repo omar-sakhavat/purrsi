@@ -660,10 +660,22 @@ private fun SkinTabTrack(
     ) {
         labels.forEachIndexed { i, label ->
             val selected = i == mainTab
+            val thumbProgress by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 620f),
+                label = "tabSelection"
+            )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.weight(1f).fillMaxHeight()
-                    .then(if (selected) Modifier.tabThumb(skin) else Modifier)
+                    .then(
+                        if (selected) Modifier.tabThumb(skin).graphicsLayer {
+                            val settle = 0.94f + 0.06f * thumbProgress
+                            scaleX = settle
+                            scaleY = settle
+                            alpha = 0.88f + 0.12f * thumbProgress
+                        } else Modifier
+                    )
                     .selectable(selected = selected, role = Role.Tab) { onTab(i) }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
