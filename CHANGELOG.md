@@ -3,6 +3,22 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.5.1 (`versionCode 17`)
+
+### Added
+- **Asymmetric bento home block.** The four equal home tiles became a 1.5x
+  hero cell (caption, large value, five progress ticks) plus a column of three
+  small cells, drawn through `skinSurface` so each skin keeps its own shape
+  language. Skips ARCADE, BRUTAL and HOLO, and falls back to the plain grid
+  above fontScale 1.3.
+- **Spring entrance on the home spine.** The home column arrives with
+  `spring(dampingRatio = 0.75, stiffness = 380)` and is gated on
+  `DexSkinState.animatedEffects`, so reduced-motion users get the final state.
+
+### Fixed
+- `TileInfo` / `tileInfo` widened to `internal` so the bento block can reuse
+  the existing tile labels, icons and actions instead of duplicating them.
+
 ## Unreleased
 
 ### Fixed
