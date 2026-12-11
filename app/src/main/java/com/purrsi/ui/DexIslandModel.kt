@@ -86,6 +86,36 @@ enum class IslandMode {
             this == NAV || this == CLOCK || this == DOWNLOAD || this == CAPTIONS || this == RECORDING
 }
 
+/**
+ * Localized TalkBack label for the main Dynamic Island touch target.
+ * The pill supports tap, long-press and vertical gestures, so expose its current activity clearly.
+ */
+fun islandAccessibilityLabel(mode: IslandMode, isFa: Boolean, expanded: Boolean = false): String {
+    if (expanded) return if (isFa) "جزیرهٔ پرسی، باز شده" else "Purrsi Island, expanded"
+    return when (mode) {
+        IslandMode.IDLE -> if (isFa) "جزیرهٔ پرسی" else "Purrsi Island"
+        IslandMode.CAT -> if (isFa) "پرسی داخل جزیره" else "Purrsi inside the island"
+        IslandMode.CONNECTING -> if (isFa) "در حال اتصال" else "Connecting"
+        IslandMode.LISTENING -> if (isFa) "در حال گوش دادن، لمس برای باز کردن، نگه‌داشتن برای فرمان صوتی" else "Listening, double action: tap to expand or hold for voice"
+        IslandMode.THINKING -> if (isFa) "در حال فکر کردن" else "Thinking"
+        IslandMode.SPEAKING -> if (isFa) "پرسی در حال صحبت" else "Purrsi is speaking"
+        IslandMode.VOICE_ERROR -> if (isFa) "خطای صوتی" else "Voice error"
+        IslandMode.FOCUS -> if (isFa) "جلسهٔ تمرکز فعال" else "Focus session active"
+        IslandMode.PRAYER -> if (isFa) "شمارش معکوس نماز" else "Prayer countdown"
+        IslandMode.TASBIH -> if (isFa) "شمارندهٔ ذکر" else "Tasbih counter"
+        IslandMode.NAV -> if (isFa) "مسیریابی فعال" else "Navigation active"
+        IslandMode.CLOCK -> if (isFa) "تایمر یا کرنومتر فعال" else "Timer or stopwatch active"
+        IslandMode.DOWNLOAD -> if (isFa) "دانلود در حال انجام" else "Download in progress"
+        IslandMode.CAPTIONS -> if (isFa) "زیرنویس زنده فعال" else "Live captions active"
+        IslandMode.RECORDING -> if (isFa) "ضبط یادداشت صوتی، لمس برای ذخیره" else "Recording a voice note, tap to save"
+        IslandMode.GAME -> if (isFa) "بازی ستاره بگیر" else "Catch the star game"
+        IslandMode.MEDIA -> if (isFa) "رسانه در حال پخش" else "Media playing"
+        IslandMode.STATUS -> if (isFa) "وضعیت دستگاه" else "Device status"
+        IslandMode.EVENT -> if (isFa) "اعلان یا رویداد جدید" else "New notification or event"
+        IslandMode.EXPANDED -> if (isFa) "جزیرهٔ پرسی، باز شده" else "Purrsi Island, expanded"
+    }
+}
+
 data class IslandSize(val widthDp: Float, val heightDp: Float) {
     val cornerDp: Float get() = minOf(heightDp / 2f, 30f)
 }
