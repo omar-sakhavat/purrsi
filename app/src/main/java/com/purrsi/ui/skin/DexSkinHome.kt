@@ -817,6 +817,10 @@ fun DexSkinHome(
                     scaleY = 0.985f + 0.015f * f
                 }
         ) {
+            // v1.8.0: the strip used to sit at the very end of a scrollable column, so in six themes it
+            // was below the fold and simply not there. It is the first thing under the header now, in all
+            // thirteen themes, which is also where a "today" line belongs.
+            DexSkinDayStrip(skin, s.isFa, Modifier.padding(bottom = 2.dp))
             when (skin) {
                 DexSkin.CYBER -> CyberHome(s, a, sprite)
                 DexSkin.GLASS -> GlassHome(s, a, sprite)
@@ -834,8 +838,6 @@ fun DexSkinHome(
                 DexSkin.GOLD -> GoldLayout(s, a, sprite)
                 else -> GenericHome(skin, s, a, sprite)
             }
-            // v1.7.0: every theme ends with the same honest strip — what actually happened today.
-            DexSkinDayStrip(skin, s.isFa, Modifier.padding(top = 2.dp))
         }
     }
 }
