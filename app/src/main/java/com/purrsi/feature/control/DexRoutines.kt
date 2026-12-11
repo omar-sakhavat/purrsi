@@ -33,8 +33,8 @@ object DexRoutines {
         if (step.label.isBlank() || step.kind.isBlank()) return null
         val matches = nodes.withIndex().filter { (_, node) -> node.label == step.label && node.kind == step.kind }
         if (matches.isEmpty()) return null
-        return matches.firstOrNull { step.vid.isNotBlank() && it.value.vid == step.vid }?.index
-            ?: matches.first().index
+        if (step.vid.isNotBlank()) return matches.firstOrNull { it.value.vid == step.vid }?.index
+        return matches.first().index
     }
 
     fun collapse(s: String) = s.trim().replace(Regex("\\s+"), " ")

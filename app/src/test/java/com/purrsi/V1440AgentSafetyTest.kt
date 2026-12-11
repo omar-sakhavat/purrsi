@@ -53,6 +53,17 @@ class V1440AgentSafetyTest {
     }
 
     @Test
+    fun routineReplayDoesNotGuessWhenSavedViewIdDisappears() {
+        val step = DexRoutines.RStep("type", label = "Message", kind = "edit", vid = "old_message_input")
+        val nodes = listOf(
+            DexRoutines.NodeKey("Message", "edit", "new_message_input"),
+            DexRoutines.NodeKey("Message", "edit", "other_message_input")
+        )
+        assertEquals(null, DexRoutines.findStepNodeIndex(step, nodes))
+        assertEquals(0, DexRoutines.findStepNodeIndex(step.copy(vid = ""), nodes))
+    }
+
+    @Test
     fun routineReplayNeverSubstitutesTheFirstEditField() {
         val step = DexRoutines.RStep("type", label = "Old recipient", kind = "edit")
         val currentScreen = listOf(
