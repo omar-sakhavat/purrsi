@@ -165,6 +165,27 @@ class V136MotionAndIslandTest {
     }
 
     @Test
+    fun island_split_keepsTasbihVisibleAsSecondAndThirdActivity() {
+        assertEquals(IslandMode.TASBIH, DexIslandModel.secondaryMode(
+            IslandMode.LISTENING, 0, false, tasbihActive = true
+        ))
+        assertEquals(IslandMode.TASBIH, DexIslandModel.tertiaryMode(
+            primary = IslandMode.LISTENING,
+            secondary = IslandMode.MEDIA,
+            focusRemainingSecs = 0,
+            mediaPlaying = true,
+            tasbihActive = true
+        ))
+        assertNull(DexIslandModel.tertiaryMode(
+            primary = IslandMode.LISTENING,
+            secondary = IslandMode.TASBIH,
+            focusRemainingSecs = 0,
+            mediaPlaying = false,
+            tasbihActive = true
+        ))
+    }
+
+    @Test
     fun island_split_showsSecondActivityAsBubble() {
         assertEquals(IslandMode.FOCUS, DexIslandModel.secondaryMode(IslandMode.LISTENING, 120, false))
         assertEquals(IslandMode.MEDIA, DexIslandModel.secondaryMode(IslandMode.FOCUS, 120, true))
