@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.purrsi.ui.DexBidi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 /**
  * Purrsi 1.5 "bento": the asymmetric home block that replaces the four equal tiles.
@@ -64,16 +64,23 @@ fun ColumnScope.DexSkinBentoBlock(
     val fg = skinContent(skin, SkinRole.TILE)
     val muted = fg.copy(alpha = if (p.isLight) 0.62f else 0.70f)
     // A real numeric hero where the skin has one; otherwise the hero is the tile's own label.
-    val (value, unit, caption, progress) = when (heroTile) {
-        HomeTile.FOCUS -> Quad(
-            if (s.focusActive) DexBidi.clock(s.focusRemainingSecs / 60, s.focusRemainingSecs % 60, fa) else "",
-            null,
-            if (fa) "تمرکز" else "FOCUS",
-            if (s.focusActive) 1f else 0f
-        )
-        HomeTile.ENERGY -> Quad(s.energy.toString(), if (fa) "٪" else "%", if (fa) "انرژی امروز" else "ENERGY", s.energy / 100f)
-        HomeTile.VOICE, HomeTile.CHAT -> Quad("", null, if (fa) "حالت" else "MODE", 0.6f)
-        else -> Quad("", null, if (fa) "امروز" else "TODAY", 0.4f)
+    val heroValue: String
+    val heroUnit: String?
+    val heroCaption: String
+    val heroProgress: Float
+    when (heroTile) {
+        HomeTile.FOCUS -> {
+            heroValue = if (s.focusActive) DexBidi.clock(s.focusRemainingSecs / 60, s.focusRemainingSecs % 60, fa) else ""
+            heroUnit = null
+            heroCaption = if (fa) "تمرکز" else "FOCUS"
+            heroProgress = if (s.focusActive) 1f else 0f
+        }
+        else -> {
+            heroValue = ""
+            heroUnit = null
+            heroCaption = if (fa) "امروز" else "TODAY"
+            heroProgress = 0.4f
+        }
     }
 
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -88,7 +95,7 @@ fun ColumnScope.DexSkinBentoBlock(
                 .padding(14.dp)
         ) {
             Text(
-                caption.toString().uppercase(),
+                heroCaption.uppercase(),
                 color = muted,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -98,18 +105,25 @@ fun ColumnScope.DexSkinBentoBlock(
                 fontFamily = skinMono(skin)
             )
             Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                if (value.toString().isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (heroValue.isNotEmpty()) {
                     Text(
-                        value.toString(),
+                        heroValue,
                         color = fg,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         fontFamily = skinMono(skin)
                     )
-                    if (unit != null) {
-                        Text(" $unit", color = muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = skinMono(skin))
+                    if (heroUnit != null) {
+                        Text(
+                            heroUnit,
+                            color = muted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = skinMono(skin),
+                            modifier = Modifier.padding(start = 3.dp)
+                        )
                     }
                 } else {
                     Text(
@@ -125,7 +139,7 @@ fun ColumnScope.DexSkinBentoBlock(
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                val on = (progress.coerceIn(0f, 1f) * 5f + 0.5f).toInt()
+                val on = (heroProgress.coerceIn(0f, 1f) * 5f + 0.5f).toInt()
                 val tick = RoundedCornerShape(if (skin == DexSkin.ARCADE || skin == DexSkin.BRUTAL) 0.dp else 2.dp)
                 repeat(5) { i ->
                     Box(
