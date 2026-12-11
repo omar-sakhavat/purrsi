@@ -34,13 +34,23 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlin.random.Random
+import com.purrsi.live.LiveState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.getValue
 
 /**
  * v13.7 full-screen backdrops, one per skin. Static art is recorded once with drawWithCache; the few moving
  * parts (scan bar, aurora blobs, code rain, petals) are separate layers moved with graphicsLayer only.
  */
 @Composable
-fun DexSkinBackdrop(skin: DexSkin, modifier: Modifier = Modifier, animate: Boolean = DexSkinState.animatedEffects) {
+fun DexSkinBackdrop(
+    skin: DexSkin,
+    modifier: Modifier = Modifier,
+    animate: Boolean = DexSkinState.animatedEffects,
+    /** Purrsi 1.5: the backdrop reacts to the assistant state for every theme, not only CLASSIC. */
+    liveState: LiveState = LiveState.IDLE,
+    focusActive: Boolean = false
+) {
     val fx = animate
     Box(modifier.fillMaxSize()) {
         when (skin) {
@@ -56,7 +66,9 @@ fun DexSkinBackdrop(skin: DexSkin, modifier: Modifier = Modifier, animate: Boole
             DexSkin.EMBER -> EmberBackdrop(fx)
             DexSkin.OCEAN -> OceanBackdrop(fx)
             DexSkin.GOLD -> GoldBackdrop(fx)
-            DexSkin.CLASSIC -> Unit
+            // Purrsi 1.5: CLASSIC is no longer handled by a special case in MainActivity; it draws the
+            // obsidian/aurora canvas here with the rest of the themes.
+            DexSkin.CLASSIC -> ClassicBackdrop(animate, liveState, focusActive)
         }
     }
 }
@@ -431,4 +443,47 @@ private fun SakuraBackdrop(fx: Boolean) {
             )
         }
     }
+}
+
+
+/**
+ * Purrsi 1.5: the obsidian + aurora canvas, moved here from PurrsiGridBackground so that CLASSIC goes through
+ * the same [DexSkinBackdrop] entry point as the other twelve themes.
+ *
+ * The aurora is state-reactive but *static per state* (it animates on state change, not per frame) — the v13.4
+ * measurement showed a drifting version cost ~2x slow frames at idle, so that lesson is preserved here.
+ */
+@Composable
+private fun ClassicBackdrop(fx: Boolean, liveState: LiveState, focusActive: Boolean) {
+    val p = DexSkin.CLASSIC.palette
+    val glowTarget = when {
+        liveState == LiveState.ERROR -> Color(0xFFEF4444).copy(alpha = 0.13f)
+        liveState == LiveState.LISTENING -> Color(0xFF10B981).copy(alpha = 0.15f)
+        liveState == LiveState.SPEAKING -> Color(0xFFA855F7).copy(alpha = 0.18f)
+        focusActive -> Color(0xFFF59E0B).copy(alpha = 0.13f)
+        else -> p.primaryBright.copy(alpha = 0.12f)
+    }
+    val glow by androidx.compose.animation.animateColorAsState(glowTarget, tween(700), label = "auroraGlow")
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            val step = 46.dp.toPx()
+            val c1 = Offset(size.width * 0.30f, size.height * 0.20f)
+            val c2 = Offset(size.width * 0.80f, size.height * 0.48f)
+            val r1 = size.width * 0.78f
+            val r2 = size.width * 0.72f
+            onDrawBehind {
+                drawRect(p.bg)
+                drawCircle(Brush.radialGradient(listOf(p.primary.copy(alpha = 0.16f), Color.Transparent), center = c1, radius = r1), radius = r1, center = c1)
+                drawCircle(Brush.radialGradient(listOf(p.accent.copy(alpha = 0.085f), Color.Transparent), center = c2, radius = r2), radius = r2, center = c2)
+                var x = step * 0.5f
+                while (x < size.width) { drawLine(p.grid, Offset(x, 0f), Offset(x, size.height), 1f); x += step }
+                var y = step * 0.5f
+                while (y < size.height) { drawLine(p.grid, Offset(0f, y), Offset(size.width, y), 1f); y += step }
+                val top = Offset(size.width * 0.5f, size.height * 0.30f)
+                val tr = size.width * 0.85f
+                drawCircle(Brush.radialGradient(listOf(glow, Color.Transparent), center = top, radius = tr), radius = tr, center = top)
+            }
+        }
+    )
+    if (fx) com.purrsi.ui.DexStarfieldLayer()
 }

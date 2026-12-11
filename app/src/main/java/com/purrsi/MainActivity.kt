@@ -893,15 +893,10 @@ private fun PurrsiFlagshipApp(
     DexTheme(isFa = isFa, applyLayoutDirection = true) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val activeSkin = com.purrsi.ui.skin.DexSkinState.skin
-            if (activeSkin == com.purrsi.ui.skin.DexSkin.CLASSIC) {
-                PurrsiGridBackground(
-                    liveState = liveState,
-                    isFocusActive = focusRemainingSecs > 0
-                )
-                com.purrsi.ui.DexStarfieldLayer()
-            } else {
-                com.purrsi.ui.skin.DexSkinBackdrop(activeSkin)
-            }
+            // Purrsi 1.5: CLASSIC used to be a special case handled here, which is why DexSkinBackdrop
+            // returned `Unit` for it and the default theme was the only one whose backdrop lived outside
+            // the skin system. It now goes through the same entry point as every other theme.
+            com.purrsi.ui.skin.DexSkinBackdrop(activeSkin, liveState = liveState, focusActive = focusRemainingSecs > 0)
 
             Column(
                 modifier = Modifier

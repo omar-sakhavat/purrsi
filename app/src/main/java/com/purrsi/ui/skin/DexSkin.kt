@@ -197,7 +197,17 @@ enum class IslandBorderStyle { NONE, ACCENT, SOLID, RAINBOW, GOLD }
 enum class IslandShapeStyle { ROUND, CUT, PIXEL }
 
 /** Extra texture drawn inside the island. */
-enum class IslandTexture { NONE, SCANLINES, DOTS, SHIMMER, GRID }
+enum class IslandTexture {
+    NONE, SCANLINES, DOTS, SHIMMER, GRID,
+    /** Blooming light behind the pill — the soft, expensive-looking glow. */
+    AURA,
+    /** Diagonal light sweep, like light through glass. */
+    SHEEN,
+    /** Fine hairline contour, quiet luxury. */
+    HAIRLINE,
+    /** Diagonal hazard stripes. */
+    STRIPES
+}
 
 data class IslandSkinSpec(
     val body: Color,
@@ -378,7 +388,45 @@ enum class IslandSkin(val id: String, val labelFa: String, val labelEn: String, 
         }
 
         fun resolve(island: IslandSkin, app: DexSkin): IslandSkinSpec =
-            (if (island == MATCH_APP) forApp(app) else island).spec ?: CLASSIC.spec!!
+            if (island == MATCH_APP) derived(app) else (island.spec ?: CLASSIC.spec!!)
+
+        /**
+         * Purrsi 1.5: "match app theme" used to pick a *different, hand-written* island skin that merely
+         * resembled the app skin — so the island could drift out of sync with the palette, and a themed
+         * app could wear an island that contradicted it.
+         *
+         * Now the island is derived from the active palette: body, semantics, shape and texture all come
+         * from [DexSkin]. Changing a palette instantly restyles the island with it.
+         */
+        fun derived(skin: DexSkin): IslandSkinSpec {
+            val p = skin.palette
+            return IslandSkinSpec(
+                body = if (p.isLight) Color(0xFF111111) else p.bg,
+                accent = p.accent,
+                green = p.accent,
+                purple = p.primaryGlow,
+                violet = p.primaryBright,
+                amber = p.accent2,
+                blue = if (skin == DexSkin.OCEAN || skin == DexSkin.HOLO) p.primaryBright else p.primaryGlow,
+                red = if (p.isLight) Color(0xFFD71921) else Color(0xFFF87171),
+                muted = p.muted,
+                border = when {
+                    p.isLight -> IslandBorderStyle.SOLID
+                    skin == DexSkin.GLASS -> IslandBorderStyle.RAINBOW
+                    skin == DexSkin.GOLD -> IslandBorderStyle.GOLD
+                    else -> IslandBorderStyle.SOLID
+                },
+                borderColor = if (p.isLight) p.text else p.accent,
+                borderWidthDp = if (p.isLight) 2f else 1f,
+                shape = when (skin) {
+                    DexSkin.CYBER -> IslandShapeStyle.CUT
+                    DexSkin.ARCADE -> IslandShapeStyle.PIXEL
+                    else -> IslandShapeStyle.ROUND
+                },
+                texture = skin.islandTexture,
+                monoText = skin == DexSkin.MATRIX || skin == DexSkin.NOTHING || skin == DexSkin.CYBER
+            )
+        }
     }
 }
 
@@ -480,3 +528,49 @@ object DexContrast {
     /** Black or white, whichever reads better on [bg]. */
     fun onColor(bg: Color): Color = if (ratio(Color.Black, bg) >= ratio(Color.White, bg)) Color(0xFF0A0A0A) else Color.White
 }
+
+
+/**
+ * Purrsi 1.5: the texture a skin wears on its *tinted* surfaces (cards, chips, tiles), not just the island.
+ *
+ * Before this, a skin only changed the backdrop and the home hero: the workspace, settings and studio sheets
+ * are painted from DexSurface / DexCard, so every theme looked identical once you scrolled past the hero.
+ * Sampling a skin's surface texture from the palette makes all themes concrete in those screens too.
+ */
+enum class SkinSurface { FLAT, DOTS, GRID, SCANLINES, SHEEN, HAIRLINE, STRIPES }
+
+/** Which surface texture each skin wears on its tinted surfaces. */
+val DexSkin.surfaceTexture: SkinSurface
+    get() = when (this) {
+        DexSkin.CLASSIC -> SkinSurface.FLAT
+        DexSkin.CYBER -> SkinSurface.SCANLINES
+        DexSkin.GLASS -> SkinSurface.SHEEN
+        DexSkin.NOTHING -> SkinSurface.DOTS
+        DexSkin.ARCADE -> SkinSurface.DOTS
+        DexSkin.BRUTAL -> SkinSurface.FLAT
+        DexSkin.HOLO -> SkinSurface.GRID
+        DexSkin.SYNTHWAVE -> SkinSurface.SCANLINES
+        DexSkin.MATRIX -> SkinSurface.GRID
+        DexSkin.SAKURA -> SkinSurface.SHEEN
+        DexSkin.EMBER -> SkinSurface.SHEEN
+        DexSkin.OCEAN -> SkinSurface.GRID
+        DexSkin.GOLD -> SkinSurface.HAIRLINE
+    }
+
+/** The island texture each skin wears when the island is set to "match app theme". */
+val DexSkin.islandTexture: IslandTexture
+    get() = when (this) {
+        DexSkin.CLASSIC -> IslandTexture.AURA
+        DexSkin.CYBER -> IslandTexture.SCANLINES
+        DexSkin.GLASS -> IslandTexture.SHEEN
+        DexSkin.NOTHING -> IslandTexture.DOTS
+        DexSkin.ARCADE -> IslandTexture.STRIPES
+        DexSkin.BRUTAL -> IslandTexture.NONE
+        DexSkin.HOLO -> IslandTexture.GRID
+        DexSkin.SYNTHWAVE -> IslandTexture.SCANLINES
+        DexSkin.MATRIX -> IslandTexture.SCANLINES
+        DexSkin.SAKURA -> IslandTexture.AURA
+        DexSkin.EMBER -> IslandTexture.AURA
+        DexSkin.OCEAN -> IslandTexture.GRID
+        DexSkin.GOLD -> IslandTexture.HAIRLINE
+    }

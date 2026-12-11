@@ -68,6 +68,39 @@ The overlay runs continuously, so recomposition cost is a hard constraint:
 
 When adding a live value, read it in the smallest composable that needs it.
 
+## The theme system
+
+A theme is more than a palette. `ui/skin/DexThemeSpec.kt` states the contract every theme satisfies:
+display names, the surface family (`ThemeShape`), the texture painted inside tinted surfaces (`SkinSurface`),
+the Dynamic Island's texture, silhouette and border, and whether the theme paints in monospace.
+
+`themeSpecFor` is an **exhaustive** `when` over `DexSkin`, so adding a skin to the enum does not compile until
+the theme has actually been designed. The picker, the audit and the screenshot matrix all read from it.
+
+Layers, outermost first:
+
+| Layer | File | Notes |
+|---|---|---|
+| backdrop | `ui/skin/DexSkinBackdrop.kt` | one function per theme; state-reactive for every theme, not just CLASSIC |
+| surface texture | `ui/skin/DexSkinTexture.kt` | static, low-alpha, sampled from the skin's palette |
+| shapes | `ui/skin/DexSkinShapes.kt` | `dexShape` / `dexPill` / `dexStroke` — the form language of cards and chips |
+| controls | `ui/skin/DexSkinStage.kt` | `skinSurface` per skin × `SkinRole` |
+| hero | `ui/skin/DexSkinStage.kt` | per-theme home stage |
+| island | `ui/DynamicIslandNotchBar.kt` | shape, border, texture and semantic colours from `IslandSkinSpec` |
+
+### Islands are derived, not duplicated
+
+`IslandSkin.MATCH_APP` resolves through `IslandSkin.derived(skin)`: body, accent, the seven semantic colours,
+shape, border and texture are all computed from the active `DexPalette`. Before 1.5 it resolved to a separate
+hand-written island skin that merely resembled the app theme, so the island could contradict the palette.
+An explicitly chosen island skin is still honoured.
+
+### Contrast is enforced, not eyeballed
+
+`contrastProblems()` in `DexThemeSpec.kt` checks every palette at WCAG AA for the text roles the app uses
+(body on background / card / surface, muted labels as large text, island text on the island body).
+`V150ThemeSystemTest` fails the build if any theme regresses.
+
 ## Testing
 
 - **Robolectric** (JVM) with `isIncludeAndroidResources = true` for behaviour.

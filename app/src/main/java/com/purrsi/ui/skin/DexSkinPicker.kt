@@ -422,6 +422,55 @@ fun DrawScope.drawIslandTexture(spec: IslandSkinSpec) {
             var y = 0f
             while (y < size.height) { drawLine(spec.green.copy(alpha = 0.08f), Offset(0f, y), Offset(size.width, y), 1f); y += step }
         }
+        // Purrsi 1.5: light bloom behind the pill — what makes the island read as a glowing object
+        // rather than a black rectangle with a coloured outline.
+        IslandTexture.AURA -> {
+            drawRect(
+                Brush.radialGradient(
+                    colors = listOf(spec.accent.copy(alpha = 0.20f), spec.accent.copy(alpha = 0.05f), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 0.5f),
+                    radius = size.width * 0.72f
+                )
+            )
+        }
+        // Light through glass: a bright diagonal band with two soft edges.
+        IslandTexture.SHEEN -> {
+            drawRect(
+                Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0.00f to Color.White.copy(alpha = 0.00f),
+                        0.38f to Color.White.copy(alpha = 0.10f),
+                        0.50f to Color.White.copy(alpha = 0.17f),
+                        0.62f to Color.White.copy(alpha = 0.10f),
+                        1.00f to Color.White.copy(alpha = 0.00f)
+                    ),
+                    start = Offset(0f, 0f), end = Offset(size.width, size.height)
+                )
+            )
+        }
+        // Quiet luxury: one hairline along the top edge, nothing else.
+        IslandTexture.HAIRLINE -> {
+            drawLine(
+                spec.accent.copy(alpha = 0.35f),
+                Offset(0f, 0.5f * density),
+                Offset(size.width, 0.5f * density),
+                strokeWidth = 1f * density
+            )
+        }
+        // Diagonal hazard stripes, low-alpha so text stays readable.
+        IslandTexture.STRIPES -> {
+            val step = 9f * density
+            var x = -size.height
+            while (x < size.width) {
+                drawLine(
+                    spec.accent.copy(alpha = 0.06f),
+                    Offset(x, 0f),
+                    Offset(x + size.height, size.height),
+                    strokeWidth = 3f * density
+                )
+                x += step
+            }
+        }
         IslandTexture.NONE -> Unit
     }
 }
