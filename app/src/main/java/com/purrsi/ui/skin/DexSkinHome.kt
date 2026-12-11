@@ -1540,12 +1540,14 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
                     CommandAction(
                         label = if (s.isFa) "صحبت" else "Talk",
                         color = p.primaryBright,
+                        foreground = p.text,
                         modifier = Modifier.weight(1f),
                         onClick = a.onMic
                     ) { DexIconMic(size = 16.dp, tint = p.text) }
                     CommandAction(
                         label = if (s.isFa) "فرمان" else "Chat",
                         color = p.accent,
+                        foreground = p.text,
                         modifier = Modifier.weight(1f),
                         onClick = a.onChat
                     ) { DexIconChat(size = 16.dp, tint = p.text) }
@@ -1584,6 +1586,7 @@ private fun HomeCommandCenter(skin: DexSkin, s: DexHomeState, a: DexHomeActions)
             CommandAction(
                 label = if (s.isFa) "استودیو" else "Studio",
                 color = p.accent2,
+                foreground = p.text,
                 modifier = Modifier.weight(1.05f),
                 onClick = a.onStudio
             ) { DexIconGrid(size = 17.dp, tint = p.text) }
@@ -1609,6 +1612,7 @@ private fun CommandMetric(label: String, value: String, accent: Color, foregroun
 private fun CommandAction(
     label: String,
     color: Color,
+    foreground: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     icon: @Composable () -> Unit
@@ -1625,11 +1629,7 @@ private fun CommandAction(
     ) {
         icon()
         Spacer(Modifier.width(6.dp))
-        Text(label, color = purrsiActionText(color), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
-private fun purrsiActionText(color: Color): Color = when {
-    color.luminance() > 0.62f -> Color.Black
-    else -> Color.White
-}
