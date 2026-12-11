@@ -180,8 +180,13 @@ fun PurrsiSettingsSheet(
     var connTestMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     val dexWin = LocalDexWindow.current
-    // v14.5: three columns once there is tablet width, two everywhere else.
-    val gridCols = if (dexWin.isTablet) 3 else 2
+    // Keep option labels readable when Android's accessibility font scale grows.
+    val gridCols = when {
+        dexWin.fontScale >= 1.5f -> 1
+        dexWin.fontScale >= 1.25f -> if (dexWin.isTablet) 2 else 1
+        dexWin.isTablet -> 3
+        else -> 2
+    }
     val pasteTxt = if (isFa) "چسباندن" else "Paste"
     val saveTxt = if (isFa) "ذخیره" else "Save"
 
