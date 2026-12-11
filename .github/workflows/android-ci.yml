@@ -52,6 +52,17 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      - name: Guard manual release source
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          REF_NAME: ${{ github.ref }}
+        run: |
+          if [ "$REF_NAME" != "refs/heads/main" ]; then
+            echo "::error::Manual public releases must be dispatched from main after the tested changes have been merged from dev."
+            exit 1
+          fi
+          echo "[PASS] Manual release requested from main."
+
       - name: Checkout Source
         uses: actions/checkout@v7
         with:
