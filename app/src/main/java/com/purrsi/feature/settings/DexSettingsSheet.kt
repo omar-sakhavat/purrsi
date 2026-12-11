@@ -1249,7 +1249,7 @@ private fun VoiceChoiceTile(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clip(dexShape(9.dp))
             .background(if (selected) DexPurple.copy(alpha = 0.24f) else DexBgBlack)
             .border(dexStroke(), if (selected) DexPurpleBright else DexBorder, dexShape(9.dp))
