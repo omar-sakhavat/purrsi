@@ -58,6 +58,9 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -730,10 +733,30 @@ private fun tabThumbContent(skin: DexSkin): Color = when (skin) {
 @Composable
 fun DexSkinHome(skin: DexSkin, s: DexHomeState, a: DexHomeActions, sprite: @Composable (Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // 1.5.0 "motion": the home spine settles in on switch instead of snapping. Springy but short
+        // (damping 0.75 / stiffness 380 lands around 240–300 ms), and it holds still entirely when
+        // effects are off, when the app is calm, or when the system asks for reduced motion.
+        val motion = DexSkinState.animatedEffects
+        val enter = remember { Animatable(if (motion) 0f else 1f) }
+        LaunchedEffect(skin, motion) {
+            if (motion) {
+                enter.snapTo(0f)
+                enter.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 380f))
+            } else {
+                enter.snapTo(1f)
+            }
+        }
+        val f = enter.value
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                .graphicsLayer {
+                    alpha = f
+                    translationY = (1f - f) * 18.dp.toPx()
+                    scaleX = 0.985f + 0.015f * f
+                    scaleY = 0.985f + 0.015f * f
+                }
         ) {
             when (skin) {
                 DexSkin.CYBER -> CyberHome(s, a, sprite)
@@ -817,6 +840,13 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
 private fun TilesRow(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
     val tiles = skinTiles(skin)
     val largeText = LocalDensity.current.fontScale >= 1.3f
+    // 1.5.0: skins whose spec paints its own surfaces get the asymmetric bento block instead of the
+    // four equal tiles. Bigger text keeps the plain grid so nothing is squeezed.
+    val bento = themeSpecFor(skin).paintsItsOwnSurfaces && !largeText && skin !in setOf(DexSkin.ARCADE, DexSkin.BRUTAL, DexSkin.HOLO)
+    if (bento) {
+        DexSkinBentoBlock(skin, s, a, Modifier.padding(top = 4.dp))
+        return
+    }
     if (skinTilesInGrid(skin) || largeText) {
         Column(Modifier.fillMaxWidth()) {
             tiles.chunked(2).forEachIndexed { r, pair ->
