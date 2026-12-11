@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -554,7 +555,9 @@ private fun HoloSquare(label: String, onClick: () -> Unit, content: @Composable 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(p.primaryBright.copy(alpha = 0.05f))
-            .border(1.dp, p.primaryBright.copy(alpha = 0.45f), RoundedCornerShape(12.dp))\n            .semantics { contentDescription = label; role = Role.Button }\n            .clickable(role = Role.Button, onClick = onClick)
+            .border(1.dp, p.primaryBright.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            .semantics { contentDescription = label; role = Role.Button }
+            .clickable(role = Role.Button, onClick = onClick)
     ) { content() }
 }
 
