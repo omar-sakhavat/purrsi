@@ -3,6 +3,18 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.7.2 (`versionCode 22`)
+
+### Fixed (found by reviewing all 13 rendered themes myself)
+- **The day strip sat below the fold in six themes.** It was appended to the end of a scrollable column, so
+  Matrix, Sakura, Ember, Ocean, Gold and a few others never showed it. It is now the first block under the
+  header in all thirteen.
+- **The pet's autonomous behaviour never reached the screen.** The mind picked nap / yawn / hop / groom /
+  play / wander, but the atlas only ever received a pose, so the sprite played the same idle loop. The
+  engine now takes the act (`specForAct`) and the sprite prefers it whenever Purrsi is otherwise idle.
+- Added the five missing idle micro-acts to the atlas (yawn, hop, nap, groom, wander) as windows of
+  existing clips, so no new art and no APK growth.
+
 ## 1.7.1 (`versionCode 21`)
 
 Reported by the user after 1.7.0: «هیچ تغییری نمی‌بینم». Correct — 1.7.0 shipped three changes that were
