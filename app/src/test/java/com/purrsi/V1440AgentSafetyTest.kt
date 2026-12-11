@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 class V1440AgentSafetyTest {
 
     @Test
-    fun unlabeledAndUnknownTargetsAlwaysRequireConfirmation() {
+    fun unlabeledAndSensitiveTransitionsAlwaysRequireConfirmation() {
         assertTrue(DexAgent.isSensitive("", false))
         assertTrue(DexAgent.isSensitive("(no label)", false))
         assertTrue(DexAgent.isSensitive("Continue", false))
