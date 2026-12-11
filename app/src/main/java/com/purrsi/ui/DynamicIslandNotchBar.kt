@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -1028,7 +1029,14 @@ private fun ExpandedIsland(
     val voiceOn = liveState == LiveState.LISTENING || liveState == LiveState.SPEAKING ||
         liveState == LiveState.THINKING || liveState == LiveState.CONNECTING
     // v14.4: torch state is owned by the action executor, so the tile stays in sync with voice commands.
-    var torchOn by remember { mutableStateOf(PurrsiActionExecutor.isTorchCurrentlyOn) }
+    val torchOn by produceState(initialValue = PurrsiActionExecutor.isTorchCurrentlyOn) {
+        // Voice commands can change the torch outside this composable. Keep the tile in sync
+        // while the expanded island is visible, and stop polling when it leaves composition.
+        while (true) {
+            value = PurrsiActionExecutor.isTorchCurrentlyOn
+            delay(500L)
+        }
+    }
     CompositionLocalProvider(LocalLayoutDirection provides if (isFa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(
             modifier = Modifier
@@ -1192,7 +1200,7 @@ private fun ExpandedIsland(
                 QuickTimerTile(10, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 10 * 60_000L) }
                 QuickTimerTile(25, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 25 * 60_000L) }
                 IslandTile(if (isFa) "چراغ" else "Torch", torchOn, IslandAmber, Modifier.weight(1f), {
-                    torchOn = PurrsiActionExecutor.toggleTorchDirect(context)
+                    PurrsiActionExecutor.toggleTorchDirect(context)
                 }, compact = compact) { DexIconTorch(size = 15.dp, tint = IslandAmber) }
             }
         }
