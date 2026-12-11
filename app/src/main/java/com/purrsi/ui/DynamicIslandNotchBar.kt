@@ -262,7 +262,8 @@ fun DynamicIslandNotchBar(
         primary, focusRemainingSecs, mediaPlaying, prayerCountdown != null,
         navActive = nav != null, clockActive = clock?.active == true, downloadActive = download != null,
         captionsActive = captions?.active == true,
-        recordingActive = recording?.recording == true
+        recordingActive = recording?.recording == true,
+        tasbihActive = tasbih?.onIsland == true
     )
     // v14.4: iOS 27 lets the island show three live activities — the third one gets its own bubble.
     val tertiary = DexIslandModel.tertiaryMode(
@@ -270,7 +271,8 @@ fun DynamicIslandNotchBar(
         prayerSoon = prayerCountdown != null,
         navActive = nav != null, clockActive = clock?.active == true, downloadActive = download != null,
         captionsActive = captions?.active == true,
-        recordingActive = recording?.recording == true
+        recordingActive = recording?.recording == true,
+        tasbihActive = tasbih?.onIsland == true
     )
     val islandSize = DexIslandModel.sizeFor(primary, hasMedia, hasFocus)
     // v13.6.1: never wider than the screen, and give large system fonts room so tiles never clip
