@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -139,9 +138,13 @@ class V137SkinScreenshotTest {
                     }
                     val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
                     for (description in descriptions) {
-                        compose.onNodeWithContentDescription(description).assertIsDisplayed()
-                        val bounds = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
-                        assertTrue("$description must remain within the screen at fontScale=$fontScale (bounds=$bounds, root=$root)", bounds.left >= root.left && bounds.right <= root.right)
+                        val matchingNodes = compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes()
+                        assertTrue("$description must remain visible at fontScale=$fontScale", matchingNodes.any { node ->
+                            val bounds = node.boundsInRoot
+                            bounds.width > 0f && bounds.height > 0f &&
+                                bounds.left >= root.left && bounds.right <= root.right &&
+                                bounds.top >= root.top && bounds.bottom <= root.bottom
+                        })
                     }
                     for (label in listOf("صدا", "گفتگو", "میز کار")) {
                         val nodes = compose.onAllNodesWithText(label).fetchSemanticsNodes()
