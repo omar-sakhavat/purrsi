@@ -587,7 +587,7 @@ private fun IslandBubble(
                     IslandMode.DOWNLOAD -> if (isFa) "پیشرفت دانلود" else "Download progress"
                     IslandMode.CAPTIONS -> if (isFa) "زیرنویس زنده" else "Live captions"
                     IslandMode.RECORDING -> if (isFa) "ضبط صدا" else "Voice recording"
-                    IslandMode.TASBIH -> if (isFa) "ذکر، لمس برای شمارش" else "Tasbih, tap to count"
+                    IslandMode.TASBIH -> if (isFa) "ذکر، شمارنده ${DexBidi.num(tasbih?.count ?: 0, isFa)}، لمس برای شمارش" else "Tasbih, count ${tasbih?.count ?: 0}, tap to increment"
                     else -> if (isFa) "فعالیت زنده" else "Live activity"
                 }
                 role = Role.Button
