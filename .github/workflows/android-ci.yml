@@ -40,6 +40,8 @@ jobs:
 
   build-test-sign:
     name: Build, Native Skia Test & Sign APK
+    env:
+      PURRSI_UPDATE_URL: ${{ secrets.PURRSI_UPDATE_URL }}
     # A pull request only runs the source guard above; the build runs on dev pushes.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -88,16 +90,33 @@ jobs:
             exit 1
           fi
 
+      - name: Deploy ABI-aware OTA Worker when credentials are configured
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$PURRSI_UPDATE_KEY" ]; then
+            echo "::error::Release blocked. Configure CF_TOKEN, CF_ACCOUNT_ID and PURRSI_UPDATE_KEY to deploy the ABI-aware OTA Worker."
+            exit 1
+          fi
+          python3 tools/update-server/deploy.py
+          python3 -c 'import json, os; c=json.load(open(os.path.expanduser("~/.purrsi_update_server.json"))); print("PURRSI_UPDATE_URL="+c["url"])' >> "$GITHUB_ENV"
+          echo "[OTA] Worker deployed; app build will use its workers.dev URL."
+
       - name: Enforce emoji-free production UI policy
         run: python3 tools/check_no_emoji.py
 
       - name: Block version downgrade
         run: python3 tools/check_version_bump.py
 
+      - name: Validate OTA worker and publisher
+        run: |
+          python3 -m py_compile tools/update-server/publish.py tools/update-server/deploy.py tools/audit_signed_apk.py
+          python3 -c 'import runpy; v=runpy.run_path("tools/update-server/publish.py")["gradle_versions"](); assert v == (13, "1.3.4"), v'
+          node --input-type=module --check < tools/update-server/worker.js
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
-        env:
-          # Purrsi 1.1: in-app updates ask this small Cloudflare Worker (tools/update-server); empty -> updates off
-          PURRSI_UPDATE_URL: ${{ secrets.PURRSI_UPDATE_URL }}
         # Public repo: the private relay URL is NEVER baked into a build (anyone can download releases).
         # Users may configure their own relay in Settings; requests otherwise go directly to Google's official API. Public proxy nodes are not used.
         run: |
@@ -119,18 +138,23 @@ jobs:
           set -euo pipefail
           VER_NAME=$(grep 'versionName =' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
           APK_DIR="app/build/outputs/apk/release"
+          UNIVERSAL_INPUT="$APK_DIR/app-universal-release.apk"
           ARM64_INPUT="$APK_DIR/app-arm64-v8a-release.apk"
           ARMV7_INPUT="$APK_DIR/app-armeabi-v7a-release.apk"
+          test -s "$UNIVERSAL_INPUT"
           test -s "$ARM64_INPUT"
           test -s "$ARMV7_INPUT"
-          ! compgen -G "$APK_DIR/*-universal-release.apk" >/dev/null
+          python3 tools/audit_signed_apk.py "$UNIVERSAL_INPUT"
           python3 tools/audit_signed_apk.py "$ARM64_INPUT"
           python3 tools/audit_signed_apk.py "$ARMV7_INPUT"
+          UNIVERSAL_NAME="Purrsi-v${VER_NAME}-universal-Signed.apk"
           ARM64_NAME="Purrsi-v${VER_NAME}-arm64-v8a-Signed.apk"
           ARMV7_NAME="Purrsi-v${VER_NAME}-armeabi-v7a-Signed.apk"
+          cp "$UNIVERSAL_INPUT" "$UNIVERSAL_NAME"
           cp "$ARM64_INPUT" "$ARM64_NAME"
           cp "$ARMV7_INPUT" "$ARMV7_NAME"
           echo "ver_name=$VER_NAME" >> "$GITHUB_OUTPUT"
+          echo "universal_name=$UNIVERSAL_NAME" >> "$GITHUB_OUTPUT"
           echo "arm64_name=$ARM64_NAME" >> "$GITHUB_OUTPUT"
           echo "armv7_name=$ARMV7_NAME" >> "$GITHUB_OUTPUT"
 
@@ -157,8 +181,9 @@ jobs:
       - name: Upload Signed ABI APKs as workflow artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: Purrsi-v${{ steps.meta.outputs.ver_name }}-Signed-per-ABI
+          name: Purrsi-v${{ steps.meta.outputs.ver_name }}-Signed-APKs
           path: |
+            ${{ steps.meta.outputs.universal_name }}
             ${{ steps.meta.outputs.arm64_name }}
             ${{ steps.meta.outputs.armv7_name }}
           retention-days: 1
@@ -177,10 +202,19 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: |
+            ${{ steps.meta.outputs.universal_name }}
             ${{ steps.meta.outputs.arm64_name }}
             ${{ steps.meta.outputs.armv7_name }}
           generate_release_notes: true
           make_latest: true
 
-      # The in-app OTA endpoint still serves one APK. Do not publish an ABI-specific variant there
-      # until the Cloudflare Worker can select the matching ABI; ABI-split releases install manually.
+      - name: Publish ABI-aware in-app OTA metadata
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
+        run: |
+          python3 tools/update-server/publish.py \
+            "${{ steps.meta.outputs.universal_name }}" \
+            "${{ steps.meta.outputs.arm64_name }}" \
+            "${{ steps.meta.outputs.armv7_name }}" \
+            "${GITHUB_REF_NAME}" stable

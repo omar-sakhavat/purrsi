@@ -1,6 +1,6 @@
 // Purrsi update server (Cloudflare Worker + one SQLite Durable Object). Free plan friendly.
 //
-//   GET  /v1/latest?channel=stable      -> 200 {versionCode, versionName, url, sha256, size, notes_fa, notes_en, publishedAt}
+//   GET  /v1/latest?channel=stable&abi=arm64-v8a -> 200 release metadata + matching APK fields
 //                                          204 when nothing is published yet
 //   POST /v1/publish   (Authorization: Bearer <PUBLISH_KEY>)   body = the same JSON (+ "channel")
 //                                       -> called by GitHub Actions right after a v* release is published
@@ -36,23 +36,34 @@ function trustedUrl(s) {
   } catch { return false; }
 }
 
+const ABIS = ["legacy", "arm64-v8a", "armeabi-v7a"];
+
 function clean(d) {
   const vc = Number(d.versionCode);
   const out = {
     versionCode: Number.isInteger(vc) && vc > 0 && vc < 2_000_000_000 ? vc : 0,
     versionName: String(d.versionName || "").slice(0, 32),
-    url: String(d.url || ""),
-    sha256: String(d.sha256 || "").toLowerCase(),
-    size: Math.max(0, Number(d.size) | 0),
     notes_fa: String(d.notes_fa || "").slice(0, 1500),
     notes_en: String(d.notes_en || "").slice(0, 1500),
     publishedAt: new Date().toISOString(),
+    variants: {},
   };
   if (!out.versionCode) return [null, "bad versionCode"];
   if (!/^[0-9][0-9A-Za-z.\-+]{0,31}$/.test(out.versionName)) return [null, "bad versionName"];
-  if (!trustedUrl(out.url)) return [null, "url must be https on github.com"];
-  if (!/^[0-9a-f]{64}$/.test(out.sha256)) return [null, "bad sha256"];
-  if (out.size < 1_000_000 || out.size > 200_000_000) return [null, "bad size"];
+  if (!d.variants || typeof d.variants !== "object" || Array.isArray(d.variants)) return [null, "variants required"];
+  for (const abi of ABIS) {
+    const v = d.variants[abi];
+    if (!v || typeof v !== "object") return [null, "missing ABI variant: " + abi];
+    const variant = {
+      url: String(v.url || ""),
+      sha256: String(v.sha256 || "").toLowerCase(),
+      size: Math.max(0, Number(v.size) | 0),
+    };
+    if (!trustedUrl(variant.url)) return [null, "variant URL must be https on github.com: " + abi];
+    if (!/^[0-9a-f]{64}$/.test(variant.sha256)) return [null, "bad variant sha256: " + abi];
+    if (variant.size < 1_000_000 || variant.size > 200_000_000) return [null, "bad variant size: " + abi];
+    out.variants[abi] = variant;
+  }
   return [out, null];
 }
 
@@ -79,9 +90,19 @@ export class Releases {
     if (!CHANNELS.has(channel)) return json({ error: "bad channel" }, 400);
 
     if (url.pathname === "/v1/latest" && req.method === "GET") {
+      const abi = (url.searchParams.get("abi") || "legacy").toLowerCase();
+      if (!ABIS.includes(abi)) return json({ error: "unsupported or missing ABI" }, 400);
       const r = this.sql.exec("SELECT body FROM rel WHERE channel = ?", channel).toArray();
       if (!r.length) return new Response(null, { status: 204, headers: { "cache-control": "public, max-age=120" } });
-      return json(JSON.parse(r[0].body), 200, { "cache-control": "public, max-age=120" });
+      const release = JSON.parse(r[0].body);
+      // Preserve the old single-APK response for existing clients while the first ABI-aware release is rolled out.
+      if (!release.variants) {
+        if (abi !== "legacy") return json({ error: "ABI variants not published yet", abi }, 404, { "cache-control": "no-store" });
+        return json(release, 200, { "cache-control": "public, max-age=120" });
+      }
+      const variant = release.variants[abi];
+      if (!variant) return json({ error: "variant unavailable", abi }, 404, { "cache-control": "no-store" });
+      return json({ ...release, ...variant, abi, variants: undefined }, 200, { "cache-control": "public, max-age=120" });
     }
 
     if (url.pathname === "/v1/publish" && req.method === "POST") {

@@ -33,8 +33,8 @@ android {
         // v13.2: targetSdk 36 (Android 16). App already uses enableEdgeToEdge + OnBackInvokedCallback,
         // so the enforced edge-to-edge / predictive-back behaviour changes are handled.
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.3.3"
+        versionCode = 13
+        versionName = "1.3.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -62,7 +62,7 @@ android {
             reset()
             if (qaX86) include("arm64-v8a", "armeabi-v7a", "x86_64")
             else include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = false
+            isUniversalApk = true
         }
     }
 

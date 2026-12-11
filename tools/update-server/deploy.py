@@ -55,11 +55,11 @@ def upload(acct, key, with_migration):
 
 def main():
     cfg = json.load(open(CFG)) if os.path.exists(CFG) else {}
-    key = cfg.get("publish_key") or secrets.token_urlsafe(40)
+    key = os.environ.get("PURRSI_UPDATE_KEY", "").strip() or cfg.get("publish_key") or secrets.token_urlsafe(40)
     accts = cf("GET", "/accounts").get("result") or []
     if not accts:
         sys.exit("no account visible to this token")
-    acct = accts[0]["id"]
+    acct = os.environ.get("CF_ACCOUNT_ID", "").strip() or accts[0]["id"]
     r = upload(acct, key, with_migration=True)
     if not r.get("success") and any("migration" in (e.get("message", "").lower()) for e in r.get("errors", [])):
         r = upload(acct, key, with_migration=False)

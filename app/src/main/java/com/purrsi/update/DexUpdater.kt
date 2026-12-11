@@ -29,6 +29,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 
 /**
  * Purrsi 1.1 — in-app updates through our own small Cloudflare Worker (tools/update-server), no GitHub API in the app.
@@ -48,7 +49,8 @@ object DexUpdater {
         val sha256: String,
         val size: Long,
         val notesFa: String,
-        val notesEn: String
+        val notesEn: String,
+        val abi: String
     )
 
     enum class Phase { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, READY, ERROR }
@@ -103,18 +105,23 @@ object DexUpdater {
         return host == "github.com" || host == "objects.githubusercontent.com" || host == "release-assets.githubusercontent.com"
     }
 
-    fun parseRelease(o: JSONObject): Release? {
+    fun preferredAbi(supportedAbis: Array<String>): String? =
+        supportedAbis.firstOrNull { it == "arm64-v8a" || it == "armeabi-v7a" }
+
+    fun parseRelease(o: JSONObject, expectedAbi: String): Release? {
         val vc = o.optLong("versionCode", 0L)
         val vn = o.optString("versionName", "").trim()
         val url = o.optString("url", "").trim()
         val sha = o.optString("sha256", "").trim().lowercase()
         val size = o.optLong("size", 0L)
+        val abi = o.optString("abi", "").trim()
+        if (expectedAbi !in setOf("arm64-v8a", "armeabi-v7a") || abi != expectedAbi) return null
         if (vc <= 0 || vn.isBlank() || vn.length > 32) return null
         if (!isTrustedDownloadUrl(url)) return null
         if (!Regex("^[0-9a-f]{64}$").matches(sha)) return null
         if (size !in 1_000_000L..200_000_000L) return null
         fun txt(k: String) = o.optString(k, "").let { if (it == "null") "" else it }.take(1500)
-        return Release(vc, vn, url, sha, size, txt("notes_fa"), txt("notes_en"))
+        return Release(vc, vn, url, sha, size, txt("notes_fa"), txt("notes_en"), abi)
     }
 
     fun isNewer(context: Context, r: Release?): Boolean = r != null && r.versionCode > installedVersionCode(context)
@@ -131,8 +138,10 @@ object DexUpdater {
         runCatching {
             val client = DexNetwork.clientForContext(c).newBuilder()
                 .callTimeout(25, TimeUnit.SECONDS).build()
+            val abi = preferredAbi(Build.SUPPORTED_ABIS)
+                ?: error("This device ABI is not supported by official Purrsi updates")
             val req = Request.Builder()
-                .url("$serverUrl/v1/latest?channel=stable&vc=${installedVersionCode(c)}")
+                .url("$serverUrl/v1/latest?channel=stable&abi=${java.net.URLEncoder.encode(abi, "UTF-8")}&vc=${installedVersionCode(c)}")
                 .header("User-Agent", "Purrsi/${installedVersionName(c)} (Android ${Build.VERSION.SDK_INT})")
                 .build()
             client.newCall(req).execute().use { resp ->
@@ -140,7 +149,7 @@ object DexUpdater {
                 when {
                     resp.code == 204 -> null
                     !resp.isSuccessful -> error("HTTP ${resp.code}")
-                    else -> parseRelease(JSONObject(resp.body?.string().orEmpty()))?.takeIf { isNewer(c, it) }
+                    else -> parseRelease(JSONObject(resp.body?.string().orEmpty()), abi)?.takeIf { isNewer(c, it) }
                 }
             }
         }.onSuccess { rel ->
@@ -164,8 +173,9 @@ object DexUpdater {
         setUi(Phase.DOWNLOADING, 0, if (fa) "در حال دانلود…" else "Downloading…")
         runCatching {
             val dir = File(c.cacheDir, DIR).apply { mkdirs() }
-            dir.listFiles()?.forEach { if (!it.name.contains(rel.versionName)) it.delete() } // only the latest
-            val out = File(dir, "Purrsi-${rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")}.apk")
+            val safeVersion = rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")
+            val out = File(dir, "Purrsi-$safeVersion-${rel.abi}.apk")
+            dir.listFiles()?.forEach { if (it.name != out.name) it.delete() } // keep only this version + ABI
             if (!(out.exists() && out.length() == rel.size && sha256(out) == rel.sha256)) {
                 val tmp = File(dir, out.name + ".part")
                 val client = DexNetwork.clientForContext(c).newBuilder()
@@ -217,6 +227,15 @@ object DexUpdater {
         else android.content.pm.PackageManager.GET_SIGNATURES
         val archive = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return "not an APK"
         if (archive.packageName != context.packageName) return "different app"
+        val apkAbis = runCatching {
+            ZipFile(apk).use { zip ->
+                zip.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.startsWith("lib/") && it.name.endsWith(".so") }
+                    .mapNotNull { it.name.split('/').getOrNull(1) }
+                    .toSet()
+            }
+        }.getOrElse { return "invalid APK archive" }
+        if (apkAbis != setOf(rel.abi)) return "APK ABI mismatch"
         val vc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) archive.longVersionCode else archive.versionCode.toLong()
         if (vc != rel.versionCode || vc <= installedVersionCode(context)) return "version mismatch"
         val mine = pm.getPackageInfo(context.packageName, flags)
@@ -240,8 +259,12 @@ object DexUpdater {
 
     fun readyApk(context: Context, rel: Release?): File? {
         rel ?: return null
-        val f = File(File(context.cacheDir, DIR), "Purrsi-${rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")}.apk")
-        return f.takeIf { it.exists() && it.length() == rel.size }
+        val safeVersion = rel.versionName.replace(Regex("[^0-9A-Za-z.\\-]"), "_")
+        val f = File(File(context.cacheDir, DIR), "Purrsi-$safeVersion-${rel.abi}.apk")
+        return f.takeIf {
+            it.exists() && it.length() == rel.size &&
+                sha256(it) == rel.sha256 && verifyApk(context.applicationContext, it, rel) == null
+        }
     }
 
     // ------------------------------------------------------------------ install
