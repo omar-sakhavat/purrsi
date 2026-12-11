@@ -6,6 +6,7 @@ import com.purrsi.ui.DexIslandModel
 import com.purrsi.ui.IslandEvent
 import com.purrsi.ui.IslandEventKind
 import com.purrsi.ui.IslandMode
+import com.purrsi.ui.islandAccessibilityLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -171,6 +172,19 @@ class V136MotionAndIslandTest {
         assertNull(DexIslandModel.secondaryMode(IslandMode.EXPANDED, 120, true))
         assertNull(DexIslandModel.secondaryMode(IslandMode.EVENT, 120, true))
         assertNull(DexIslandModel.secondaryMode(IslandMode.IDLE, 120, true))
+    }
+
+    @Test
+    fun islandAccessibilityLabels_coverEveryModeAndBothLanguages() {
+        IslandMode.entries.forEach { mode ->
+            val fa = islandAccessibilityLabel(mode, isFa = true)
+            val en = islandAccessibilityLabel(mode, isFa = false)
+            assertTrue("$mode Persian label is blank", fa.isNotBlank())
+            assertTrue("$mode English label is blank", en.isNotBlank())
+            assertTrue("$mode labels should be localized", fa != en)
+        }
+        assertEquals("جزیرهٔ پرسی، باز شده", islandAccessibilityLabel(IslandMode.LISTENING, true, expanded = true))
+        assertEquals("Purrsi Island, expanded", islandAccessibilityLabel(IslandMode.LISTENING, false, expanded = true))
     }
 
     @Test
