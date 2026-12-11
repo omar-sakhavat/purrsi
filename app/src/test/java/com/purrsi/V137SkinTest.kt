@@ -59,8 +59,12 @@ class V137SkinTest {
                 assertTrue("${isl.id}/${app.id} body too light", DexContrast.ratio(Color.White, spec.body) >= 12.0)
                 assertTrue(spec.borderWidthDp in 0f..3f)
             }
+            // 1.5.0: MATCH_APP derives the island straight from the app palette instead of
+            // snapping to a hand-written lookalike, so it is no longer equal to the explicit
+            // "closest" island. It must still be deterministic and palette-driven.
             val match = IslandSkin.resolve(IslandSkin.MATCH_APP, app)
-            assertEquals(IslandSkin.resolve(IslandSkin.forApp(app), app), match)
+            assertEquals(IslandSkin.derived(app), match)
+            assertEquals(match, IslandSkin.resolve(IslandSkin.MATCH_APP, app))
         }
     }
 
