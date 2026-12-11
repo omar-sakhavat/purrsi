@@ -161,6 +161,7 @@ fun PurrsiWorkspaceHub(
                 .clip(dexShape(13.dp))
                 .background(dexSurf(Color(0xFF12121A)))
                 .border(dexStroke(), DexBorder, dexShape(13.dp))
+                .selectableGroup()
                 .padding(4.dp)
         ) {
             HubSubTabPill(
