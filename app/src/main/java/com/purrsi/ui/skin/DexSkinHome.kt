@@ -166,7 +166,7 @@ internal class TileInfo(
 
 internal fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo {
     val fa = s.isFa
-    return tagged(t, when (t) {
+    val info = when (t) {
         HomeTile.VOICE -> TileInfo(if (fa) "صدا" else "Voice", s.voiceRunning, a.onMic) { c, d ->
             if (s.voiceRunning) DexIconStop(size = d, tint = c) else DexIconMic(size = d, tint = c)
         }
@@ -181,7 +181,8 @@ internal fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo
             if (s.catInsideNotch) (if (fa) "پایین" else "Drop") else (if (fa) "جزیره" else "Island"),
             s.catInsideNotch, a.onIsland
         ) { c, d -> PillIcon(c, d) }
-    }, t)
+    }
+    return tagged(t, info)
 }
 
 /** Tags every tile with its own [HomeTile] so surface renderers can branch per tile without re-deriving it. */
@@ -292,7 +293,7 @@ private fun sendMediaPlayPause(context: Context) {
 }
 
 /** What Purrsi is "saying" right now: his reply, else the live status. */
-private fun DexHomeState.line(): String = speech?.takeIf { it.isNotBlank() } ?: statusLabel
+internal fun DexHomeState.line(): String = speech?.takeIf { it.isNotBlank() } ?: statusLabel
 
 // ================================================================================================
 // HEADER (brand row) + TAB ROW
