@@ -429,7 +429,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private suspend fun encodeUriToJpegBase64(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+internal suspend fun encodeUriToJpegBase64(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     runCatching {
         val rawBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
         val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }

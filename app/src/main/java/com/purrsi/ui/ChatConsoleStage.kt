@@ -65,11 +65,18 @@ import com.purrsi.DexChatDraft
 import com.purrsi.data.PurrsiAccessory
 import com.purrsi.data.PurrsiPose
 import com.purrsi.diag.DexDiagLog
+import com.purrsi.encodeUriToJpegBase64
 import com.purrsi.feature.chat.DexSuggest
 import com.purrsi.feature.notifs.DexNotifDigest
 import com.purrsi.live.ChatMessage
 import com.purrsi.live.GeminiChatClient
 import com.purrsi.live.LiveState
+import com.purrsi.ui.skin.DexRetroSprite
+import com.purrsi.ui.skin.DexSkinState
+import com.purrsi.ui.skin.dexShape
+import com.purrsi.ui.skin.dexStroke
+import com.purrsi.ui.skin.skinBubble
+import com.purrsi.ui.skin.skinBubbleText
 import kotlinx.coroutines.launch
 
 @Composable

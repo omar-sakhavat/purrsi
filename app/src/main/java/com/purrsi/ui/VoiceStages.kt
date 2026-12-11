@@ -49,6 +49,13 @@ import com.purrsi.data.PurrsiPose
 import com.purrsi.live.DexLiveCameraActivity
 import com.purrsi.live.LiveState
 import com.purrsi.physics.SoftBodySnapshot
+import com.purrsi.ui.skin.DexHomeActions
+import com.purrsi.ui.skin.DexHomeState
+import com.purrsi.ui.skin.DexSkinHome
+import com.purrsi.ui.skin.DexSkinState
+import com.purrsi.ui.skin.dexPill
+import com.purrsi.ui.skin.dexShape
+import com.purrsi.ui.skin.dexStroke
 
 @Composable
 internal fun CompanionVoiceStage(
