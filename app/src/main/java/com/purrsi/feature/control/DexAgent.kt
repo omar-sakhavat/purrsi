@@ -42,6 +42,9 @@ object DexAgent {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var job: Job? = null
     @Volatile private var stopToken: String? = null
+    @Volatile private var runGeneration: Long = 0L
+
+    internal fun ownsRun(generation: Long, currentGeneration: Long): Boolean = generation == currentGeneration
 
     fun running() = job?.isActive == true
 
@@ -56,6 +59,7 @@ object DexAgent {
     @Volatile private var dryRun = false
 
     fun stop(c: Context, why: String? = null) {
+        runGeneration++
         job?.cancel(); job = null
         stopToken?.let { DexConfirm.resolve(c, it, false) }; stopToken = null
         why?.let { DexPhoneOut.show(c, if (DexPhoneOut.isFa(c)) "دستیار" else "Agent", it, NOTIF_PROGRESS) }
@@ -155,18 +159,20 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
         }
         if (!DexConnectivity.isOnline(c)) return t(c, "دستیار چندمرحله‌ای به اینترنت نیاز دارد.", "The multi-step agent needs internet.")
         stop(c)
+        val thisRun = runGeneration
         DexDiagLog.record("AGENT", "start (${goal.length}ch)")
         stopToken = DexConfirm.ask(c, NOTIF_PROGRESS, t(c, "پرسی دارد کار را انجام می‌دهد…", "Purrsi is working on it…"), goal, t(c, "توقف", "Stop")) { cc ->
             stopToken = null; stop(cc, t(cc, "متوقف شد.", "Stopped."))
         }
         runCatching { PurrsiPreferences.triggerPoseFromApp(c, PurrsiPose.LAPTOP) }
-        job = scope.launch { runLoop(c, goal) }
+        job = scope.launch { runLoop(c, goal, thisRun) }
         return t(c, "باشه، قدم‌به‌قدم انجامش می‌دهم (هر وقت خواستید «توقف» را بزنید): $goal", "OK, doing it step by step (tap Stop any time): $goal")
     }
 
     private suspend fun <T> onMain(f: () -> T): T = withContext(Dispatchers.Main) { f() }
 
-    private suspend fun runLoop(c: Context, goal: String) {
+    private suspend fun runLoop(c: Context, goal: String, thisRun: Long) {
+        if (!ownsRun(thisRun, runGeneration)) return
         val fa = DexPhoneOut.isFa(c)
         val history = ArrayList<String>()
         val log = ArrayList<String>()
@@ -231,6 +237,7 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             }
             val memHints = HashMap<String, String>()
             for (step in 1..MAX_STEPS) {
+                if (!ownsRun(thisRun, runGeneration)) return
                 val a0 = DexAccessibilityService.get()
                 if (a0 != null) {
                     when {
@@ -383,6 +390,8 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             }
             result = t(c, "به حداکثر ${DexPhoneControl.faDigits(MAX_STEPS.toString())} قدم رسیدم؛ متوقف شدم.", "Reached $MAX_STEPS steps — stopped.")
         } finally {
+            // A cancelled older run must never clear the newer run's observer, token, result or job.
+            if (!ownsRun(thisRun, runGeneration)) return
             DexAccessibilityService.get()?.let { a -> main.post { a.watchChanges(false) } }
             val r = result
             lastResult = r ?: "cancelled"
