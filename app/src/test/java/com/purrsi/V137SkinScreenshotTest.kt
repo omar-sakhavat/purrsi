@@ -141,7 +141,7 @@ class V137SkinScreenshotTest {
                     for (description in descriptions) {
                         compose.onNodeWithContentDescription(description).assertIsDisplayed()
                         val bounds = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
-                        assertTrue("$description must remain within the screen at fontScale=$fontScale", bounds.left >= root.left && bounds.right <= root.right)
+                        assertTrue("$description must remain within the screen at fontScale=$fontScale (bounds=$bounds, root=$root)", bounds.left >= root.left && bounds.right <= root.right)
                     }
                     for (label in listOf("صدا", "گفتگو", "میز کار")) {
                         val nodes = compose.onAllNodesWithText(label).fetchSemanticsNodes()
