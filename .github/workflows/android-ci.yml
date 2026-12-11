@@ -16,6 +16,10 @@ on:
         description: 'TEST build: includes the Purrsi Tester channel and also builds the Purrsi Tester app'
         type: boolean
         default: true
+      publish_release:
+        description: 'Publish a signed GitHub Release from this tested branch'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -82,7 +86,7 @@ jobs:
             printf "storeFile=signing/purrsi-permanent-key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" \
               "$SIGNING_STORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD" > keystore.properties
             echo "[CI] Permanent signing keystore configured."
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish_release }}" != "true" ]; then
             echo "::warning::SIGNING_KEYSTORE_BASE64 not set — manual test build will be DEBUG-signed (not installable over official builds)."
           else
             # Audit M1: a push to main / a release tag must never ship a debug-signed APK.
@@ -91,7 +95,7 @@ jobs:
           fi
 
       - name: Deploy ABI-aware OTA Worker when credentials are configured
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && vars.PURRSI_ENABLE_OTA == 'true'
         env:
           CF_TOKEN: ${{ secrets.CF_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -198,7 +202,7 @@ jobs:
           retention-days: 1
 
       - name: Publish GitHub Release (on tag push or manual dispatch)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         uses: softprops/action-gh-release@v3
         with:
           files: |
@@ -209,7 +213,7 @@ jobs:
           make_latest: true
 
       - name: Publish ABI-aware in-app OTA metadata
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && vars.PURRSI_ENABLE_OTA == 'true'
         env:
           PURRSI_UPDATE_KEY: ${{ secrets.PURRSI_UPDATE_KEY }}
         run: |
