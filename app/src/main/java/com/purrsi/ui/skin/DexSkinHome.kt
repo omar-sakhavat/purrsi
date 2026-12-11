@@ -845,7 +845,7 @@ private fun TilesRow(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
     // four equal tiles. Bigger text keeps the plain grid so nothing is squeezed.
     val bento = themeSpecFor(skin).paintsItsOwnSurfaces && !largeText && skin !in setOf(DexSkin.ARCADE, DexSkin.BRUTAL, DexSkin.HOLO)
     if (bento) {
-        DexSkinBentoBlock(skin, s, a, Modifier.padding(top = 4.dp))
+        Column(Modifier.fillMaxWidth()) { DexSkinBentoBlock(skin, s, a, Modifier.padding(top = 4.dp)) }
         return
     }
     if (skinTilesInGrid(skin) || largeText) {
