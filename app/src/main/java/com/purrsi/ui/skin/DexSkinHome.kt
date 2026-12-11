@@ -524,16 +524,29 @@ private fun CompactSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Un
         CompactSkinHeaderAction(skin, if (isFa) "تنظیمات" else "Settings", onSettings) {
             DexIconSettings(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
         }
-        Text(
-            text = if (isFa) "پرسی" else "PURRSI",
-            color = skin.palette.primaryBright,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = if (isFa) "پرسی" else "PURRSI",
+                color = skin.palette.primaryBright,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "NEURAL COMPANION · v${dexShortVersion()}",
+                color = skin.palette.muted.copy(alpha = 0.82f),
+                fontSize = 7.sp,
+                letterSpacing = 1.2.sp,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
+        }
         CompactSkinHeaderAction(skin, if (isFa) "استودیو" else "Studio", onStudio) {
             DexIconPaw(size = 18.dp, tint = skinContent(skin, SkinRole.BUTTON))
         }
