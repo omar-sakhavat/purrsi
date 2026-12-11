@@ -497,9 +497,8 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
             val (pkg, nodes) = snap
             fun kindOf(u: DexAccessibilityService.UiNode) = when { u.edit -> "edit"; u.click -> "button"; u.scroll -> "list"; else -> "text" }
             val node = if (st.a == "tap" || st.a == "type") {
-                val same = nodes.filter { it.label == st.label && kindOf(it) == st.kind }
-                (same.firstOrNull { st.vid.isNotBlank() && it.vid == st.vid } ?: same.firstOrNull())
-                    ?: if (st.a == "type") nodes.firstOrNull { it.edit } else null
+                val index = DexRoutines.findStepNodeIndex(st, nodes.map { DexRoutines.NodeKey(it.label, kindOf(it), it.vid) })
+                index?.let(nodes::get)
             } else null
             val fits = when (st.a) {
                 "tap", "type" -> node != null && (st.pkg.isBlank() || st.pkg == pkg)
@@ -524,7 +523,12 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                 "type" -> {
                     val txt = st.text.replace(DexRoutines.SLOT, fill)
                     rememberDryText(node?.node)
-                    onMain { a11y.setTextOn(node?.node, txt) }
+                    val typed = onMain { a11y.setTextOn(node?.node, txt) }
+                    if (!typed) {
+                        log += "R${i + 1}. replay stopped (text field rejected input) → AI"
+                        DexRoutines.failed(c, r.template)
+                        return null
+                    }
                     history += "typed \"${txt.take(60)}\" into ${node?.label ?: "focused field"}"
                 }
                 "tap" -> {
@@ -535,7 +539,12 @@ A link only opens / pre-fills; the final send / call still needs a sensitive tap
                         return t(c, "لغو شد؛ چیزی فرستاده نشد.", "Cancelled — nothing was sent.")
                     }
                     pointAt(c, n.bounds.exactCenterX(), n.bounds.exactCenterY())
-                    onMain { a11y.clickNode(n.node) }
+                    val clicked = onMain { a11y.clickNode(n.node) }
+                    if (!clicked) {
+                        log += "R${i + 1}. replay stopped (target rejected click) → AI"
+                        DexRoutines.failed(c, r.template)
+                        return null
+                    }
                     onMain { a11y.showTouch(n.bounds.exactCenterX(), n.bounds.exactCenterY()) }
                     history += "tapped ${n.label}"
                 }
