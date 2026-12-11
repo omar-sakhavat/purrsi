@@ -1163,17 +1163,17 @@ private fun ExpandedIsland(
 
             // quick controls — compact on short/landscape screens so both rows stay inside the island.
             Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp), modifier = Modifier.fillMaxWidth()) {
-                IslandTile(if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"), voiceOn, IslandGreen, Modifier.weight(1f), onToggleVoice, compact = compact, toggle = true) {
+                IslandTile(if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"), voiceOn, IslandGreen, Modifier.weight(1f), onToggleVoice, compact = compact, toggle = true, isFa = isFa) {
                     if (voiceOn) DexIconStop(size = 15.dp, tint = Color.White) else DexIconMic(size = 15.dp, tint = IslandGreen)
                 }
-                IslandTile(if (isFa) "فرمان" else "Ask", false, IslandPurple, Modifier.weight(1f), onOpenFullHud, compact = compact) {
+                IslandTile(if (isFa) "فرمان" else "Ask", false, IslandPurple, Modifier.weight(1f), onOpenFullHud, compact = compact, isFa = isFa) {
                     DexIconChat(size = 15.dp, tint = IslandPurple)
                 }
                 IslandTile(
                     if (hasFocus) DexBidi.clock(focusRemainingSecs / 60, focusRemainingSecs % 60, isFa) else (if (isFa) "تمرکز" else "Focus"),
-                    hasFocus, IslandAmber, Modifier.weight(1f), onToggleFocusTimer, compact = compact, toggle = true
+                    hasFocus, IslandAmber, Modifier.weight(1f), onToggleFocusTimer, compact = compact, toggle = true, isFa = isFa
                 ) { DexIconClock(size = 15.dp, tint = IslandAmber) }
-                IslandTile(if (isFa) "ظاهر" else "Style", false, Color(0xFFF472B6), Modifier.weight(1f), onCycleSkin, compact = compact) {
+                IslandTile(if (isFa) "ظاهر" else "Style", false, Color(0xFFF472B6), Modifier.weight(1f), onCycleSkin, compact = compact, isFa = isFa) {
                     DexIconCrown(size = 15.dp, tint = Color(0xFFF472B6))
                 }
             }
@@ -1181,16 +1181,16 @@ private fun ExpandedIsland(
                 IslandTile(
                     if (catInside) (if (isFa) "بیا بیرون" else "Drop out") else (if (isFa) "برو تو" else "Hide"),
                     catInside, IslandGreen, Modifier.weight(1f),
-                    if (catInside) onCatDropOut else onRecallCatInside, compact = compact, toggle = true
+                    if (catInside) onCatDropOut else onRecallCatInside, compact = compact, toggle = true, isFa = isFa
                 ) { if (catInside) DexIconPaw(size = 15.dp, tint = IslandGreen) else DexIconArrowUp(size = 15.dp, tint = IslandGreen) }
-                IslandTile(if (isFa) "رقص" else "Dance", beatSyncActive, Color(0xFFEC4899), Modifier.weight(1f), onToggleBeatSync, compact = compact, toggle = true) {
+                IslandTile(if (isFa) "رقص" else "Dance", beatSyncActive, Color(0xFFEC4899), Modifier.weight(1f), onToggleBeatSync, compact = compact, toggle = true, isFa = isFa) {
                     DexIconMusicNote(size = 15.dp, tint = Color(0xFFEC4899))
                 }
                 IslandTile(if (isFa) "حرکت" else "Trick", false, IslandBlue, Modifier.weight(1f), {
                     val tricks = listOf(PurrsiPose.BACKFLIP, PurrsiPose.SIU, PurrsiPose.DANCE, PurrsiPose.JUTSU, PurrsiPose.IDEA, PurrsiPose.WAVE)
                     onTriggerPose(tricks[(System.currentTimeMillis() / 997L % tricks.size).toInt()])
-                }, compact = compact) { DexIconSparkle(size = 15.dp, tint = IslandBlue) }
-                IslandTile(if (isFa) "نشون بده" else "Point", false, IslandAmber, Modifier.weight(1f), onPointDemo, compact = compact) {
+                }, compact = compact, isFa = isFa) { DexIconSparkle(size = 15.dp, tint = IslandBlue) }
+                IslandTile(if (isFa) "نشون بده" else "Point", false, IslandAmber, Modifier.weight(1f), onPointDemo, compact = compact, isFa = isFa) {
                     DexIconEye(size = 15.dp, tint = IslandAmber)
                 }
             }
@@ -1202,7 +1202,7 @@ private fun ExpandedIsland(
                 QuickTimerTile(25, isFa, Modifier.weight(1f), compact) { DexTimers.start(context, 25 * 60_000L) }
                 IslandTile(if (isFa) "چراغ" else "Torch", torchOn, IslandAmber, Modifier.weight(1f), {
                     PurrsiActionExecutor.toggleTorchDirect(context)
-                }, compact = compact, toggle = true) { DexIconTorch(size = 15.dp, tint = IslandAmber) }
+                }, compact = compact, toggle = true, isFa = isFa) { DexIconTorch(size = 15.dp, tint = IslandAmber) }
             }
         }
     }
@@ -1213,7 +1213,7 @@ private fun ExpandedIsland(
 private fun QuickTimerTile(mins: Int, isFa: Boolean, modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
     IslandTile(
         label = if (isFa) DexBidi.num(mins, true) + " دقیقه" else "$mins min",
-        active = false, accent = IslandOrange, modifier = modifier, onClick = onClick, compact = compact
+        active = false, accent = IslandOrange, modifier = modifier, onClick = onClick, compact = compact, isFa = isFa
     ) { DexIconClock(size = 15.dp, tint = IslandOrange) }
 }
 
@@ -1226,6 +1226,7 @@ private fun IslandTile(
     onClick: () -> Unit,
     compact: Boolean = false,
     toggle: Boolean = false,
+    isFa: Boolean = false,
     icon: @Composable () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
@@ -1237,7 +1238,7 @@ private fun IslandTile(
             .border(1.dp, if (active) accent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.07f), RoundedCornerShape(14.dp))
             .semantics {
                 contentDescription = label
-                if (toggle) stateDescription = if (active) (if (label.any { it.code in 0x0600..0x06FF }) "فعال" else "On") else (if (label.any { it.code in 0x0600..0x06FF }) "غیرفعال" else "Off")
+                if (toggle) stateDescription = if (active) (if (isFa) "فعال" else "On") else (if (isFa) "غیرفعال" else "Off")
                 role = Role.Button
             }
             .clickable(role = Role.Button) {
