@@ -94,7 +94,9 @@ internal fun CompanionVoiceStage(
     onToggleMotion: () -> Unit = { onCycleStyle() },
     onToggleDance: () -> Unit = { onPet() },
     // v1.8.0: the «روزِ پرسی» card is the door to the pet sheet (identity, care, shop, week).
-    onOpenPetCard: () -> Unit = {}
+    onOpenPetCard: () -> Unit = {},
+    /** v1.8.0: «ببین» tile → the see-and-ask sheet. */
+    onOpenSee: () -> Unit = {}
 ) {
     val stageSkin = com.purrsi.ui.skin.DexSkinState.skin
     if (stageSkin != com.purrsi.ui.skin.DexSkin.CLASSIC) {
@@ -107,7 +109,8 @@ internal fun CompanionVoiceStage(
             onTouchPurrsi = onTouchPurrsi, onToggleNotchDock = onToggleNotchDock, onToggleFocus = onToggleFocus,
             onCycleStyle = onCycleStyle, onClipboardAnalyze = onClipboardAnalyze, onRequestOverlayPerm = onRequestOverlayPerm,
             voiceRunning = voiceRunning, onMic = onMic, onChat = onChat, onPet = onPet,
-            onShowPanel = onShowPanel, onToggleMotion = onToggleMotion, onToggleDance = onToggleDance
+            onShowPanel = onShowPanel, onToggleMotion = onToggleMotion, onToggleDance = onToggleDance,
+            onOpenPetCard = onOpenPetCard, onOpenSee = onOpenSee
         )
         return
     }
