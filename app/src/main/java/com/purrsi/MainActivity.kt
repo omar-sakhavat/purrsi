@@ -59,6 +59,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -489,6 +490,8 @@ private fun PurrsiFlagshipApp(
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
     var showStudioSheet by rememberSaveable { mutableStateOf(false) }
     var showSkinPicker by remember { mutableStateOf(false) }
+    // v1.8.0: the pet sheet — identity, care, shop, week. Opened from the «روزِ پرسی» card.
+    var showPetSheet by remember { mutableStateOf(false) }
     val skinPickerScroll = rememberScrollState()
     // v13.4.1 CRASH FIX (found by the on-device QA agent on the SM-A805F): these values are re-read from
     // PurrsiPreferences anyway, and putting them in the saved-instance Bundle crashed the app every time it went
@@ -881,9 +884,10 @@ private fun PurrsiFlagshipApp(
     val backNavState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(
         state = backNavState,
-        isBackEnabled = showSkinPicker || showStudioSheet || showSettingsSheet || mainTab != 0,
+        isBackEnabled = showSkinPicker || showStudioSheet || showSettingsSheet || showPetSheet || mainTab != 0,
         onBackCompleted = {
             when {
+                showPetSheet -> showPetSheet = false
                 showSkinPicker -> showSkinPicker = false
                 showStudioSheet -> showStudioSheet = false
                 showSettingsSheet -> showSettingsSheet = false
@@ -1165,6 +1169,7 @@ private fun PurrsiFlagshipApp(
                                     }
                                 },
                                 onToggleFocus = { toggleFocus25m() },
+                                onOpenPetCard = { showPetSheet = true },
                                 onCycleStyle = { showStudioSheet = true },
                                 onClipboardAnalyze = {
                                     val clipTxt = clipboard.getText()?.trim().orEmpty()
@@ -1450,6 +1455,36 @@ private fun PurrsiFlagshipApp(
                         }
                     }
                 }
+            }
+
+            // ================= PET SHEET (IDENTITY, CARE, SHOP, WEEK) =================
+            // v1.8.0. A theme-agnostic surface on purpose: it is about the animal, not about the skin,
+            // and it is the only place where the coin economy, the stage and the real week live.
+            AnimatedVisibility(
+                visible = showPetSheet,
+                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
+                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
+            ) {
+                com.purrsi.ui.DexPetSheet(
+                    isFa = isFa,
+                    avatar = { scale ->
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { scaleX = scale; scaleY = scale }) {
+                            StageSpriteHost(
+                                pose = activeStagePose,
+                                liveState = liveState,
+                                amplitudeState = amplitudeState,
+                                softBodyState = stageSoftBodyState,
+                                accessory = accessory,
+                                beatSyncActive = beatSync
+                            )
+                        }
+                    },
+                    onClose = { showPetSheet = false },
+                    onAccessory = { acc -> accessory = acc }
+                )
             }
 
             // ================= PURRSI STUDIO SHEET (POSES, SKINS & VITALITY) =================
