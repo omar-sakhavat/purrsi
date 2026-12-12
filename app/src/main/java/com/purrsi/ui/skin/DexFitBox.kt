@@ -32,7 +32,12 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun DexFitBox(
     modifier: Modifier = Modifier,
-    minScale: Float = 0.72f,
+    /**
+     * 1.9.2: 0.72 was too aggressive. On a short screen a 13-section home was shrunk until captions were
+     * ~7sp and the bottom tab bar was clipped by the scale floor. 0.86 keeps text legible; past that the
+     * block is clipped at the bottom edge (which is honest) instead of being unreadable (which is not).
+     */
+    minScale: Float = 0.86f,
     maxContentWidth: Dp = 620.dp,
     /**
      * Reports the content's natural height in pixels once it has been measured, so a *container* can

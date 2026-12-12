@@ -1449,6 +1449,8 @@ fun DexSkinDock(
     onPet: () -> Unit,
     onStudio: () -> Unit,
     onChat: () -> Unit = {},
+    /** 1.9.2: the glass dock's mark button selects the Voice tab. */
+    onVoice: () -> Unit = {},
     micIcon: @Composable (Color, Boolean) -> Unit,
     pawIcon: @Composable (Color) -> Unit,
     markIcon: @Composable (Color) -> Unit
@@ -1461,6 +1463,11 @@ fun DexSkinDock(
         else -> "Show on screen"
     }
     val p = skin.palette
+    // 1.9.2: the glass/crystal group paints white icons on a light chip on light themes (the HOLO
+    // screenshot had a near-invisible mic). Where the theme is light, icons use the theme's own
+    // content colour, which is contrast-checked per skin.
+    val onLightDock = p.isLight
+    val crystalIcon = if (onLightDock) skinContent(skin, SkinRole.BUTTON) else Color.White
     when (skin) {
         DexSkin.CYBER -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             CyberDockBtn(onMic, voiceRunning) { micIcon(p.primaryBright, voiceRunning) }
@@ -1480,11 +1487,22 @@ fun DexSkinDock(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 modifier = Modifier.fillMaxWidth().height(64.dp).glassBox(RoundedCornerShape(40.dp))
             ) {
-                GlassNavBtn(active = true, onClick = {}) { com.purrsi.ui.PixelPurrsiMark(size = 14.dp, tintWhite = Color.White, tongueColor = Color(0xFFF472B6)) }
-                GlassNavBtn(active = false, onClick = onChat) { DexIconChat(size = 20.dp, tint = Color(0xFFF9A8D4)) }
+                // 1.9.2: this was `onClick = {}` — an unlabelled button with no action (a dead tap in the
+                // dock of every glass theme). It selects the Voice tab, which is what its position means.
+                GlassNavBtn(
+                    active = true, onClick = onVoice,
+                    description = if (isFa) "صدا" else "Voice"
+                ) { com.purrsi.ui.PixelPurrsiMark(size = 14.dp, tintWhite = Color.White, tongueColor = Color(0xFFF472B6)) }
+                GlassNavBtn(active = false, onClick = onChat, description = if (isFa) "گفتگو" else "Chat") {
+                    DexIconChat(size = 20.dp, tint = if (onLightDock) crystalIcon else Color(0xFFF9A8D4))
+                }
                 Spacer(Modifier.width(70.dp))
-                GlassNavBtn(active = petActive, onClick = onPet) { pawIcon(Color.White.copy(alpha = 0.85f)) }
-                GlassNavBtn(active = studioOpen, onClick = onStudio) { DexIconCrown(size = 19.dp, tint = Color.White.copy(alpha = 0.85f)) }
+                GlassNavBtn(active = petActive, onClick = onPet, description = petLabel) {
+                    pawIcon(if (onLightDock) crystalIcon else Color.White.copy(alpha = 0.85f))
+                }
+                GlassNavBtn(active = studioOpen, onClick = onStudio, description = if (isFa) "استودیو" else "Studio") {
+                    DexIconCrown(size = 19.dp, tint = if (onLightDock) crystalIcon else Color.White.copy(alpha = 0.85f))
+                }
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1568,10 +1586,18 @@ private fun CyberDockBtn(onClick: () -> Unit, active: Boolean, content: @Composa
 }
 
 @Composable
-private fun RowScope.GlassNavBtn(active: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun RowScope.GlassNavBtn(
+    active: Boolean,
+    onClick: () -> Unit,
+    description: String? = null,
+    content: @Composable () -> Unit
+) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(48.dp).clip(CircleShape).background(if (active) Color(0xFFF472B6).copy(alpha = 0.35f) else Color.Transparent).clickable(role = Role.Button, onClick = onClick)
+        modifier = Modifier.size(48.dp).clip(CircleShape)
+            .background(if (active) Color(0xFFF472B6).copy(alpha = 0.35f) else Color.Transparent)
+            .semantics { if (description != null) contentDescription = description }
+            .clickable(role = Role.Button, onClick = onClick)
     ) { content() }
 }
 

@@ -1225,6 +1225,7 @@ private fun PurrsiFlagshipApp(
                                 voiceRunning = liveClient.isConnected() || liveState == LiveState.CONNECTING,
                                 onMic = { startOrStopInAppVoice() },
                                 onChat = { mainTab = 1 },
+                            onVoice = { mainTab = 0 },
                                 onPet = { onToggleScreenPet() },
                                 // v1.6.1: the overlay panel's three toggles now reach real code instead of
                                 // being dead cards. Show -> dock/undock the cat, Motion -> style sheet, Dance -> pet.
