@@ -45,6 +45,11 @@ fun DexFitBox(
      * height and left an empty band under the controls).
      */
     onNaturalHeightPx: ((Int) -> Unit)? = null,
+    /**
+     * 1.9.2: called with true when the content cannot fit even at [minScale]. The caller then re-composes
+     * with a scrollable column instead — a clipped card looks broken, a scrollable one is simply longer.
+     */
+    onOverflow: ((Boolean) -> Unit)? = null,
     contentAlignment: Alignment = Alignment.TopCenter,
     content: @Composable () -> Unit
 ) {
@@ -63,11 +68,9 @@ fun DexFitBox(
 
         if (onNaturalHeightPx != null && naturalH > 0) onNaturalHeightPx(naturalH)
 
-        val scale = if (bounded && naturalH > outerH && naturalH > 0) {
-            (outerH.toFloat() / naturalH.toFloat()).coerceAtLeast(minScale)
-        } else {
-            1f
-        }
+        val needed = if (bounded && naturalH > outerH && naturalH > 0) outerH.toFloat() / naturalH.toFloat() else 1f
+        val scale = needed.coerceAtLeast(minScale)
+        if (onOverflow != null) onOverflow(needed < minScale)
 
         val layoutW = if (outerW == Constraints.Infinity) width else outerW
         val layoutH = if (bounded) outerH else naturalH

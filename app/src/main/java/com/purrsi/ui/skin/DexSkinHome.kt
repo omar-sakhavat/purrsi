@@ -831,11 +831,15 @@ fun DexSkinHome(
             }
         }
         val f = enter.value
-        // 1.8.1: no scroll and no asymmetric "fill the screen" stretching. DexFitBox measures the
-        // theme once and either lays it out at its natural height or scales the whole block down so
-        // every row (including the last one) is on screen. A home screen that ends in a cut-off row is
-        // a defect, not a layout choice.
-        DexFitBox(modifier = Modifier.fillMaxSize()) {
+        // 1.9.2: the rule is "one screen, nothing cut".
+        //  - The theme is measured once and, if it fits, laid out at its natural height.
+        //  - If it only fits by shrinking, the whole block is scaled uniformly (never squashed on one
+        //    axis), floored at 0.86 so captions stay readable.
+        //  - GLASS and EMBER are genuinely taller than a 760dp phone; forcing them onto one screen only
+        //    cut their last card in half. Those two fall back to a scroll (see `tooTall`), which is
+        //    honest: the screen is longer, not broken.
+        var tooTall by remember(skin) { mutableStateOf(false) }
+        val themeContent: @Composable () -> Unit = {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Top),
@@ -877,6 +881,19 @@ fun DexSkinHome(
                 else -> GenericHome(skin, s, a, sprite)
             }
         }
+        }
+        if (tooTall) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) { themeContent() }
+        } else {
+            DexFitBox(
+                modifier = Modifier.fillMaxSize(),
+                minScale = 0.86f,
+                onOverflow = { over -> if (over != tooTall) tooTall = over }
+            ) { themeContent() }
         }
     }
 }
