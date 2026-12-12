@@ -97,6 +97,11 @@ jobs:
             echo "[CI] Permanent signing keystore configured."
           elif [ "${{ github.event_name }}" = "pull_request" ]; then
             echo "::warning::SIGNING_KEYSTORE_BASE64 not set for this pull request — building DEBUG-signed. PR builds are never published."
+          elif [ "${GITHUB_REF}" = "refs/heads/dev" ]; then
+            # dev is development code: it is built and tested on every push but never published, so a
+            # debug-signed APK here is correct. Without this branch the merge of main's strict rule into
+            # dev refused every dev build ("never ship an official release with the debug key").
+            echo "::warning::dev push — building DEBUG-signed for verification only."
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish_release }}" != "true" ]; then
             echo "::warning::SIGNING_KEYSTORE_BASE64 not set — manual test build will be DEBUG-signed (not installable over official builds)."
           else
