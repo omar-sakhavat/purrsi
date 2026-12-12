@@ -972,6 +972,21 @@ object PurrsiPreferences {
             .apply()
     }
 
+    /**
+     * The last notification summary, decrypted, for the island and the pet's spoken line.
+     *
+     * 1.8.1: the service read [KEY_LATEST_NOTIF_ALERT] raw and handed it to the island, so a sealed value
+     * (AES-GCM, written by [pushIncomingNotification]) was rendered and spoken verbatim as
+     * "V/J+e+tJj2E6r0qMf+GYjK+2JNV90nWkNCTCM…". Every reader must go through here; a value that cannot be
+     * opened is treated as absent rather than shown as ciphertext.
+     */
+    fun getLatestNotificationAlert(context: Context): String {
+        val stored = getPrefs(context).getString(KEY_LATEST_NOTIF_ALERT, null) ?: return ""
+        if (stored.isBlank()) return ""
+        if (!DexSecretBox.isSealed(stored)) return stored.take(160)
+        return DexSecretBox.open(stored).take(160)
+    }
+
     fun getRecentNotifications(context: Context): List<CompanionNotifItem> {
         val prefs = getPrefs(context)
         val stored = prefs.getString(KEY_RECENT_NOTIFS_JSON, "") ?: ""

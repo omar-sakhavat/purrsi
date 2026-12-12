@@ -351,22 +351,24 @@ fun DexSkinHeader(
     onStudio: () -> Unit
 ) {
     val p = skin.palette
-    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val compact = cfg.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
+    val headerAction = dexActionSize(cfg.screenWidthDp, 2, 0, reservedDp = 120)
     if (compact) {
         CompactSkinHeader(skin, isFa, onSettings, onStudio)
     } else when (skin) {
         DexSkin.CYBER -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).clip(CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)).background(p.accent2).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
+                modifier = Modifier.size(headerAction).clip(CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)).background(p.accent2).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
             ) { DexIconPaw(size = 20.dp, tint = Color.Black) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                GlitchTitle("PURRSI", 30, listOf(Color(0xFFFCEE0A), Color(0xFF3DFFB0), Color(0xFFFF2A6D)))
+                GlitchTitle("PURRSI", if (cfg.screenWidthDp < 400) 24 else 30, listOf(Color(0xFFFCEE0A), Color(0xFF3DFFB0), Color(0xFFFF2A6D)))
                 Text("NEURAL COMPANION v${dexShortVersion()}", color = p.accent.copy(alpha = 0.75f), fontSize = 8.5.sp, letterSpacing = 3.sp, fontFamily = DexSkinFonts.mono)
             }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).clip(CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)).background(p.accent.copy(alpha = 0.06f))
+                modifier = Modifier.size(headerAction).clip(CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)).background(p.accent.copy(alpha = 0.06f))
                     .border(1.5.dp, p.accent, CutCornerShape(topStart = 12.dp, bottomEnd = 12.dp)).semantics { contentDescription = if (isFa) "تنظیمات" else "Settings"; role = Role.Button }.clickable(role = Role.Button, onClick = onSettings)
             ) { DexIconSettings(size = 19.dp, tint = p.accent) }
         }
@@ -651,9 +653,15 @@ fun DexSkinTabs(
     onIsland: () -> Unit
 ) {
     val labels = if (isFa) listOf("صدا", "گفتگو", "میز کار") else listOf("Voice", "Chat", "Hub")
-    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val compact = cfg.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.15f
     val iconTint = skinContent(skin, SkinRole.BUTTON)
     val brutal = skin == DexSkin.BRUTAL
+    // 1.8.1: the row is one line that must fit. Actions shrink (48 → 34dp) before anything is pushed
+    // off the edge; the tab track takes whatever is left.
+    val actionCount = if (showIslandButton) 3 else 2
+    val gap = if (brutal) 10 else 7
+    val actionSize = dexActionSize(cfg.screenWidthDp, actionCount, gap, reservedDp = 132)
 
     if (compact) {
         // Give the three navigation labels the full row; keep utility actions on their own row.
@@ -668,9 +676,9 @@ fun DexSkinTabs(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
-                TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
-                if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
+                TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch, size = actionSize) { DexIconSearch(size = 16.dp, tint = iconTint) }
+                TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard, size = actionSize) { DexIconCopy(size = 16.dp, tint = iconTint) }
+                if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch, size = actionSize) { PillIcon(iconTint, 17.dp) }
             }
         }
     } else {
@@ -680,9 +688,9 @@ fun DexSkinTabs(
             modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp)
         ) {
             SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.weight(1f))
-            TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch) { DexIconSearch(size = 16.dp, tint = iconTint) }
-            TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard) { DexIconCopy(size = 16.dp, tint = iconTint) }
-            if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch) { PillIcon(iconTint, 17.dp) }
+            TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch, size = actionSize) { DexIconSearch(size = 16.dp, tint = iconTint) }
+            TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard, size = actionSize) { DexIconCopy(size = 16.dp, tint = iconTint) }
+            if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch, size = actionSize) { PillIcon(iconTint, 17.dp) }
         }
     }
 }
@@ -732,10 +740,17 @@ private fun SkinTabTrack(
 }
 
 @Composable
-private fun TabIconButton(skin: DexSkin, label: String, onClick: () -> Unit, active: Boolean = false, content: @Composable () -> Unit) {
+private fun TabIconButton(
+    skin: DexSkin,
+    label: String,
+    onClick: () -> Unit,
+    active: Boolean = false,
+    size: androidx.compose.ui.unit.Dp = 48.dp,
+    content: @Composable () -> Unit
+) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON, active)
+        modifier = Modifier.size(size).skinSurface(skin, SkinRole.BUTTON, active)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label; role = Role.Button }
     ) { content() }
@@ -814,12 +829,15 @@ fun DexSkinHome(
             }
         }
         val f = enter.value
+        // 1.8.1: no scroll and no asymmetric "fill the screen" stretching. DexFitBox measures the
+        // theme once and either lays it out at its natural height or scales the whole block down so
+        // every row (including the last one) is on screen. A home screen that ends in a cut-off row is
+        // a defect, not a layout choice.
+        DexFitBox(modifier = Modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            // 1.6.0: Top spacing, not SpaceEvenly. SpaceEvenly stretched the few new layouts (MATRIX
-            // has five short rows) across the whole screen and left 100+dp holes between rows.
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Top),
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+            modifier = Modifier.fillMaxWidth()
                 .graphicsLayer {
                     alpha = f
                     translationY = (1f - f) * 18.dp.toPx()
@@ -856,6 +874,7 @@ fun DexSkinHome(
                 DexSkin.GOLD -> GoldLayout(s, a, sprite)
                 else -> GenericHome(skin, s, a, sprite)
             }
+        }
         }
     }
 }

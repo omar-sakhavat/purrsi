@@ -999,9 +999,10 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
                 syncBeatDanceLoop()
             }
             PurrsiPreferences.KEY_LATEST_NOTIF_NONCE -> {
-                val summary = PurrsiPreferences.getPrefs(this)
-                    .getString(PurrsiPreferences.KEY_LATEST_NOTIF_ALERT, null)
-                if (!summary.isNullOrBlank() && PurrsiPreferences.isNotifReaderEnabled(this)) {
+                // Decrypted, never the raw stored value: that is AES-GCM ciphertext (see
+                // PurrsiPreferences.getLatestNotificationAlert) and used to appear on the island.
+                val summary = PurrsiPreferences.getLatestNotificationAlert(this)
+                if (summary.isNotBlank() && PurrsiPreferences.isNotifReaderEnabled(this)) {
                     handleIncomingNotificationCompanion(summary)
                 }
             }
@@ -1243,6 +1244,10 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
 
     private fun handleIncomingNotificationCompanion(summary: String) {
         if (!isScreenInteractive) return
+        // Hard stop on anything that still looks like stored ciphertext or a bare base64 blob: the
+        // island must never display a secret, encrypted or not.
+        if (summary.startsWith("purrenc1:") || summary.startsWith("dexenc1:")) return
+        if (summary.length > 24 && summary.none { it == ' ' } && summary.count { it == '/' || it == '+' } > 2) return
         val fa = isFaState.value
         val alertLine = if (fa) "پیام جدید • $summary" else "New Alert • $summary"
         PurrsiSoundEngine.play(this, PurrsiSoundEngine.Cue.DONE, volume = 0.55f)
