@@ -113,8 +113,12 @@ fun DexSkinPetCard(
                     id.trait.label(isFa),
                     color = accent2, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1
                 )
+                // The pet's own sentence is a *quotation*. Without the «» and the name in front of it,
+                // "این چیه؟" sat in the card as a loose line under the trait and read as a broken label
+                // (exactly the "این چیه؟" in the screenshot) instead of something Purrsi said.
                 Text(
-                    line, color = fg.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    (if (isFa) "پرسی: «$line»" else "Purrsi: \u201C$line\u201D"),
+                    color = fg.copy(alpha = 0.62f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
             CoinPill(id.coins, accent2, fg)
