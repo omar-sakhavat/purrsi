@@ -497,7 +497,7 @@ internal fun SkinnedVoiceStage(
     val actions = com.purrsi.ui.skin.DexHomeActions(
         onMic = onMic, onChat = onChat, onFocus = onToggleFocus, onStyle = onCycleStyle, onClipboard = onClipboardAnalyze,
         onIsland = onToggleNotchDock, onForceSend = onForceSendVoice, onOverlayPerm = onRequestOverlayPerm, onPet = onPet,
-        onStudio = onCycleStyle, onSee = onOpenSee,
+        onStudio = onCycleStyle,
         onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
     )
     com.purrsi.ui.skin.DexSkinHome(skin, state, actions, { spriteSize ->
@@ -542,7 +542,7 @@ internal fun SkinnedVoiceStage(
                 )
             }
         }
-    }, onOpenPetCard = onOpenPetCard, onOpenSee = onOpenSee)
+    }, onOpenPetCard = onOpenPetCard)
 }
 
 @Composable
