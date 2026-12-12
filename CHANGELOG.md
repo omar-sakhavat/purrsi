@@ -36,6 +36,12 @@ until the next screen appeared.
 All of the above is zeroed by **Reduce Motion**; haptics follow the in-app switch and the phone's
 setting. Reduced motion removes the movement, never the information.
 
+### Delivery
+The build report was arriving as text only: the APK was concatenated into one `bytes` object before
+upload, so a 45 MB upload blew the 120 s timeout and the pipeline quietly fell back to a message. The
+upload streams the file now and retries a reset connection; unit tests cover the multipart body, the
+declared `Content-Length` and the retry. The APK reaches Telegram again.
+
 ### Tidying
 One spacing/type/icon/touch scale (`DexMetrics`) at the new call sites, `UI-AUDIT.md` records the
 surface-by-surface audit that drove the release. `dexPress` no longer installs a ripple *and* a scale —
