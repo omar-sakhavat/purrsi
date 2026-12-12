@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import com.purrsi.ui.dexPress
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -362,7 +363,8 @@ fun DexSkinHeader(
         DexSkin.CYBER -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(headerAction).clip(CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)).background(p.accent2).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
+                modifier = Modifier.size(headerAction).clip(CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)).background(p.accent2).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)
             ) { DexIconPaw(size = 20.dp, tint = Color.Black) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 GlitchTitle("PURRSI", if (cfg.screenWidthDp < 400) 24 else 30, listOf(Color(0xFFFCEE0A), Color(0xFF3DFFB0), Color(0xFFFF2A6D)))
@@ -413,7 +415,8 @@ fun DexSkinHeader(
             }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).pixelBox(Color(0xFFB8324F)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
+                modifier = Modifier.size(48.dp).pixelBox(Color(0xFFB8324F)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)
             ) { Text("LV" + level.coerceIn(0, 99), color = Color.White, fontSize = 8.sp, fontFamily = DexSkinFonts.pixel) }
         }
         DexSkin.BRUTAL -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
@@ -431,7 +434,8 @@ fun DexSkinHeader(
             }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(50.dp).brutalBox(Color(0xFFFF5CA8), radius = 15.dp, offset = 4.dp).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
+                modifier = Modifier.size(50.dp).brutalBox(Color(0xFFFF5CA8), radius = 15.dp, offset = 4.dp).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)
             ) { DexIconPaw(size = 20.dp, tint = Ink) }
         }
         DexSkin.HOLO -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -459,7 +463,8 @@ fun DexSkinHeader(
                 )
                 Text("OUTRUN · 1986", color = p.accent, fontSize = 9.sp, fontFamily = DexSkinFonts.mono, letterSpacing = 4.sp)
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
                 DexIconPaw(size = 18.dp, tint = p.accent)
             }
         }
@@ -476,7 +481,8 @@ fun DexSkinHeader(
                 }
                 Text("wake up, neo…", color = p.primaryBright.copy(alpha = 0.6f), fontSize = 10.sp, fontFamily = DexSkinFonts.mono)
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
                 DexIconPaw(size = 17.dp, tint = p.primaryGlow)
             }
         }
@@ -489,7 +495,8 @@ fun DexSkinHeader(
                     style = TextStyle(shadow = Shadow(Color(0xFFF472B6).copy(alpha = 0.7f), Offset.Zero, 20f)))
                 Text(if (isFa) "باغ آرام" else "Quiet garden", color = p.primaryGlow.copy(alpha = 0.8f), fontSize = 11.sp)
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
                 DexIconPaw(size = 18.dp, tint = p.primaryGlow)
             }
         }
@@ -522,7 +529,8 @@ private fun WarmSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit,
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(p.primaryBright.copy(alpha = 0.10f))
-                .border(1.dp, p.primaryBright.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
+                .border(1.dp, p.primaryBright.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)
         ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
     }
 }
@@ -547,7 +555,8 @@ private fun OceanSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(48.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.12f))
-                .border(1.dp, p.accent.copy(alpha = 0.45f), CircleShape).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
+                .border(1.dp, p.accent.copy(alpha = 0.45f), CircleShape).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)
         ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
     }
 }
@@ -575,7 +584,8 @@ private fun GoldSkinHeader(skin: DexSkin, isFa: Boolean, onSettings: () -> Unit,
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(p.primaryBright.copy(alpha = 0.08f))
-                .border(1.dp, p.primaryGlow.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)
+                .border(1.dp, p.primaryGlow.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)
         ) { DexIconPaw(size = 18.dp, tint = p.primaryGlow) }
     }
 }
@@ -755,7 +765,7 @@ private fun TabIconButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(size).skinSurface(skin, SkinRole.BUTTON, active)
-            .clickable(role = Role.Button, onClick = onClick)
+            .dexPress(accent = skin.palette.accent, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label; role = Role.Button }
     ) { content() }
 }
@@ -1535,7 +1545,8 @@ fun DexSkinDock(
             ) { micIcon(Color.White, voiceRunning) }
         }
         DexSkin.NOTHING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF1A1A1A)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) { pawIcon(Color.White) }
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF1A1A1A)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) { pawIcon(Color.White) }
             Row(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(50)).background(Color.White).clickable(onClick = onPet)
@@ -1591,7 +1602,8 @@ fun DexSkinDock(
                     Spacer(Modifier.width(8.dp))
                     Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, studioOpen).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) { pawIcon(btnFg) }
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, studioOpen).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) { pawIcon(btnFg) }
             }
         }
     }
@@ -1643,7 +1655,8 @@ private fun ArcadePad(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(84.dp)) {
             // D-pad → studio
-            Canvas(Modifier.size(78.dp).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }.clickable(role = Role.Button, onClick = onStudio)) {
+            Canvas(Modifier.size(78.dp).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
                 val u = size.width / 3
                 val dark = Color(0xFF15142E)
                 drawRect(dark, Offset(u, 0f), Size(u, size.height))

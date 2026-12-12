@@ -998,7 +998,7 @@ fun DexSkinTile(
             // theme gets a short hard box, a glass theme a taller pill; a 74dp block on every theme was
             // most of the reason thirteen themes still felt like one app with thirteen palettes.
             modifier = modifier.height(tileHeight).skinSurface(skin, SkinRole.TILE, active)
-                .clickable(role = Role.Button, onClick = onClick).padding(6.dp)
+                .dexPress(accent = skin.palette.accent, role = Role.Button, onClick = onClick).padding(6.dp)
         ) {
             icon(tint)
             Spacer(Modifier.height(6.dp))
@@ -1016,7 +1016,8 @@ fun DexSkinTile(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = modifier.height(h).skinSurface(skin, SkinRole.TILE, active).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp)
+            modifier = modifier.height(h).skinSurface(skin, SkinRole.TILE, active)
+                .dexPress(accent = skin.palette.accent, role = Role.Button, onClick = onClick).padding(horizontal = 10.dp)
         ) {
             icon(tint)
             Spacer(Modifier.width(8.dp))
