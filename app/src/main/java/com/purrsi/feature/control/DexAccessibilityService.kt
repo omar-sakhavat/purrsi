@@ -42,7 +42,43 @@ class DexAccessibilityService : AccessibilityService() {
         val p = event?.packageName?.toString() ?: return
         if (p == packageName || p == "com.android.systemui") return // Purrsi's own pet / ripple animate all the time
         lastChangeAt = android.os.SystemClock.uptimeMillis()
+        // v1.8.0 — real focus mode. This is the single hook the whole feature needs: when an app the
+        // user chose to block comes to the foreground during a focus session, send them home and offer
+        // a five minute break. Only the package name is used; window content is never read.
+        if (com.purrsi.feature.focus.DexFocusGate.isForegroundEvent(event)) {
+            runCatching {
+                val ctx = this
+                val focusActive = com.purrsi.data.PurrsiPreferences.getRemainingFocusSeconds(ctx) > 0
+                if (focusActive) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    lastFocusBlockAt = com.purrsi.feature.focus.DexFocusGate.onForeground(
+                        service = this,
+                        pkg = p,
+                        focusActive = true,
+                        blocked = com.purrsi.feature.focus.DexAppLimits.blockedApps(ctx),
+                        breakUntilMs = breakWallClockMs(com.purrsi.feature.focus.DexAppLimits.breakUntil(ctx)),
+                        lastBlockedAtMs = lastFocusBlockAt,
+                        nowMs = now,
+                        isFa = java.util.Locale.getDefault().language == "fa"
+                    )
+                }
+            }
+        }
     }
+
+    /**
+     * The break window is stored as wall-clock time (it must survive a reboot) while the debounce is
+     * measured on the monotonic clock. This converts one to the other so a device that sat idle for a
+     * day cannot accidentally keep a stale break alive.
+     */
+    private fun breakWallClockMs(breakUntilWall: Long): Long {
+        if (breakUntilWall <= 0L) return 0L
+        val leftWall = breakUntilWall - System.currentTimeMillis()
+        if (leftWall <= 0L) return 0L
+        return android.os.SystemClock.elapsedRealtime() + leftWall
+    }
+
+    private var lastFocusBlockAt = 0L
 
     /**
      * v14.2.7 — while the agent / direct send works it listens for content changes too, so it can move on as soon as
