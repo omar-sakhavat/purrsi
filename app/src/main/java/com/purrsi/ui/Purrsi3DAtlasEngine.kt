@@ -956,6 +956,72 @@ object Purrsi3DAtlasEngine {
                 canvas.drawOval(cx + bandRx - cupW * 0.5f, bandCy - cupH * 0.3f, cx + bandRx + cupW * 0.5f, bandCy + cupH * 0.7f, fxStrokePaint)
             }
 
+            // v1.8.0 shop items. Drawn from primitives so they cost no assets and still move:
+            // the scarf flutters, the bow bobs, the collar's crescent shimmers.
+            com.purrsi.data.PurrsiAccessory.STAR_SCARF -> {
+                val ny = height * 0.50f
+                val w = width * 0.34f
+                fxFillPaint.color = 0xFF2DD4BF.toInt()
+                fxPath.reset()
+                fxPath.moveTo(cx - w, ny)
+                fxPath.quadTo(cx, ny + height * 0.03f, cx + w, ny)
+                fxPath.lineTo(cx + w * 0.86f, ny + height * 0.055f)
+                fxPath.quadTo(cx, ny + height * 0.09f, cx - w * 0.86f, ny + height * 0.055f)
+                fxPath.close()
+                canvas.drawPath(fxPath, fxFillPaint)
+                // the loose end, waving with sin()
+                val wave = sin(nowMs / 280.0).toFloat()
+                fxPath.reset()
+                fxPath.moveTo(cx + w * 0.8f, ny + height * 0.02f)
+                fxPath.quadTo(
+                    cx + w * 1.25f + wave * width * 0.03f, ny + height * 0.10f,
+                    cx + w * 1.5f + wave * width * 0.05f, ny - height * 0.02f
+                )
+                fxPath.lineTo(cx + w * 1.42f, ny + height * 0.03f)
+                fxPath.quadTo(cx + w * 1.2f, ny + height * 0.10f, cx + w * 0.86f, ny + height * 0.05f)
+                fxPath.close()
+                canvas.drawPath(fxPath, fxFillPaint)
+                // two small stars on the band
+                drawFivePointStar(canvas, cx - w * 0.4f, ny + height * 0.028f, width * 0.022f, 0f, 235)
+                drawFivePointStar(canvas, cx + w * 0.36f, ny + height * 0.03f, width * 0.018f, 0.4f, 210)
+            }
+
+            com.purrsi.data.PurrsiAccessory.MINT_BOW -> {
+                val by = height * 0.245f
+                val bob = sin(nowMs / 340.0).toFloat() * height * 0.008f
+                val bw = width * 0.10f
+                fxFillPaint.color = 0xFF6EE7B7.toInt()
+                fxPath.reset()
+                fxPath.moveTo(cx, by + bob)
+                fxPath.lineTo(cx - bw, by - bw * 0.62f + bob)
+                fxPath.quadTo(cx - bw * 1.18f, by + bob, cx - bw, by + bw * 0.62f + bob)
+                fxPath.close()
+                canvas.drawPath(fxPath, fxFillPaint)
+                fxPath.reset()
+                fxPath.moveTo(cx, by + bob)
+                fxPath.lineTo(cx + bw, by - bw * 0.62f + bob)
+                fxPath.quadTo(cx + bw * 1.18f, by + bob, cx + bw, by + bw * 0.62f + bob)
+                fxPath.close()
+                canvas.drawPath(fxPath, fxFillPaint)
+                fxFillPaint.color = 0xFF34D399.toInt()
+                canvas.drawCircle(cx, by + bob, width * 0.026f, fxFillPaint)
+            }
+
+            com.purrsi.data.PurrsiAccessory.MOON_COLLAR -> {
+                val cy2 = height * 0.545f
+                fxStrokePaint.color = 0xFFFDE68A.toInt()
+                fxStrokePaint.strokeWidth = (width * 0.018f).coerceAtLeast(2f)
+                canvas.drawOval(cx - width * 0.20f, cy2 - height * 0.028f, cx + width * 0.20f, cy2 + height * 0.028f, fxStrokePaint)
+                // crescent pendant, slowly shimmering
+                val glow = (150 + (pulse * 105).toInt()).coerceIn(90, 255)
+                fxFillPaint.color = (glow shl 24) or 0xFDE68A
+                canvas.drawCircle(cx, cy2 + height * 0.045f, width * 0.035f, fxFillPaint)
+                fxFillPaint.color = 0x00000000
+                fxStrokePaint.color = 0xFF1A1A20.toInt()
+                fxStrokePaint.strokeWidth = (width * 0.012f).coerceAtLeast(1.5f)
+                canvas.drawCircle(cx + width * 0.014f, cy2 + height * 0.038f, width * 0.031f, fxStrokePaint)
+            }
+
             com.purrsi.data.PurrsiAccessory.NONE -> {}
         }
     }

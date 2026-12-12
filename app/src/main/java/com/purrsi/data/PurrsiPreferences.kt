@@ -63,7 +63,11 @@ enum class PurrsiAccessory(
     ROYAL_CROWN("ROYAL_CROWN", "Crown", "تاج طلایی"),
     SUPER_AURA("SUPER_AURA", "Energy Aura", "هاله نور"),
     SPACE_HELMET("SPACE_HELMET", "Space Helmet", "کلاه فضایی"),
-    DEV_HEADSET("DEV_HEADSET", "Headset", "هدفون");
+    DEV_HEADSET("DEV_HEADSET", "Headset", "هدفون"),
+    // v1.8.0 shop items — earned with coins from focus sessions, never sold for money
+    STAR_SCARF("STAR_SCARF", "Star Scarf", "شال ستاره‌ای"),
+    MINT_BOW("MINT_BOW", "Mint Bow", "پاپیون نعنایی"),
+    MOON_COLLAR("MOON_COLLAR", "Moon Collar", "قلادهٔ ماه");
 
     fun localized(isFa: Boolean): String = if (isFa) labelFa else labelEn
 
@@ -415,6 +419,25 @@ object PurrsiPreferences {
         "Speak like a smart, grounded human developer friend — concise, direct, and warm (1 to 3 short sentences unless asked for detail). " +
         "Never use emojis, promotional filler, or repetitive catchphrases. " +
         "Match the user's language naturally: when the user speaks or writes in Persian, reply in clean, natural, idiomatic everyday Persian without stiff literal translation or repeating slang on every message."
+
+    // v1.8.0 — feedback preferences. Both default to ON (research on multi-channel feedback: visual,
+    // haptic and sound firing in the same frame is what makes an app feel physical), and both have a
+    // switch, because "make haptics optional" is a documented accessibility requirement.
+    fun isHapticsEnabled(context: Context): Boolean =
+        getPrefs(context).getBoolean("haptics_enabled", true)
+
+    fun setHapticsEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean("haptics_enabled", enabled).apply()
+    }
+
+    /** True when the system "remove animations" developer/accessibility flag is on. */
+    fun isReducedMotion(context: Context): Boolean = runCatching {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ) == 0f
+    }.getOrDefault(false)
 
     fun getPrefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
