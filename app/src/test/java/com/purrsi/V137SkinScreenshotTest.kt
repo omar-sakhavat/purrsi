@@ -147,9 +147,13 @@ class V137SkinScreenshotTest {
                                 bounds.top >= root.top && bounds.bottom <= root.bottom
                         })
                     }
+                    // 1.9.2: the themed Voice tab no longer repeats the three-tab switcher above a dock
+                    // (it was duplicated navigation and it pushed the dock off a short screen). On those
+                    // themes the switcher legitimately is not on the Voice screen, so this check is about
+                    // *no clipped duplicates*: if any label is present it must be fully inside the root.
                     for (label in listOf("صدا", "گفتگو", "میز کار")) {
                         val nodes = compose.onAllNodesWithText(label).fetchSemanticsNodes()
-                        assertTrue("$label must remain visible at fontScale=$fontScale", nodes.any {
+                        assertTrue("$label must not be clipped at fontScale=$fontScale", nodes.all {
                             val bounds = it.boundsInRoot
                             bounds.left >= root.left && bounds.right <= root.right && bounds.top >= root.top && bounds.bottom <= root.bottom
                         })
