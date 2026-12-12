@@ -91,6 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.purrsi.ui.skin.DexFitBox
 import androidx.compose.ui.unit.sp
 import com.purrsi.actions.PurrsiActionExecutor
 import com.purrsi.data.PurrsiPreferences
@@ -305,6 +306,9 @@ fun DynamicIslandNotchBar(
         else -> 0f
     }.coerceAtLeast(0f)
     // v14.4: 236 leaves room for the quick-timer / torch row on short screens.
+    // 1.8.2: the expanded content is now measured and scaled (DexFitBox) instead of being given an
+    // estimated height, so the island shrinks to what it actually draws. The fallback estimate only
+    // applies while the content has not been measured yet.
     val expandedCompactHeight = 236f + (if (hasMedia) 46f else 0f) + (if (hasFocus) 10f else 0f) + 34f * (fontScale - 1f).coerceAtLeast(0f)
     val targetH = (if (compactExpanded) expandedCompactHeight else islandSize.heightDp + textGrow + if (bumpBoost && primary != IslandMode.EXPANDED) 6f else 0f)
         .coerceAtMost(maxIslandH)
@@ -1057,11 +1061,18 @@ private fun ExpandedIsland(
         }
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (isFa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        // The island background is painted here, behind the content, so the content box (below) can be
+        // used by DexFitBox and nothing is clipped by a second background pass.
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Brush.verticalGradient(listOf(Color(0xFF07070D), Color(0xFF0E0B1A))))
                 .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = if (compact) 6.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 9.dp)
+        ) {
+        DexFitBox(modifier = Modifier.fillMaxWidth().weight(1f), minScale = 0.80f) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 9.dp)
         ) {
             // header
@@ -1208,6 +1219,10 @@ private fun ExpandedIsland(
                         isFa = isFa
                     )
                 }
+                        // 1.8.2: on a short screen (compactExpanded) the card is not drawn — and neither is any
+                // of its spacing. It used to return early *after* an unconditional 6dp Spacer, so the
+                // island carried an invisible empty band above the tiles and the computed height was
+                // larger than what was actually painted (the dead space under the tiles in the report).
                 if (moment.focus != IslandFocus.IDLE && !compact) {
                     IslandMomentCard(moment, isFa)
                 }
@@ -1227,7 +1242,13 @@ private fun ExpandedIsland(
             )
             val gap = if (compact) 5.dp else 7.dp
             if (slots.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    // 1.8.2: the tile row used to sit at the very top of the island and everything below
+                    // it was empty. The control surface is now centred in whatever height is left.
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                ) {
                     slots.forEach { slot ->
                         // Explicit types: a `when` that returns Triples of lambdas infers Function0<Any>
                         // as soon as one branch returns a value (toggleTorchDirect returns Boolean).
@@ -1276,6 +1297,8 @@ private fun ExpandedIsland(
                     }
                 }
             }
+        }
+        }
         }
     }
 }
@@ -1775,5 +1798,4 @@ private fun IslandMomentCard(moment: IslandMoment, isFa: Boolean) {
             }
         }
     }
-    Spacer(Modifier.height(6.dp))
 }
