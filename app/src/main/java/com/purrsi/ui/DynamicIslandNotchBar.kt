@@ -497,7 +497,8 @@ fun DynamicIslandNotchBar(
                                     onToggleBeatSync = onToggleBeatSync, onCycleSkin = onCycleSkin,
                                     onMediaControl = onMediaControl, onTriggerPose = onTriggerPose,
                                     onPointDemo = onPointDemo, onOpenFullHud = onOpenFullHud,
-                                    compact = compactExpanded
+                                    compact = compactExpanded,
+                                    clock = clock, prayerCountdown = prayerCountdown
                                 )
                                 IslandMode.EVENT -> EventIsland(islandEvent ?: lastEvent.value, isFa)
                                 IslandMode.GAME -> GameIsland(game, isFa)
@@ -1038,7 +1039,10 @@ private fun ExpandedIsland(
     onTriggerPose: (PurrsiPose) -> Unit,
     onPointDemo: () -> Unit,
     onOpenFullHud: () -> Unit,
-    compact: Boolean
+    compact: Boolean,
+    // v1.8.0: the contextual card needs the timer and the prayer countdown that the bar already owns.
+    clock: com.purrsi.feature.island.ClockState? = null,
+    prayerCountdown: com.purrsi.feature.today.DexPrayerCountdown? = null
 ) {
     val context = LocalContext.current
     val voiceOn = liveState == LiveState.LISTENING || liveState == LiveState.SPEAKING ||
@@ -1726,7 +1730,12 @@ private fun IslandMomentCard(moment: IslandMoment, isFa: Boolean) {
                 }
                 IslandFocus.PRAYER -> {
                     drawCircle(tint.copy(alpha = 0.9f), size.minDimension * 0.34f, androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f))
-                    drawCircle(Color.Transparent, size.minDimension * 0.42f, androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.width * 0.08f, color = tint.copy(alpha = 0.5f)))
+                    drawCircle(
+                        color = tint.copy(alpha = 0.5f),
+                        radius = size.minDimension * 0.42f,
+                        center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.width * 0.08f)
+                    )
                 }
                 IslandFocus.MEDIA -> {
                     repeat(3) { i ->
