@@ -1,0 +1,4 @@
+{
+  "fa": "• رابط کاربری صفر تا صد بازبینی و بازطراحی شد\n• همه‌ی پنجره‌ها یک قالب مشترک گرفتند: اسکریم یکسان، دسته‌ی کشیدن، بستن با کشیدن پایین، و دکمه‌ی بستن ثابت در بالا\n• هر لمس حالا همان لحظه جواب می‌دهد: کوچک‌شدن کوتاه + لرزش خفیف + هاله‌ی رنگ تم\n• تب‌های استودیو با محو‌شدن نرم عوض می‌شوند، نه یک‌دفعه\n• کارت‌های فروشگاه و فهرست‌ها یکی‌یکی بالا می‌آیند\n• همه‌ی این انیمیشن‌ها با «کاهش حرکت» و «لرزش» گوشی خاموش می‌شوند\n• یک اندازه و یک فاصله در کل اپ: از DexMetrics استفاده می‌شود",
+  "en": "• Full end-to-end UI audit and redesign\n• All five sheets now share one shell: same scrim, grabber, drag-to-dismiss and a pinned close button\n• Every tap responds on press-down: short scale, light haptic, theme-coloured glow\n• Studio tabs cross-fade instead of jump-cutting; shop and list cards rise in one by one\n• Every animation respects Reduce Motion and the haptics switch\n• One spacing, type, icon and touch scale across the app (DexMetrics)"
+}

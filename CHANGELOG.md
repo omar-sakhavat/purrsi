@@ -3,6 +3,44 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 2.0.0 (`versionCode 29`)
+
+The UI release. Nothing new to configure — every screen was opened, measured and rebuilt.
+
+### One sheet shell instead of five
+The settings sheet, studio, pet, see-&-ask, theme picker and clipboard panel each had their own
+`AnimatedVisibility`, their own scrim alpha (0.62 / 0.72 / 0.76), their own corner radius (24 / 26dp)
+and their own enter offset (`it / 3`). Not one could be thrown away with a drag. `DexSheet` now owns the
+shared shell — scrim that closes on tap, spring slide, grabber, drag-down-to-dismiss (96dp, the panel
+follows the finger), one radius, one padding, and a **close button pinned to the header** so it can
+never scroll away. Sheets keep their own surface colour: the theme picker still paints the theme it is
+previewing.
+
+The clipboard panel used to float 80dp above the bottom edge inside a second card — it is a sheet now,
+and sits where the thumb already is.
+
+### Press feedback on every control
+`Modifier.dexPress` replaces bare `clickable` on tiles, tab buttons, the dock, the studio D-pad and
+sheet actions: scale to 0.94 on **press-down** (not on release), a haptic tick, an accent glow while
+held. The system ripple was nearly invisible on the dark themes, so a tap looked like nothing happened
+until the next screen appeared.
+
+### Motion that means something
+- `rememberStagger(index)` — list cards rise 10dp and fade in, 40 ms apart, capped at six. Applied to
+  the pet shop.
+- `rememberPulse(ticket)` — a value that just changed gives one small pulse.
+- `rememberBreath()` — a slow 1.5 % breath for hero areas.
+- Studio tabs cross-fade with a 6dp rise (220/160 ms) instead of a jump-cut.
+- Home tabs cross-fade with a 6dp rise instead of an instant swap.
+
+All of the above is zeroed by **Reduce Motion**; haptics follow the in-app switch and the phone's
+setting. Reduced motion removes the movement, never the information.
+
+### Tidying
+One spacing/type/icon/touch scale (`DexMetrics`) at the new call sites, `UI-AUDIT.md` records the
+surface-by-surface audit that drove the release. `dexPress` no longer installs a ripple *and* a scale —
+one indication only.
+
 ## 1.9.2 (`versionCode 28`)
 
 A full debug pass: every tab, every sheet, all thirteen themes, and the paths a user actually walks.
