@@ -113,19 +113,33 @@ object DexQuotaMeter {
         return s.fastTotal > 0 && s.fastLeft * 100 < s.fastTotal * 15
     }
 
-    private fun faDigits(n: Int): String = n.toString().map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+    private fun faDigits(n: Int): String = faDigitsOf(n.toString())
 
-    /** One line for the settings sheet / QA. */
+    /** Persian digits for any string, so the reset clock (08:00) is rendered the same way as the counts. */
+    private fun faDigitsOf(text: String): String =
+        text.map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+
+    /**
+     * One line for the settings sheet / QA.
+     *
+     * 1.8.1: this was three long clauses in one paragraph. On a phone it broke mid-word ("صفر شدن دوباره:
+     * ساعت ۰۸:۰۰" split over two lines with the number on its own line) — the single most reported
+     * "text is cut / text is wrong" complaint in the settings screenshot. It is now short lines that fit:
+     * a total, then the reset time on its own line.
+     */
     fun line(c: Context, isFa: Boolean, nowMs: Long = System.currentTimeMillis()): String {
         val s = summary(c, nowMs = nowMs)
         val reset = GeminiRegionCloakEngine.quotaResetLocalTime(nowMs)
         return if (isFa) {
-            "سهمیهٔ رایگان امروز (تخمین این گوشی): سریع ${faDigits(s.fastLeft)} از ${faDigits(s.fastTotal)}، " +
-                "قوی ${faDigits(s.strongLeft)} از ${faDigits(s.strongTotal)}، پشتیبان Gemma ${faDigits(s.gemmaLeft)}. " +
-                "صفر شدن دوباره: ساعت ${reset.map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")}"
+            val total = s.fastLeft + s.strongLeft + s.gemmaLeft
+            val cap = s.fastTotal + s.strongTotal + s.gemmaTotal
+            "سهمیهٔ امروز: ${faDigits(total)} از ${faDigits(cap)} باقی مانده" +
+                "\nصفر می‌شود ساعت ${faDigitsOf(reset)}"
         } else {
-            "Free quota left today (this phone's estimate): fast ${s.fastLeft}/${s.fastTotal}, strong ${s.strongLeft}/${s.strongTotal}, " +
-                "Gemma backup ${s.gemmaLeft}. Resets at $reset"
+            val total = s.fastLeft + s.strongLeft + s.gemmaLeft
+            val cap = s.fastTotal + s.strongTotal + s.gemmaTotal
+            "Today's free quota: $total of $cap left" +
+                "\nResets at $reset"
         }
     }
 
