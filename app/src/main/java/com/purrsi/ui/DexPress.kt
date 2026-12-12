@@ -71,27 +71,22 @@ fun Modifier.dexPress(
         }
     }
 
-    this
-        .graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-        }
-        .then(
-            if (accent == null) {
-                Modifier
-            } else {
-                // `drawWithContent` is a Modifier extension, not a plain Modifier (CI: no applicable
-                // candidate). It must be applied *to* a Modifier instance.
-                Modifier.drawWithContent {
-                    drawContent()
-                    if (pressed) {
-                        // A wash of the theme accent, only while the finger is down.
-                        drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.18f), Color.Transparent)))
-                    }
-                }
+    // Built step by step: a chained `.then(if …)` here gave Kotlin two candidate overloads and no way to
+    // pick one (CI: "None of the following candidates is applicable").
+    var m: Modifier = this
+    m = m.graphicsLayer {
+        scaleX = DexMotionTileScale(scale.value)
+        scaleY = DexMotionTileScale(scale.value)
+    }
+    if (accent != null) {
+        m = m.drawWithContent {
+            drawContent()
+            if (pressed) {
+                drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.18f), Color.Transparent)))
             }
-        )
-        .clickable(
+        }
+    }
+    return m.clickable(
             enabled = enabled,
             interactionSource = source,
             indication = null, // the scale + glow is the indication; the system ripple read as noise
@@ -100,6 +95,9 @@ fun Modifier.dexPress(
             onClick = onClick
         )
 }
+
+/** Identity helper kept tiny on purpose: it makes the graphicsLayer body read the same everywhere. */
+private fun DexMotionTileScale(v: Float): Float = v
 
 /**
  * A one-shot pulse for "this value just changed".

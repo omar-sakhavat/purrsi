@@ -1656,7 +1656,7 @@ private fun ArcadePad(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(84.dp)) {
             // D-pad → studio
             Canvas(Modifier.size(78.dp).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
-                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)) {
+                .dexPress(accent = DexSkin.ARCADE.palette.accent2, role = Role.Button, onClick = onStudio)) {
                 val u = size.width / 3
                 val dark = Color(0xFF15142E)
                 drawRect(dark, Offset(u, 0f), Size(u, size.height))

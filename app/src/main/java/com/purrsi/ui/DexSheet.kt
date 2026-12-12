@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -117,7 +118,7 @@ fun DexSheet(
                     // Drag down to dismiss: on a phone a sheet is a physical object, and reaching the top
                     // corner one-handed is exactly what people complain about.
                     var drag = 0f
-                    androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                    detectVerticalDragGestures(
                         onDragStart = { drag = 0f },
                         onDragEnd = {
                             if (drag > 96f) onDismiss()
@@ -125,7 +126,7 @@ fun DexSheet(
                         },
                         onDragCancel = { drag = 0f },
                         onVerticalDrag = { _, dy -> drag += dy }
-                    ).invoke(this)
+                    )(this)
                 }
                 .padding(horizontal = DexMetrics.Space.page, vertical = DexMetrics.Space.m)
         ) {
