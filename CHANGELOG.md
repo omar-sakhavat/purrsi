@@ -3,6 +3,51 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.8.1 (`versionCode 24`)
+
+The layout round: the home screen fits, the buttons belong to their theme, and nothing on screen is a
+secret or a cut-off line.
+
+### One screen, no scrolling
+- `DexFitBox` measures each theme home once and either lays it out naturally or scales the whole block
+  down so every row is visible. The shop's last rows (the gift, the coin total) are no longer cut off
+  mid-line. Width is capped so a sentence does not run the full width of a panel, and the block is
+  centred as in iOS instead of being stretched edge to edge.
+- Header and tab rows size themselves from the real width budget: actions shrink 48 → 34 dp before
+  anything is pushed off the screen edge, so the settings button is never half outside the phone.
+
+### Buttons follow the theme
+- Per-theme tile heights and rhythm (ARCADE 56, BRUTAL 62, MATRIX 46, light themes 56, dark 50; stacked
+  tiles 52–80), and per-theme bento card heights. One 74 dp block on all thirteen was why they still
+  read as one app with thirteen palettes.
+
+### Text that was wrong, not just tight
+- The cyber ticker printed the same sentence twice and both "◢" ends were cut off by a `scaleX = 1.08`
+  that pushed the strip past the screen. It is screen-wide, clipped, and shows the speech, or one tagline
+  — never a duplicate of the status card below it.
+- The pet card's stage/trait chip rendered as floating transparent text («این چیه؟»). It is now a level
+  badge (LV.1/2/3) with the stage name under it, and the trait on its own coloured line.
+- The free-quota line in Settings broke mid-sentence with the reset clock alone on a line. It is two short
+  lines now, with Persian digits on the clock.
+
+### Dead taps and duplicated UI
+- The big "Active on screen" status card did nothing. It now grants overlay access when that is the
+  missing permission, and otherwise opens Studio.
+- The pet sheet's only Close button sat at the bottom of a list taller than the phone. A close control
+  stays in the corner regardless of scroll.
+- The three stat columns in the pet sheet are equal thirds (a large font pushed the third one off the card).
+
+### Privacy
+- The island was reading the *encrypted* notification value and displaying and speaking it
+  (`V/J+e+tJj2E6r0qMf+GYjK+…`). All readers now go through a decrypting accessor, and anything that still
+  looks like stored ciphertext is dropped before it can be shown (`DexSecretBox.looksLikeSecret`).
+
+### CI
+- A `dev` push builds debug-signed again (it never publishes); the release rule that refuses a
+  debug-signed official build still holds for `main` and tags.
+- The signing step verifies the decoded keystore is a non-empty file instead of trusting an env var.
+- The release check compares against `origin/main`, not a local branch.
+
 ## 1.8.0 (`versionCode 23`)
 
 The release where the pet becomes a creature, focus becomes real, and the island starts thinking.
