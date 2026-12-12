@@ -1175,6 +1175,40 @@ private fun ExpandedIsland(
                 }
             }
 
+            // v1.8.0 — one contextual card above the slots. The island now answers "what matters right
+            // now" (a prayer inside 15 minutes, a low battery, a running timer, whatever is playing)
+            // instead of only offering controls. Precedence lives in DexIslandContext and is unit-tested.
+            run {
+                val (batt, plug) = remember(batteryPct, isCharging) {
+                    batteryPct to isCharging
+                }
+                val timerOn = clock?.timer?.active == true
+                val timerLeftMs = clock?.timer?.leftMs(System.currentTimeMillis()) ?: 0L
+                val timerTotalMs = clock?.timer?.totalMs ?: 0L
+                val moment = remember(batt, plug, focusRemainingSecs, nowPlaying?.isPlaying, prayerCountdown?.minutesLeft, timerOn, timerLeftMs) {
+                    DexIslandContext.decide(
+                        timerActive = timerOn,
+                        // progress = elapsed share of the countdown, which is what a ring should show
+                        timerProgress = if (timerOn && timerTotalMs > 0L) {
+                            (1f - (timerLeftMs.toFloat() / timerTotalMs)).coerceIn(0f, 1f)
+                        } else 0f,
+                        minutesToPrayer = prayerCountdown?.minutesLeft ?: -1,
+                        batteryPct = batt,
+                        charging = plug,
+                        mediaPlaying = nowPlaying?.isPlaying == true,
+                        mediaTitle = nowPlaying?.title.orEmpty(),
+                        focusActive = hasFocus,
+                        focusProgress = if (hasFocus && focusRemainingSecs > 0) {
+                            (1f - focusRemainingSecs / (25f * 60f)).coerceIn(0f, 1f)
+                        } else 0f,
+                        isFa = isFa
+                    )
+                }
+                if (moment.focus != IslandFocus.IDLE && !compact) {
+                    IslandMomentCard(moment, isFa)
+                }
+            }
+
             // v1.7.0 — the island stops being a toolbar. 17 controls used to live here (three rows of
             // four plus four timer presets), all equally weighted, so nothing was reachable. What is left
             // is ordered by how often it is actually needed mid-task, and slots that cannot do anything
@@ -1646,4 +1680,91 @@ private fun GameIsland(game: com.purrsi.feature.pet.StarGameState?, isFa: Boolea
             )
         }
     }
+}
+
+/**
+ * v1.8.0 — one line of island that is actually about the moment. Deliberately small: a dot, a
+ * headline, a caption and (when there is one) a progress bar. No buttons here — the button row below
+ * is still the control surface; this is the *why*.
+ */
+@Composable
+private fun IslandMomentCard(moment: IslandMoment, isFa: Boolean) {
+    val tint = when (moment.focus) {
+        IslandFocus.PRAYER -> IslandGreen
+        IslandFocus.BATTERY_LOW -> IslandOrange
+        IslandFocus.MEDIA -> IslandBlue
+        IslandFocus.CHARGING -> IslandGreen
+        IslandFocus.FOCUS -> IslandAmber
+        IslandFocus.TIMER -> IslandAmber
+        IslandFocus.IDLE -> IslandPurple
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(tint.copy(alpha = 0.10f))
+            .padding(horizontal = 10.dp, vertical = 7.dp)
+    ) {
+        // the icon is a tiny canvas glyph so the card needs no painter per state
+        Canvas(Modifier.size(14.dp)) {
+            when (moment.focus) {
+                IslandFocus.BATTERY_LOW, IslandFocus.CHARGING -> {
+                    drawRoundRect(
+                        tint, cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f),
+                        topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.28f),
+                        size = androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.44f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.width * 0.1f)
+                    )
+                    if (moment.progress > 0f) {
+                        drawRect(
+                            tint.copy(alpha = 0.85f),
+                            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.36f),
+                            size = androidx.compose.ui.geometry.Size(size.width * 0.44f * moment.progress, size.height * 0.28f)
+                        )
+                    }
+                }
+                IslandFocus.PRAYER -> {
+                    drawCircle(tint.copy(alpha = 0.9f), size.minDimension * 0.34f, androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f))
+                    drawCircle(Color.Transparent, size.minDimension * 0.42f, androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.width * 0.08f, color = tint.copy(alpha = 0.5f)))
+                }
+                IslandFocus.MEDIA -> {
+                    repeat(3) { i ->
+                        val h = size.height * (0.35f + 0.2f * ((i * 7) % 3))
+                        drawRoundRect(
+                            tint, cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5f, 1.5f),
+                            topLeft = androidx.compose.ui.geometry.Offset(size.width * (0.2f + i * 0.24f), (size.height - h) / 2f),
+                            size = androidx.compose.ui.geometry.Size(size.width * 0.12f, h)
+                        )
+                    }
+                }
+                else -> {
+                    drawCircle(tint, size.minDimension * 0.44f, androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.5f))
+                }
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            moment.sub,
+            color = tint.copy(alpha = 0.95f), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            moment.headline,
+            color = Color.White.copy(alpha = 0.92f), fontSize = 11.sp, fontWeight = FontWeight.Black,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+        )
+        if (moment.progress >= 0f) {
+            Canvas(Modifier.width(46.dp).height(4.dp)) {
+                val h = size.height
+                drawRoundRect(Color.White.copy(alpha = 0.16f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2, h / 2))
+                drawRoundRect(
+                    tint, size = androidx.compose.ui.geometry.Size(size.width * moment.progress.coerceIn(0f, 1f), h),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2, h / 2)
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(6.dp))
 }
