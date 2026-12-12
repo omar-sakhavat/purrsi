@@ -1232,7 +1232,6 @@ private fun PurrsiFlagshipApp(
                                 voiceRunning = liveClient.isConnected() || liveState == LiveState.CONNECTING,
                                 onMic = { startOrStopInAppVoice() },
                                 onChat = { mainTab = 1 },
-                            onVoice = { mainTab = 0 },
                                 onPet = { onToggleScreenPet() },
                                 // v1.6.1: the overlay panel's three toggles now reach real code instead of
                                 // being dead cards. Show -> dock/undock the cat, Motion -> style sheet, Dance -> pet.
@@ -1362,6 +1361,8 @@ private fun PurrsiFlagshipApp(
                             onPet = { onToggleScreenPet() },
                             onStudio = { showStudioSheet = true },
                             onChat = { mainTab = 1 },
+                            // 1.9.2: the glass dock's mark button had no action; it selects Voice now.
+                            onVoice = { mainTab = 0 },
                             micIcon = { tint, running ->
                                 if (running) DexIconStop(size = 18.dp, tint = tint) else DexIconMic(size = 20.dp, tint = tint)
                             },
