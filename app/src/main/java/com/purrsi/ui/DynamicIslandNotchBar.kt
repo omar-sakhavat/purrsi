@@ -1330,15 +1330,6 @@ private fun ExpandedIsland(
     }
 }
 
-/** One-tap timer preset inside the expanded island. */
-@Composable
-private fun QuickTimerTile(mins: Int, isFa: Boolean, modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
-    IslandTile(
-        label = if (isFa) DexBidi.num(mins, true) + " دقیقه" else "$mins min",
-        active = false, accent = IslandOrange, modifier = modifier, onClick = onClick, compact = compact, isFa = isFa
-    ) { DexIconClock(size = 15.dp, tint = IslandOrange) }
-}
-
 @Composable
 private fun IslandTile(
     label: String,
