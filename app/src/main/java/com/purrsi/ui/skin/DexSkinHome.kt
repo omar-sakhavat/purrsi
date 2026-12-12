@@ -906,11 +906,20 @@ private fun HomeExtras(skin: DexSkin, s: DexHomeState, a: DexHomeActions) {
         LiveState.ERROR -> Color(0xFFF87171)
         else -> skin.palette.accent
     }
+    // 1.8.1: the prominent "Active on screen" status card was not clickable — a tap on the biggest
+    // element of six themes did nothing. When overlay access is missing it now performs the fix
+    // (grant permission); otherwise it opens Purrsi Studio, which is where the pet's on-screen
+    // behaviour is configured. No dead surfaces on the home screen.
+    val statusTap: (() -> Unit)? = if (!s.hasOverlayPermission) a.onOverlayPerm else a.onStudio
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 3.dp)
             .skinSurface(skin, SkinRole.CHIP)
-            .semantics { liveRegion = LiveRegionMode.Polite }
+            .then(if (statusTap != null) Modifier.clickable(role = Role.Button, onClick = statusTap) else Modifier)
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                if (statusTap != null) contentDescription = if (s.isFa) "وضعیت دستیار — باز کردن استودیو" else "Assistant status — open studio"
+            }
             .defaultMinSize(minHeight = 52.dp)
             .padding(horizontal = 13.dp, vertical = 8.dp)
     ) {
@@ -1010,17 +1019,36 @@ private fun ColumnScope.CyberHome(s: DexHomeState, a: DexHomeActions, sprite: @C
         Text(if (s.isFa) DexBidi.num(s.energy, true) + "٪" else "${s.energy}%", color = p.accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = DexSkinFonts.orbitron)
     }
     DexSkinHero(DexSkin.CYBER, s.liveState, s.focusActive, s.mood, s.energy, s.level, s.isFa) { sprite(140.dp) }
-    // yellow ticker tape
+    // Yellow ticker tape.
+    // 1.8.1: it used to be `scaleX = 1.08` (which pushed both ends past the screen edge — the "◢" was
+    // cut in half in the report) and it printed the same sentence twice, which is also the sentence the
+    // status card below already shows. It is now exactly screen-wide, clipped to its own shape, and it
+    // carries the *speech* when Purrsi has something to say, otherwise a plain status tagline — never a
+    // duplicate of the card underneath.
     val fx = DexSkinState.animatedEffects
+    val tickerLine = s.speech?.takeIf { it.isNotBlank() }
+    val tagline = if (s.isFa) "سیستم پایدار" else "SYSTEM STABLE"
+    val levelTag = if (s.isFa) "سطح ${DexBidi.num(s.level, true)}" else "LV ${s.level}"
+    val segment = listOfNotNull(tickerLine, tagline, levelTag).joinToString(if (s.isFa) " ◢ " else " ◢ ")
     Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).graphicsLayer { rotationZ = -2f; scaleX = 1.08f }
-            .background(p.accent2).padding(vertical = 7.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+            .graphicsLayer { rotationZ = -1.2f }
+            .background(p.accent2)
+            .padding(vertical = 7.dp, horizontal = 10.dp)
     ) {
-        val sep = if (s.isFa) " ◢ سیستم پایدار ◣ " else " ◢ SYSTEM STABLE ◣ "
-        val txt = "◢ " + s.line() + sep + (if (s.isFa) "سطح ${DexBidi.num(s.level, true)} ◢ " else "LV ${s.level} ◢ ") + s.line() + sep
         Text(
-            txt, color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1,
-            modifier = Modifier.fillMaxWidth().then(if (fx) Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp) else Modifier)
+            "◢ " + segment,
+            color = Color.Black,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (fx && segment.length > 26) Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp) else Modifier)
         )
     }
     HomeExtras(DexSkin.CYBER, s, a)

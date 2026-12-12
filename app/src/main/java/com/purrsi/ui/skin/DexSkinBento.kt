@@ -88,7 +88,7 @@ fun ColumnScope.DexSkinBentoBlock(
         Column(
             modifier = Modifier
                 .weight(1.5f)
-                .defaultMinSize(minHeight = 120.dp)
+                .defaultMinSize(minHeight = if (skin.palette.isLight) 112.dp else 126.dp)
                 .skinSurface(skin, SkinRole.TILE, active = hi.active)
                 .clickable(role = Role.Button, onClick = hi.onClick)
                 .semantics(mergeDescendants = true) { contentDescription = hi.label; role = Role.Button }
@@ -157,7 +157,7 @@ fun ColumnScope.DexSkinBentoBlock(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 52.dp)
+                        .defaultMinSize(minHeight = if (skin.palette.isLight) 58.dp else 50.dp)
                         .skinSurface(skin, SkinRole.TILE, active = ti.active)
                         .clickable(role = Role.Button, onClick = ti.onClick)
                         .semantics(mergeDescendants = true) { contentDescription = ti.label; role = Role.Button }

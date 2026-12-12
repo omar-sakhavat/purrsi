@@ -982,18 +982,37 @@ fun DexSkinTile(
         LocalDensity.current.fontScale >= 1.3f
     val fg = skinContent(skin, SkinRole.TILE, active)
     val tint = skinIconTint(skin, index, active)
+    val tileHeight = when (skin) {
+        DexSkin.ARCADE, DexSkin.BRUTAL -> 64.dp
+        DexSkin.MATRIX -> 52.dp
+        DexSkin.NOTHING -> 58.dp
+        DexSkin.GLASS, DexSkin.HOLO -> 80.dp
+        DexSkin.CYBER -> 74.dp
+        else -> if (skin.palette.isLight) 68.dp else 72.dp
+    }
     if (tall) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = modifier.height(74.dp).skinSurface(skin, SkinRole.TILE, active).clickable(role = Role.Button, onClick = onClick).padding(6.dp)
+            // 1.8.1: tile height and corner treatment are the theme's, not one shared number. A pixel
+            // theme gets a short hard box, a glass theme a taller pill; a 74dp block on every theme was
+            // most of the reason thirteen themes still felt like one app with thirteen palettes.
+            modifier = modifier.height(tileHeight).skinSurface(skin, SkinRole.TILE, active)
+                .clickable(role = Role.Button, onClick = onClick).padding(6.dp)
         ) {
             icon(tint)
             Spacer(Modifier.height(6.dp))
             Text(label, color = fg, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     } else {
-        val h = if (skin == DexSkin.BRUTAL) 62.dp else 48.dp
+        // Row-style tiles also follow the theme: short and hard for the pixel themes, roomier for the
+        // light ones where a 48dp row read as an afterthought.
+        val h = when (skin) {
+            DexSkin.ARCADE -> 56.dp
+            DexSkin.BRUTAL -> 62.dp
+            DexSkin.MATRIX -> 46.dp
+            else -> if (skin.palette.isLight) 56.dp else 50.dp
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,

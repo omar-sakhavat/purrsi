@@ -422,6 +422,10 @@ internal fun SkinnedVoiceStage(
     /** v1.8.0: «ببین» tile → the see-and-ask sheet. */
     onOpenSee: () -> Unit = {}
 ) {
+    // 1.8.1: the stage drew the same advisory twice in a row (the skinned theme paints an oversized
+    // banner *and* the status card above), so the home screen read as duplicated text. The banner is
+    // suppressed when it duplicates the status line — the card is the one that stays.
+    val idleAdvisory = if (isFa) "برای مکالمه صوتی روی میکروفون بزنید" else "Tap the microphone to start talking"
     val statusLabel = when {
         liveState == LiveState.ERROR && !liveError.isNullOrBlank() -> liveError
         liveState == LiveState.CONNECTING -> if (isFa) "در حال اتصال..." else "Connecting..."
@@ -430,7 +434,7 @@ internal fun SkinnedVoiceStage(
         liveState == LiveState.THINKING -> if (isFa) "در حال پردازش..." else "Thinking..."
         liveState == LiveState.SPEAKING -> if (isFa) "پرسی در حال پاسخ..." else "Speaking..."
         isScreenPetActive -> if (isFa) "پرسی روی صفحه فعال است" else "Active over other apps"
-        else -> if (isFa) "برای مکالمه صوتی روی میکروفون بزنید" else "Tap the microphone to start talking"
+        else -> idleAdvisory
     }
     // v1.7.0 — the living-pet rig. Purrsi is one animal shared by the whole process: the mind picks
     // idle beats (watch / groom / play / nap / wake), the rig gives it weight, eye contact and a spring
