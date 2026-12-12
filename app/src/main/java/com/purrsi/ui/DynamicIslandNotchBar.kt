@@ -309,9 +309,21 @@ fun DynamicIslandNotchBar(
     // 1.8.2: the expanded content is now measured and scaled (DexFitBox) instead of being given an
     // estimated height, so the island shrinks to what it actually draws. The fallback estimate only
     // applies while the content has not been measured yet.
+    val dens = androidx.compose.ui.platform.LocalDensity.current.density
+    // 1.9.1: measured expanded-content height (dp). Until the first measure the estimate is used.
+    var measuredExpandedDp by remember { mutableStateOf<Float?>(null) }
+    val expandedMeasuredH = ((measuredExpandedDp ?: 0f) + 2f * (if (compactExpanded) 6f else 12f))
+        .coerceIn(120f, maxIslandH)
+
     val expandedCompactHeight = 236f + (if (hasMedia) 46f else 0f) + (if (hasFocus) 10f else 0f) + 34f * (fontScale - 1f).coerceAtLeast(0f)
-    val targetH = (if (compactExpanded) expandedCompactHeight else islandSize.heightDp + textGrow + if (bumpBoost && primary != IslandMode.EXPANDED) 6f else 0f)
-        .coerceAtMost(maxIslandH)
+    val targetH = when {
+        // The expanded island is the only state whose content is not known ahead of time: the moment
+        // card appears and disappears, media adds a row, large fonts grow everything. It uses the
+        // measured height as soon as there is one, so no empty band can survive under the controls.
+        primary == IslandMode.EXPANDED && measuredExpandedDp != null -> expandedMeasuredH
+        primary == IslandMode.EXPANDED -> expandedCompactHeight
+        else -> islandSize.heightDp + textGrow + if (bumpBoost) 6f else 0f
+    }.coerceAtMost(maxIslandH)
     val targetCorner = if (primary == IslandMode.EXPANDED) 30f else minOf(targetH / 2f, 30f)
 
     // v13.7.1: the split bubble must never push the pill sideways (that was the "jerk to the left" when an event
@@ -338,7 +350,6 @@ fun DynamicIslandNotchBar(
      * Touches beside the pill are routed by a touchable region reported via [onTouchBounds].
      */
     val winW = screenWDp
-    val dens = androidx.compose.ui.platform.LocalDensity.current.density
 
     LaunchedEffect(targetW, targetH, targetCorner) {
         holdH = max(max(holdH, hAnim.value), targetH * 1.07f + 4f).coerceAtMost(maxIslandH)
@@ -502,7 +513,8 @@ fun DynamicIslandNotchBar(
                                     onMediaControl = onMediaControl, onTriggerPose = onTriggerPose,
                                     onPointDemo = onPointDemo, onOpenFullHud = onOpenFullHud,
                                     compact = compactExpanded,
-                                    clock = clock, prayerCountdown = prayerCountdown
+                                    clock = clock, prayerCountdown = prayerCountdown,
+                                    onContentHeightPx = { px -> measuredExpandedDp = px / dens }
                                 )
                                 IslandMode.EVENT -> EventIsland(islandEvent ?: lastEvent.value, isFa)
                                 IslandMode.GAME -> GameIsland(game, isFa)
@@ -1046,7 +1058,9 @@ private fun ExpandedIsland(
     compact: Boolean,
     // v1.8.0: the contextual card needs the timer and the prayer countdown that the bar already owns.
     clock: com.purrsi.feature.island.ClockState? = null,
-    prayerCountdown: com.purrsi.feature.today.DexPrayerCountdown? = null
+    prayerCountdown: com.purrsi.feature.today.DexPrayerCountdown? = null,
+    /** 1.9.1: the island sizes itself to what this content actually measures. */
+    onContentHeightPx: ((Int) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val voiceOn = liveState == LiveState.LISTENING || liveState == LiveState.SPEAKING ||
@@ -1070,7 +1084,11 @@ private fun ExpandedIsland(
                 .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = if (compact) 6.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 9.dp)
         ) {
-        DexFitBox(modifier = Modifier.fillMaxWidth(), minScale = 0.80f) {
+        DexFitBox(
+            modifier = Modifier.fillMaxWidth(),
+            minScale = 0.80f,
+            onNaturalHeightPx = onContentHeightPx
+        ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 9.dp)

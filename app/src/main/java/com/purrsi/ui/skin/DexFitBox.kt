@@ -34,6 +34,12 @@ fun DexFitBox(
     modifier: Modifier = Modifier,
     minScale: Float = 0.72f,
     maxContentWidth: Dp = 620.dp,
+    /**
+     * Reports the content's natural height in pixels once it has been measured, so a *container* can
+     * resize itself to its content instead of guessing (the island does this: it used an estimated
+     * height and left an empty band under the controls).
+     */
+    onNaturalHeightPx: ((Int) -> Unit)? = null,
     contentAlignment: Alignment = Alignment.TopCenter,
     content: @Composable () -> Unit
 ) {
@@ -49,6 +55,8 @@ fun DexFitBox(
         val measured = subcompose(0, content).map { it.measure(Constraints(maxWidth = width)) }
         val naturalW = measured.maxOfOrNull { it.width } ?: 0
         val naturalH = measured.maxOfOrNull { it.height } ?: 0
+
+        if (onNaturalHeightPx != null && naturalH > 0) onNaturalHeightPx(naturalH)
 
         val scale = if (bounded && naturalH > outerH && naturalH > 0) {
             (outerH.toFloat() / naturalH.toFloat()).coerceAtLeast(minScale)
