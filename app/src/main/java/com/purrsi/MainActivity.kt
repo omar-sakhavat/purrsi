@@ -652,7 +652,7 @@ private fun PurrsiFlagshipApp(
             val fa = isFa
             stageSpeech = when {
                 !after.isMissed && after.stage != before.stage -> {
-                    if (fa) "بزرگ شدم! حالا ${after.stage.labelFa} هستم" else "I grew up — I'm a ${after.stage.labelEn} now"
+                    if (fa) "بزرگ شدم! حالا ${after.stage.fa} هستم" else "I grew up — I'm a ${after.stage.en} now"
                 }
                 after.isMissed -> if (fa) "دلم برات تنگ شده بود" else "I missed you"
                 before.awayHours >= 3 -> {
