@@ -55,7 +55,10 @@ MAIN_REF = "refs/remotes/origin/main"
 
 def main_ref() -> "str | None":
     """Find a local ref for main. Fetch it once if it is missing."""
-    candidates = (MAIN_REF, "refs/heads/main")
+    # Rule 3 compares against the *remote* main, which is what "merged after tests passed" means.
+    # A stale local branch must not be trusted: on a tag run the checkout can carry a local main that
+    # points at the tag itself, which would make every release look legitimate.
+    candidates = (MAIN_REF,)
     for ref in candidates:
         found = subprocess.call(
             ["git", "rev-parse", "--verify", "--quiet", ref],
