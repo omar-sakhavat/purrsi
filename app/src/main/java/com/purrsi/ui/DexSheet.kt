@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,7 +135,7 @@ fun DexSheet(
                 }
                 .clip(shape)
                 .background(panelBrush)
-                .border(dexInk().copy(alpha = 0.12f), shape)
+                .border(1.dp, dexInk().copy(alpha = 0.12f), shape)
                 .padding(horizontal = DexMetrics.Space.m, vertical = DexMetrics.Space.m)
         ) {
             // ── grabber + drag-to-dismiss ─────────────────────────────────────────────────────────
@@ -143,7 +144,7 @@ fun DexSheet(
                     .fillMaxWidth()
                     .pointerInput(onDismiss) {
                         var total = 0f
-                        androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                        detectVerticalDragGestures(
                             onDragStart = { total = 0f },
                             onDragEnd = {
                                 if (total > 96f * dragDp) onDismiss() else drag = 0f
