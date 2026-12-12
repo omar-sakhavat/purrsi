@@ -646,6 +646,8 @@ fun DexSkinTabs(
     hubDot: Boolean,
     showIslandButton: Boolean,
     catInsideNotch: Boolean,
+    /** 1.9.2: false on the Voice tab, where the dock already owns navigation. */
+    showSwitcher: Boolean = true,
     onTab: (Int) -> Unit,
     onSearch: () -> Unit,
     onClipboard: () -> Unit,
@@ -670,9 +672,9 @@ fun DexSkinTabs(
             modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.fillMaxWidth())
+            if (showSwitcher) SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.fillMaxWidth())
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = if (showSwitcher) Arrangement.spacedBy(8.dp) else Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -684,10 +686,10 @@ fun DexSkinTabs(
     } else {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (brutal) 10.dp else 7.dp),
+            horizontalArrangement = if (showSwitcher) Arrangement.spacedBy(if (brutal) 10.dp else 7.dp) else Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             modifier = Modifier.fillMaxWidth().padding(end = if (brutal) 4.dp else 0.dp, bottom = if (brutal) 4.dp else 0.dp)
         ) {
-            SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.weight(1f))
+            if (showSwitcher) SkinTabTrack(skin, labels, mainTab, hubDot, onTab, Modifier.weight(1f))
             TabIconButton(skin, if (isFa) "جستجو" else "Search", onSearch, size = actionSize) { DexIconSearch(size = 16.dp, tint = iconTint) }
             TabIconButton(skin, if (isFa) "کلیپ‌بورد" else "Clipboard", onClipboard, size = actionSize) { DexIconCopy(size = 16.dp, tint = iconTint) }
             if (showIslandButton) TabIconButton(skin, if (isFa) "جزیره" else "Island", onIsland, active = catInsideNotch, size = actionSize) { PillIcon(iconTint, 17.dp) }
