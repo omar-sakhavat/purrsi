@@ -18,7 +18,10 @@ Exit codes: 0 when the message was sent (or when Telegram is not configured), 1 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import http.client
 import json
+import socket
 import mimetypes
 import os
 import sys
@@ -73,6 +76,54 @@ def _call(token: str, method: str, payload: dict | None = None, files: dict | No
         return parsed
 
 
+def _post_multipart(url: str, fields: dict, file_field: str, path: str) -> dict:
+    """Stream the file as a real multipart body.
+
+    2.0.0 — the previous version built the body in memory as `bytes` and then mutated it in a loop
+    (`bytes += …`), which is quadratic and made a 2.0 s upload exceed the 120 s timeout. The APK went
+    out as a text message instead. HTTPS is also the one place where a reset is worth retrying, so this
+    retries a dropped connection twice with the same boundary.
+    """
+    name = os.path.basename(path)
+    ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    size = os.path.getsize(path)
+    boundary = "----purrsi" + hashlib.sha256(os.urandom(16)).hexdigest()[:24]
+    head = b""
+    for k, v in fields.items():
+        head += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode()
+    head += (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"{file_field}\"; filename=\"{name}\"\r\n"
+        f"Content-Type: {ctype}\r\n\r\n"
+    ).encode()
+    tail = f"\r\n--{boundary}--\r\n".encode()
+    length = len(head) + size + len(tail)
+
+    last = None
+    for attempt in range(3):
+        try:
+            conn = http.client.HTTPSConnection("api.telegram.org", timeout=180)
+            conn.putrequest("POST", url)
+            conn.putheader("Content-Type", f"multipart/form-data; boundary={boundary}")
+            conn.putheader("Content-Length", str(length))
+            conn.endheaders()
+            conn.send(head)
+            with open(path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    conn.send(chunk)
+            conn.send(tail)
+            resp = conn.getresponse()
+            raw = resp.read().decode()
+            conn.close()
+            try:
+                return json.loads(raw)
+            except Exception:
+                return {"ok": False, "description": raw[:200], "error_code": resp.status}
+        except (http.client.HTTPException, OSError, socket.timeout) as e:
+            last = e
+            time.sleep(3 * (attempt + 1))
+    raise last  # type: ignore[misc]
+
+
 def build_text(status: str, title: str, body: str = "", apk: str | None = None) -> str:
     mark = {"success": "✅", "failure": "❌", "cancelled": "⚪️"}.get(status, "🛠")
     lines = [f"{mark} {title}".strip()]
@@ -118,7 +169,9 @@ def main() -> int:
                                          "disable_web_page_preview": True})
             print("[telegram] file too large for the Bot API; sent the report only")
             return 0
-        res = _call(token, "sendDocument", {"chat_id": chat, "caption": text[:1024]}, {"document": args.file})
+        res = _post_multipart(
+            f"/bot{token}/sendDocument", {"chat_id": chat, "caption": text[:1024]}, "document", args.file
+        )
         if not res.get("ok"):
             print(f"[telegram] sendDocument failed: {res.get('description')}", file=sys.stderr)
             return 1
