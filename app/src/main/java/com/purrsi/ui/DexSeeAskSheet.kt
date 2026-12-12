@@ -69,22 +69,22 @@ fun DexSeeAskSheet(
     val answer = lastAnswer ?: state.answer
     val busy = state.phase.name in setOf("ASKING", "CAPTURING", "THINKING")
 
+    DexSheet(
+        visible = true,
+        onDismiss = onClose,
+        isFa = isFa,
+        title = if (isFa) "ببین و بپرس" else "See & ask",
+        subtitle = if (isFa) "یک عکس از صفحه گرفته می‌شود، بعد پرسشت را می‌پرسم. هیچ‌چیز خودکار خوانده نمی‌شود."
+        else "One screenshot, then your question. Nothing is read automatically.",
+        heightFraction = 0.90f,
+        content = {
     Column(
         Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .weight(1f)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            if (isFa) "ببین و بپرس" else "See & ask",
-            color = dexInk(), fontSize = 17.sp, fontWeight = FontWeight.Black
-        )
-        Text(
-            if (isFa) "یک عکس از صفحه گرفته می‌شود، بعد پرسشت را می‌پرسم. هیچ‌چیز خودکار خوانده نمی‌شود."
-            else "One screenshot, then your question. Nothing is read automatically.",
-            color = dexInk().copy(alpha = 0.62f), fontSize = 11.sp
-        )
 
         // ── the three questions ───────────────────────────────────────────────────────────────
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -195,6 +195,8 @@ fun DexSeeAskSheet(
         SmallPill(if (isFa) "بستن" else "Close") { onClose() }
         Spacer(Modifier.height(6.dp))
     }
+        }
+    )
 }
 
 @Composable

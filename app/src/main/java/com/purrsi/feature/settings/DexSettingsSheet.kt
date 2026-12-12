@@ -107,6 +107,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import com.purrsi.DexNotificationListenerService
 import com.purrsi.ui.dexFontFamily
+import com.purrsi.ui.DexSheet
+import com.purrsi.ui.dexPress
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -190,85 +192,39 @@ fun PurrsiSettingsSheet(
     val pasteTxt = if (isFa) "چسباندن" else "Paste"
     val saveTxt = if (isFa) "ذخیره" else "Save"
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.76f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClose
-            ),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Column(
-            modifier = Modifier
-                // v14.5: the sheet no longer spans a whole tablet screen and the padding follows the width.
-                .widthIn(max = dexWin.sheetMaxWidth)
-                .fillMaxWidth()
-                .fillMaxHeight(0.90f)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .background(DexBgBlack)
-                .border(dexStroke(), DexBorder, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
-                .padding(horizontal = dexWin.sheetPadding, vertical = 12.dp)
-        ) {
-            // Fixed sheet header: remains available while the settings content scrolls.
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+    DexSheet(
+        visible = true,
+        onDismiss = onClose,
+        isFa = isFa,
+        title = if (isFa) "تنظیمات" else "Settings",
+        maxWidth = dexWin.sheetMaxWidth,
+        heightFraction = 0.90f,
+        surface = DexBgBlack,
+        headerActions = {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .clip(dexShape(8.dp))
+                    .background(DexSurface)
+                    .border(dexStroke(), DexBorder, dexShape(8.dp))
+                    .defaultMinSize(minHeight = 48.dp)
+                    .dexPress { onToggleLanguage() }
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
             ) {
                 Text(
-                    text = if (isFa) "تنظیمات" else "Settings",
+                    text = if (isFa) "English" else "فارسی",
                     color = DexTextPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    fontSize = 11.sp,
+                    fontFamily = if (isFa) FontFamily.SansSerif else VazirmatnFontFamily,
+                    fontWeight = FontWeight.Medium
                 )
-
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .clip(dexShape(8.dp))
-                        .background(DexSurface)
-                        .border(dexStroke(), DexBorder, dexShape(8.dp))
-                        .clickable(role = Role.Button, onClick = onToggleLanguage)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        text = if (isFa) "English" else "فارسی",
-                        color = DexTextPrimary,
-                        fontSize = 11.sp,
-                        fontFamily = if (isFa) FontFamily.SansSerif else VazirmatnFontFamily,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(DexSurface)
-                        .clickable(role = Role.Button, onClick = onClose)
-                        .semantics { contentDescription = if (isFa) "بستن تنظیمات" else "Close settings" }
-                ) {
-                    DexIconClose(size = 13.dp, tint = DexTextMuted)
-                }
             }
-
+        },
+        pinned = {
             // v14.3.8: the jump chips were a scrolling row, so the last chip was cut at the screen edge.
             // They now wrap onto a new line when they do not fit (large font / small screen).
             FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -278,6 +234,8 @@ fun PurrsiSettingsSheet(
                 SettingsJumpChip(if (isFa) "نسخه" else "Version") { scope.launch { updatesAnchor.bringIntoView() } }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(DexBorder))
+        },
+        content = {
 
             Column(
                 modifier = Modifier
@@ -1207,7 +1165,7 @@ fun PurrsiSettingsSheet(
             Spacer(modifier = Modifier.height(28.dp))
             }
         }
-    }
+    )
 }
 
 @Composable

@@ -61,6 +61,7 @@ import com.purrsi.audio.PurrsiSoundEngine
 import com.purrsi.data.PurrsiPose
 import com.purrsi.live.LiveState
 import com.purrsi.ui.Purrsi3DAtlasEngine
+import com.purrsi.ui.DexSheet
 
 /**
  * v13.7 theme picker: 13 app skins with miniature previews, 16 Dynamic Island styles and the
@@ -76,41 +77,19 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
     val currentIsland = DexSkinState.islandSkin
     val p = current.palette
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.72f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Column(
-            modifier = Modifier
-                // v14.5: capped width on a tablet, same look on a phone.
-                .widthIn(max = dexWin.sheetMaxWidth)
-                .fillMaxWidth()
-                .fillMaxHeight(0.93f)
-                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                .background(p.bg)
-                .border(1.dp, p.border, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
-                .padding(horizontal = dexWin.sheetPadding, vertical = 12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (isFa) "تم‌ها و ظاهر" else "Themes & Look", color = p.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (isFa) "هر کدوم رو بزنی همون لحظه اعمال می‌شه" else "Tap any theme — it applies instantly",
-                        color = p.muted, fontSize = 11.sp
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(48.dp).clip(CircleShape).background(p.surface).border(1.dp, p.border, CircleShape).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = if (isFa) "بستن" else "Close" }
-                ) { Text("✕", color = p.text, fontSize = 14.sp) }
-            }
-
+    DexSheet(
+        visible = true,
+        onDismiss = onClose,
+        isFa = isFa,
+        title = if (isFa) "تم‌ها و ظاهر" else "Themes & Look",
+        subtitle = if (isFa) "هر کدوم رو بزنی همون لحظه اعمال می‌شه" else "Tap any theme — it applies instantly",
+        maxWidth = dexWin.sheetMaxWidth,
+        heightFraction = 0.93f,
+        surface = p.bg,
+        content = {
             Column(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .weight(1f)
                     .verticalScroll(scrollState)
             ) {
@@ -210,7 +189,7 @@ fun DexSkinPickerSheet(isFa: Boolean, scrollState: androidx.compose.foundation.S
             Spacer(Modifier.height(24.dp))
             }
         }
-    }
+    )
 }
 
 @Composable

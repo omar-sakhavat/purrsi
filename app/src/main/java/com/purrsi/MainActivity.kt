@@ -21,11 +21,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,6 +90,7 @@ import com.purrsi.ui.ChatBubbleItem
 import com.purrsi.ui.CompactClassicToolbar
 import com.purrsi.ui.CompanionVoiceStage
 import com.purrsi.ui.DexBorder
+import com.purrsi.ui.DexSheet
 import com.purrsi.ui.DexCard
 import com.purrsi.ui.DexIconCopy
 import com.purrsi.ui.DexIconMic
@@ -1496,11 +1494,7 @@ private fun PurrsiFlagshipApp(
             }
 
             // ================= SEE & ASK SHEET (v1.8.0) =================
-            AnimatedVisibility(
-                visible = showSeeSheet,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
-            ) {
+            if (showSeeSheet) {
                 com.purrsi.ui.DexSeeAskSheet(
                     isFa = isFa,
                     onAsk = { question ->
@@ -1513,12 +1507,8 @@ private fun PurrsiFlagshipApp(
             // ================= PET SHEET (IDENTITY, CARE, SHOP, WEEK) =================
             // v1.8.0. A theme-agnostic surface on purpose: it is about the animal, not about the skin,
             // and it is the only place where the coin economy, the stage and the real week live.
-            AnimatedVisibility(
-                visible = showPetSheet,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
-            ) {
-                com.purrsi.ui.DexPetSheet(
+            if (showPetSheet) {
+                    com.purrsi.ui.DexPetSheet(
                     isFa = isFa,
                     avatar = { scale ->
                         androidx.compose.foundation.layout.Box(
@@ -1533,20 +1523,16 @@ private fun PurrsiFlagshipApp(
                                 accessory = accessory,
                                 beatSyncActive = beatSync
                             )
-                        }
-                    },
-                    onClose = { showPetSheet = false },
-                    onAccessory = { acc -> accessory = acc }
-                )
+            }
+                },
+                onClose = { showPetSheet = false },
+                onAccessory = { acc -> accessory = acc }
+            )
             }
 
             // ================= PURRSI STUDIO SHEET (POSES, SKINS & VITALITY) =================
-            AnimatedVisibility(
-                visible = showStudioSheet,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
-            ) {
-                com.purrsi.ui.PurrsiStudioSheet(
+            if (showStudioSheet) {
+                    com.purrsi.ui.PurrsiStudioSheet(
                     activePose = activeStagePose,
                     accessory = accessory,
                     beatSync = beatSync,
@@ -1594,20 +1580,12 @@ private fun PurrsiFlagshipApp(
             }
 
             // ================= v13.7 THEME PICKER =================
-            AnimatedVisibility(
-                visible = showSkinPicker,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
-            ) {
+            if (showSkinPicker) {
                 com.purrsi.ui.skin.DexSkinPickerSheet(isFa = isFa, scrollState = skinPickerScroll, onClose = { showSkinPicker = false })
             }
 
             // ================= ORGANIZED SETTINGS SHEET =================
-            AnimatedVisibility(
-                visible = showSettingsSheet,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
-            ) {
+            if (showSettingsSheet) {
                 PurrsiSettingsSheet(
                     apiKey = apiKey,
                     noVpnAltKey = noVpnAltKey,
@@ -1760,7 +1738,6 @@ private fun PurrsiFlagshipApp(
                     onClose = { showSettingsSheet = false }
                 )
             }
-
             // ================= v13.0.0: PURRSI SPOTLIGHT (Global Command Palette) =================
             com.purrsi.feature.spotlight.DexSpotlight(
                 visible = showSpotlight,
@@ -1783,23 +1760,20 @@ private fun PurrsiFlagshipApp(
             )
 
             // ================= v13.0.0: SMART CLIPBOARD PANEL =================
-            AnimatedVisibility(
+            // 2.0.0: the clipboard used to be its own scrim + its own slide, on top of a panel that
+            // already looked like a card, so it floated 80dp off the bottom of the screen. It is a
+            // sheet like every other one now.
+            DexSheet(
                 visible = showClipboardPanel,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.76f))
-                        .clickable(onClick = { showClipboardPanel = false }),
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    Box(
-                        modifier = Modifier
+                onDismiss = { showClipboardPanel = false },
+                isFa = isFa,
+                title = if (isFa) "بستری که کپی کردی" else "Clipboard snapshot",
+                heightFraction = 0.80f,
+                content = {
+                    Column(
+                        Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 80.dp)
-                            .clickable(onClick = {})
+                            .weight(1f)
                     ) {
                         com.purrsi.feature.clipboard.SmartClipboardPanel(
                             controller = smartClipboardController,
@@ -1808,7 +1782,7 @@ private fun PurrsiFlagshipApp(
                         )
                     }
                 }
-            }
+            )
         }
     }
 }

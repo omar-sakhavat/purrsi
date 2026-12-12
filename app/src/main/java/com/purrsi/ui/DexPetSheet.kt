@@ -87,12 +87,19 @@ fun DexPetSheet(
     val hasUsage = remember(tick) { DexAppLimits.hasUsageAccess(ctx) }
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+    DexSheet(
+        visible = true,
+        onDismiss = onClose,
+        isFa = isFa,
+        title = if (isFa) "پرسی" else "Purrsi",
+        subtitle = if (isFa) "مراقبت، فروشگاه و هفته‌ی واقعی" else "Care, shop and the real week",
+        heightFraction = 0.92f,
+        content = {
     Column(
         Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .weight(1f)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // ── hero ──────────────────────────────────────────────────────────────────────────────
@@ -196,13 +203,16 @@ fun DexPetSheet(
             )
             Spacer(Modifier.height(8.dp))
             val owned = remember(tick) { DexPetIdentity.owned(ctx) }
-            SHOP.forEach { item ->
+            SHOP.forEachIndexed { si, item ->
                 val have = item.acc == PurrsiAccessory.NONE || item.acc.id in owned
                 val wearing = accessory == item.acc
+                // 2.0.0: the shop arrived in one block. It now rises item by item (40 ms apart).
+                val arrive = rememberStagger(si)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(arrive)
                         .padding(vertical = 4.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (wearing) DexPurple.copy(alpha = 0.18f) else Color.Transparent)
@@ -306,23 +316,13 @@ fun DexPetSheet(
             )
         }
 
+        // The header close button no longer scrolls away: DexSheet pins it, so the old floating
+        // corner duplicate is gone (2.0.0).
         PetButton(if (isFa) "بستن" else "Close", Modifier.fillMaxWidth()) { onClose() }
         Spacer(Modifier.height(8.dp))
     }
-        // The sheet is taller than a phone screen (it is the whole animal: shop, week, switches).
-        // A close control that scrolls away with the top of the list is a real dead end, so one float
-        // stays in the corner regardless of scroll position.
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(34.dp)
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(Color.Black.copy(alpha = 0.38f))
-                .semantics { contentDescription = if (isFa) "بستن" else "Close" }
-                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClose() }
-        ) {
-            Text("×", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         }
-    }
+    )
 }
 
 // The sheet uses the app palette rather than a theme palette: it is a system surface, like settings.

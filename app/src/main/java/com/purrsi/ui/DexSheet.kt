@@ -1,17 +1,18 @@
 package com.purrsi.ui
 
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,17 +25,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.purrsi.data.PurrsiPreferences
@@ -42,18 +50,20 @@ import com.purrsi.data.PurrsiPreferences
 /**
  * The one bottom sheet.
  *
- * 2.0.0 — the app had seven sheets, each with its own `AnimatedVisibility`, its own enter offset
- * (`it / 3`, `it / 2`), its own duration, and its own corner radius. They also differed in the one place
- * that matters most on a phone: reachability of the close control. This primitive makes all of that a
- * single decision:
+ * 2.0.0 — the app had five large sheets and each re-implemented the same four decisions, differently:
+ * its own enter offset (`it / 3`), its own scrim alpha (0.62 / 0.72 / 0.76), its own corner radius
+ * (24 / 26) and its own padding. None of them could be thrown away with a drag, and each carried its
+ * own second full-size `clickable` scrim *inside* the sheet body.
  *
- *  - the scrim fades with the sheet and closes on tap (the tap does not fall through to the screen);
- *  - the panel slides up on a spring (`DexMotion.SPRING_*`, 0.78 damping so it feels like a physical
- *    sheet, not a linear slide);
- *  - a drag handle that actually drags: 96dp of downward drag dismisses;
- *  - one corner radius, one padding, one height cap, all from `DexMetrics`;
- *  - a close button pinned to the top corner, so it is never lost under a scroll;
- *  - reduced motion removes the slide and keeps the fade.
+ * This owns the shared shell — scrim, spring slide, grabber, drag-to-dismiss, radius, page padding,
+ * one close button — and nothing about content. The caller keeps its own surface colour, because the
+ * theme picker legitimately paints itself with the theme it is previewing.
+ *
+ * Behaviour:
+ *  - scrim fades in and closes on tap;
+ *  - panel slides up on a spring (0.78 damping — physical, not linear);
+ *  - dragging the header down 96dp dismisses, and the panel follows the finger while dragging;
+ *  - reduced motion keeps the fade and removes the slide.
  */
 @Composable
 fun DexSheet(
@@ -61,107 +71,161 @@ fun DexSheet(
     onDismiss: () -> Unit,
     isFa: Boolean,
     title: String? = null,
-    /** Fraction of the screen the sheet may occupy. Content taller than this scrolls *inside* it. */
-    heightFraction: Float = 0.86f,
+    subtitle: String? = null,
+    /** Fraction of the screen height the sheet may occupy. */
+    heightFraction: Float = 0.88f,
+    maxWidth: Dp = 560.dp,
+    /** Panel colour. `null` keeps the app's classic dark gradient. */
+    surface: Color? = null,
+    radius: Dp = DexMetrics.radius() + 8.dp,
+    /** Actions that belong in the header, next to the close button (e.g. «فارسی / English»). */
+    headerActions: (@Composable () -> Unit)? = null,
+    /** Pinned under the header, above the scrolling content (e.g. Settings' jump chips). */
+    pinned: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!visible) return
     val ctx = LocalContext.current
     val reduced = remember { PurrsiPreferences.isReducedMotion(ctx) }
-    val radius = DexMetrics.radius(glass = false) + 12.dp
+    val dragDp = with(LocalDensity.current) { 1.dp.toPx() }
 
-    // Fade always; slide only when motion is allowed.
     val appear = remember { Animatable(0f) }
+    var drag by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         appear.animateTo(
             1f,
-            if (reduced) tween(DexMotion.ENTER_MS) else spring(dampingRatio = 0.78f, stiffness = 320f)
+            if (reduced) tween(DexMotion.ENTER_MS, easing = FastOutSlowInEasing)
+            else spring(dampingRatio = 0.78f, stiffness = 320f)
         )
     }
 
+    val shape = RoundedCornerShape(topStart = radius, topEnd = radius)
+    val panelBrush = remember(surface) {
+        if (surface != null) Brush.verticalGradient(listOf(surface, surface))
+        else Brush.verticalGradient(listOf(dexSurf(Color(0xFF191A22)), dexSurf(Color(0xFF0B0C11))))
+    }
+
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        // scrim
+        // ── scrim ─────────────────────────────────────────────────────────────────────────────────
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = appear.value }
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.62f))
+                .background(Color.Black.copy(alpha = 0.72f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     role = Role.Button,
                     onClick = onDismiss
                 )
-                .semantics { contentDescription = if (isFa) "بستن" else "Close" }
+                .semantics {
+                    contentDescription = if (isFa) "بستن" else "Close"
+                }
         )
+
         Column(
             modifier = Modifier
-                .widthIn(max = 560.dp)
+                .widthIn(max = maxWidth)
                 .fillMaxWidth()
                 .fillMaxHeight(heightFraction)
                 .graphicsLayer {
                     alpha = appear.value
-                    translationY = if (reduced) 0f else (1f - appear.value) * 90.dp.toPx()
+                    translationY = if (reduced) 0f else (1f - appear.value) * 90.dp.toPx() + drag
                 }
-                .clip(RoundedCornerShape(topStart = radius, topEnd = radius))
-                .background(
-                    // The sheet surface uses the app's existing surface helper so it follows the classic
-                    // palette in dark and light, instead of a new colour invented here.
-                    Brush.verticalGradient(
-                        listOf(
-                            dexSurf(androidx.compose.ui.graphics.Color(0xFF191A22)),
-                            dexSurf(androidx.compose.ui.graphics.Color(0xFF0B0C11))
-                        )
-                    )
-                )
-                .pointerInput(onDismiss) {
-                    // Drag down to dismiss: on a phone a sheet is a physical object, and reaching the top
-                    // corner one-handed is exactly what people complain about.
-                    var drag = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = {
-                            if (drag > 96f) onDismiss()
-                            drag = 0f
-                        },
-                        onDragCancel = { drag = 0f },
-                        onVerticalDrag = { _, dy -> drag += dy }
-                    )
-                }
-                .padding(horizontal = DexMetrics.Space.page, vertical = DexMetrics.Space.m)
+                .clip(shape)
+                .background(panelBrush)
+                .border(dexInk().copy(alpha = 0.12f), shape)
+                .padding(horizontal = DexMetrics.Space.m, vertical = DexMetrics.Space.m)
         ) {
-            // grabber
+            // ── grabber + drag-to-dismiss ─────────────────────────────────────────────────────────
             Box(
                 Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(38.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(dexInk().copy(alpha = 0.18f))
-            )
-            if (title != null) {
-                Text(
-                    title,
-                    color = dexInk(),
-                    fontSize = DexMetrics.Type.title,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                    modifier = Modifier.padding(top = DexMetrics.Space.s, bottom = DexMetrics.Space.xs)
+                    .fillMaxWidth()
+                    .pointerInput(onDismiss) {
+                        var total = 0f
+                        androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                            onDragStart = { total = 0f },
+                            onDragEnd = {
+                                if (total > 96f * dragDp) onDismiss() else drag = 0f
+                                total = 0f
+                            },
+                            onDragCancel = {
+                                drag = 0f
+                                total = 0f
+                            },
+                            onVerticalDrag = { _, dy ->
+                                total += dy
+                                drag = total.coerceAtLeast(0f)
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .width(38.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(dexInk().copy(alpha = 0.20f))
+                        .semantics { contentDescription = if (isFa) "بکش پایین تا بسته شود" else "Drag down to close" }
                 )
             }
-            // The close control lives here, once, so no sheet can forget it.
-            Box(
-                contentAlignment = Alignment.Center,
+
+            // ── header ────────────────────────────────────────────────────────────────────────────
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .align(Alignment.End)
-                    .height(DexMetrics.Touch.min)
-                    .width(DexMetrics.Touch.min)
-                    .clip(CircleShape)
-                    .semantics { contentDescription = if (isFa) "بستن" else "Close" }
-                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .fillMaxWidth()
+                    .padding(top = DexMetrics.Space.s, bottom = DexMetrics.Space.xs)
             ) {
-                Text("×", color = dexInk().copy(alpha = 0.85f), fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Column(Modifier.weight(1f)) {
+                    if (title != null) {
+                        Text(
+                            title,
+                            color = dexInk(),
+                            fontSize = DexMetrics.Type.title,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            color = dexInk().copy(alpha = 0.62f),
+                            fontSize = DexMetrics.Type.caption,
+                            maxLines = 2
+                        )
+                    }
+                }
+                if (headerActions != null) {
+                    headerActions()
+                    Spacer(Modifier.width(DexMetrics.Space.s))
+                }
+                // The close control lives here, once, so no sheet can forget it or lose it under a scroll.
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .height(DexMetrics.Touch.min)
+                        .width(DexMetrics.Touch.min)
+                        .clip(CircleShape)
+                        .background(dexInk().copy(alpha = 0.06f))
+                        .semantics { contentDescription = if (isFa) "بستن" else "Close" }
+                        .dexPress(accent = DexPurple) { onDismiss() }
+                ) {
+                    Text(
+                        "✕",
+                        color = dexInk().copy(alpha = 0.85f),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
-            content()
+
+            if (pinned != null) {
+                pinned()
+            }
+
+            Column(Modifier.fillMaxWidth().weight(1f)) { content() }
         }
     }
 }

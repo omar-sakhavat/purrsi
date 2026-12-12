@@ -1,5 +1,12 @@
 package com.purrsi.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
 import com.purrsi.ui.skin.dexShape
 import com.purrsi.ui.skin.dexPill
 import com.purrsi.ui.skin.dexStroke
@@ -15,7 +22,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
@@ -118,104 +124,35 @@ fun PurrsiStudioSheet(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.76f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClose
-            ),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Column(
-            modifier = Modifier
-                // v14.5: capped width on a tablet, same look on a phone.
-                .widthIn(max = dexWin.sheetMaxWidth)
-                .fillMaxWidth()
-                .fillMaxHeight(0.84f)
-                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(DexCard, DexBgBlack)
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    color = dexInk().copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
-                .padding(horizontal = dexWin.sheetPadding, vertical = 14.dp)
-        ) {
-            // Drag Handle
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(38.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(dexInk().copy(alpha = 0.18f))
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Header Row
+    DexSheet(
+        visible = true,
+        onDismiss = onClose,
+        isFa = isFa,
+        title = if (isFa) "استودیوی پرسی" else "Purrsi Studio",
+        subtitle = if (isFa) {
+            "وضعیت: ${vitality.moodFa} · سطح همراهی ${DexBidi.num(vitality.level, true)}"
+        } else {
+            "Mood: ${vitality.moodEn} · Companion Lv.${vitality.level}"
+        },
+        maxWidth = dexWin.sheetMaxWidth,
+        heightFraction = 0.86f,
+        headerActions = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .height(44.dp)
+                    .clip(dexShape(10.dp))
+                    .background(DexPurple.copy(alpha = 0.22f))
+                    .border(dexStroke(), DexPurpleBright.copy(alpha = 0.6f), dexShape(10.dp))
+                    .dexPress(accent = DexPurpleBright) { onOpenThemes() }
+                    .padding(horizontal = 10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isFa) "استودیوی پرسی" else "Purrsi Studio",
-                        color = DexTextPrimary,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (isFa) {
-                            "وضعیت: ${vitality.moodFa} · سطح همراهی ${DexBidi.num(vitality.level, true)}"
-                        } else {
-                            "Mood: ${vitality.moodEn} · Companion Lv.${vitality.level}"
-                        },
-                        color = DexTextMuted,
-                        fontSize = 11.sp
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .height(34.dp)
-                        .clip(dexShape(10.dp))
-                        .background(DexPurple.copy(alpha = 0.22f))
-                        .border(dexStroke(), DexPurpleBright.copy(alpha = 0.6f), dexShape(10.dp))
-                        .clickable(onClick = onOpenThemes)
-                        .padding(horizontal = 10.dp)
-                ) {
-                    DexIconSparkle(size = 13.dp, tint = DexPurpleGlow)
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(if (isFa) "تم‌ها" else "Themes", color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(dexShape(10.dp))
-                        .background(DexCard)
-                        .border(dexStroke(), DexBorder, dexShape(10.dp))
-                        .clickable(onClick = onClose)
-                ) {
-                    DexIconClose(size = 13.dp, tint = DexTextPrimary)
-                }
+                DexIconSparkle(size = 13.dp, tint = DexPurpleGlow)
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(if (isFa) "تم‌ها" else "Themes", color = DexTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
-
+        },
+        content = {
             Spacer(modifier = Modifier.height(12.dp))
 
             // Live Preview & Vitality Hero Card
@@ -382,7 +319,20 @@ fun PurrsiStudioSheet(
             // v14.3.7: with a large system font, three pose chips per row left no room for the label.
             val bigFont = LocalDensity.current.fontScale >= 1.3f
 
-            if (selectedTab == 0) {
+            // 2.0.0: the two tabs used to swap instantly, which read as a jump-cut. They now cross-fade
+            // with a small rise; the height is not animated so the sheet never re-lays-out under the thumb.
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    (fadeIn(tween(DexMotion.ENTER_MS)) +
+                        slideInVertically(tween(DexMotion.ENTER_MS)) { it / 14 })
+                        .togetherWith(fadeOut(tween(DexMotion.EXIT_MS)))
+                },
+                label = "studioTab",
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) { tab ->
+            Column(Modifier.fillMaxSize()) {
+            if (tab == 0) {
                 // Category Filter Chips
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -594,8 +544,10 @@ fun PurrsiStudioSheet(
                     }
                 }
             }
+            }
+            }
         }
-    }
+    )
 }
 
 @Composable
