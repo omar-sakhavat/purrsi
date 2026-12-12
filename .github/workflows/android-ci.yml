@@ -89,12 +89,17 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ vars.SIGNING_KEY_ALIAS || 'purrsi' }}  # alias is not secret; a secret would mask every "purrsi" in logs
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+          # Decode first and require a real keystore file. A non-empty but undecodable secret leaves an
+          # empty .jks behind, and the build then fails later with a cryptic keystore error; the earlier
+          # logs showed this step "succeeding" with nothing usable. The check is on the file, not the env.
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ] && \
+             echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > /tmp/purrsi-key.jks 2>/dev/null && \
+             [ -s /tmp/purrsi-key.jks ]; then
             mkdir -p signing
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > signing/purrsi-permanent-key.jks
+            mv /tmp/purrsi-key.jks signing/purrsi-permanent-key.jks
             printf "storeFile=signing/purrsi-permanent-key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" \
               "$SIGNING_STORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD" > keystore.properties
-            echo "[CI] Permanent signing keystore configured."
+            echo "[CI] Permanent signing keystore configured ($(wc -c < signing/purrsi-permanent-key.jks) bytes)."
           elif [ "${{ github.event_name }}" = "pull_request" ]; then
             echo "::warning::SIGNING_KEYSTORE_BASE64 not set for this pull request — building DEBUG-signed. PR builds are never published."
           elif [ "${GITHUB_REF}" = "refs/heads/dev" ]; then
