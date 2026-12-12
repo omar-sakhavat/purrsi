@@ -3,6 +3,21 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.9.1 (`versionCode 27`)
+
+### The empty expanded island (regression from 1.8.2)
+- The control row carried `Modifier.weight(1f, fill = false)`. `DexFitBox` measures its content with an
+  **unbounded height**, and a weighted child in an unbounded column resolves to zero — so the row was
+  measured, laid out and completely invisible. That is the black box with only a header in the report.
+  The row wraps its content again; vertical placement is the fit box's job.
+- The expanded island no longer reserves an estimated 268/352dp for rows that no longer exist: it is
+  measured. Header + moment + controls are counted, media adds 58dp, focus adds 14dp.
+
+### A picture for the state that broke
+- `V190ExpandedIslandScreenshotTest` renders the expanded island (idle, timer running, listening) into
+  `build/skin-shots/island_expanded.png` on every CI run. State and size unit tests could not have caught
+  this: every number was right, the measurement was wrong. Only a picture shows it.
+
 ## 1.9.0 (`versionCode 26`)
 
 ### The build reports to your phone
