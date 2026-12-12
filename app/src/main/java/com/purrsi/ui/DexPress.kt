@@ -77,15 +77,19 @@ fun Modifier.dexPress(
             scaleY = scale.value
         }
         .then(
-            if (accent != null) {
+            if (accent == null) {
+                Modifier
+            } else {
+                // `drawWithContent` is a Modifier extension, not a plain Modifier (CI: no applicable
+                // candidate). It must be applied *to* a Modifier instance.
                 Modifier.drawWithContent {
                     drawContent()
                     if (pressed) {
-                        // A 60 %-alpha wash of the theme accent, only while the finger is down.
+                        // A wash of the theme accent, only while the finger is down.
                         drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.18f), Color.Transparent)))
                     }
                 }
-            } else Modifier
+            }
         )
         .clickable(
             enabled = enabled,

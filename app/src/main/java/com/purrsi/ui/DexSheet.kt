@@ -113,21 +113,19 @@ fun DexSheet(
                         )
                     )
                 )
-                .pointerInput(Unit) {
-                    // Drag down to dismiss: a sheet on a phone is a physical object, and reaching the
-                    // top corner to close it with one hand is exactly the thing people complain about.
-                    awaitPointerEventScope {
-                        var drag = 0f
-                        while (true) {
-                            val down = awaitPointerEvent()
-                            val change = down.changes.firstOrNull() ?: continue
-                            drag += change.positionChange().y
-                            if (down.changes.all { !it.pressed }) {
-                                if (drag > 96f) onDismiss()
-                                drag = 0f
-                            }
-                        }
-                    }
+                .pointerInput(onDismiss) {
+                    // Drag down to dismiss: on a phone a sheet is a physical object, and reaching the top
+                    // corner one-handed is exactly what people complain about.
+                    var drag = 0f
+                    androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onDragEnd = {
+                            if (drag > 96f) onDismiss()
+                            drag = 0f
+                        },
+                        onDragCancel = { drag = 0f },
+                        onVerticalDrag = { _, dy -> drag += dy }
+                    ).invoke(this)
                 }
                 .padding(horizontal = DexMetrics.Space.page, vertical = DexMetrics.Space.m)
         ) {

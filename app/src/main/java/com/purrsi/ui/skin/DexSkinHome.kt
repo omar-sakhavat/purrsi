@@ -464,7 +464,7 @@ fun DexSkinHeader(
                 Text("OUTRUN · 1986", color = p.accent, fontSize = 9.sp, fontFamily = DexSkinFonts.mono, letterSpacing = 4.sp)
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
-                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)) {
                 DexIconPaw(size = 18.dp, tint = p.accent)
             }
         }
@@ -482,7 +482,7 @@ fun DexSkinHeader(
                 Text("wake up, neo…", color = p.primaryBright.copy(alpha = 0.6f), fontSize = 10.sp, fontFamily = DexSkinFonts.mono)
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
-                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)) {
                 DexIconPaw(size = 17.dp, tint = p.primaryGlow)
             }
         }
@@ -496,7 +496,7 @@ fun DexSkinHeader(
                 Text(if (isFa) "باغ آرام" else "Quiet garden", color = p.primaryGlow.copy(alpha = 0.8f), fontSize = 11.sp)
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).skinSurface(skin, SkinRole.BUTTON).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
-                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)) {
                 DexIconPaw(size = 18.dp, tint = p.primaryGlow)
             }
         }
@@ -1546,7 +1546,7 @@ fun DexSkinDock(
         }
         DexSkin.NOTHING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF1A1A1A)).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
-                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) { pawIcon(Color.White) }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)) { pawIcon(Color.White) }
             Row(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(50)).background(Color.White).clickable(onClick = onPet)
@@ -1603,7 +1603,7 @@ fun DexSkinDock(
                     Text(if (skin == DexSkin.MATRIX) "[ $petLabel ]" else petLabel, color = priFg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp).skinSurface(skin, SkinRole.BUTTON, studioOpen).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
-                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) { pawIcon(btnFg) }
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)) { pawIcon(btnFg) }
             }
         }
     }
@@ -1656,7 +1656,7 @@ private fun ArcadePad(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(84.dp)) {
             // D-pad → studio
             Canvas(Modifier.size(78.dp).semantics { contentDescription = if (isFa) "استودیو" else "Studio"; role = Role.Button }
-                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio) {
+                .dexPress(accent = p.accent2, role = Role.Button, onClick = onStudio)) {
                 val u = size.width / 3
                 val dark = Color(0xFF15142E)
                 drawRect(dark, Offset(u, 0f), Size(u, size.height))
