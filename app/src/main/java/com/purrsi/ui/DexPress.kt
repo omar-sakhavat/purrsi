@@ -4,7 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import com.purrsi.data.PurrsiPreferences
  *  - a haptic tick on press-down (honours the app's haptics switch);
  *  - a soft accent glow that fades in only while pressed.
  */
+@OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dexPress(
     enabled: Boolean = true,
     accent: Color? = null,
@@ -87,14 +90,26 @@ fun Modifier.dexPress(
         }
     }
     // No `return` inside composed {} — the final expression is the modifier.
-    m.clickable(
-        enabled = enabled,
-        interactionSource = source,
-        indication = null, // the scale + glow is the indication; the system ripple read as noise
-        role = role,
-        onLongClick = onLongClick,
-        onClick = onClick
-    )
+    // `clickable` has no onLongClick parameter (CI: "None of the following candidates is applicable");
+    // long-press lives on `combinedClickable`, so pick the overload that matches the call site.
+    if (onLongClick != null) {
+        m.combinedClickable(
+            enabled = enabled,
+            interactionSource = source,
+            indication = null,
+            role = role,
+            onLongClick = onLongClick,
+            onClick = onClick
+        )
+    } else {
+        m.clickable(
+            enabled = enabled,
+            interactionSource = source,
+            indication = null, // the scale + glow is the indication; the system ripple read as noise
+            role = role,
+            onClick = onClick
+        )
+    }
 }
 
 /** Identity helper kept tiny on purpose: it makes the graphicsLayer body read the same everywhere. */
