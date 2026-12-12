@@ -127,7 +127,7 @@ fun DexSkinPetCard(
             else "${id.care} of ${next.minCare} care to ${next.label(false)}"
         }
         Column(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     careLine, color = fg.copy(alpha = 0.85f), fontSize = 10.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)

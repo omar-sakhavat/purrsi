@@ -642,6 +642,29 @@ private fun PurrsiFlagshipApp(
         showSkinPicker = h.sheet == "themes"
     }
 
+    // v1.8.0 — the pet greets you on open, once per foreground: the trip gift, the "I missed you",
+    // and the stage line. This is the "living creature" beat that was missing: before this, Purrsi's
+    // identity only advanced when you opened the pet sheet, so the card looked identical every day.
+    LaunchedEffect(Unit) {
+        runCatching {
+            val before = com.purrsi.feature.pet.DexPetIdentity.get(context)
+            val after = com.purrsi.feature.pet.DexPetIdentity.onOpen(context)
+            val fa = isFa
+            stageSpeech = when {
+                !after.isMissed && after.stage != before.stage -> {
+                    if (fa) "بزرگ شدم! حالا ${after.stage.labelFa} هستم" else "I grew up — I'm a ${after.stage.labelEn} now"
+                }
+                after.isMissed -> if (fa) "دلم برات تنگ شده بود" else "I missed you"
+                before.awayHours >= 3 -> {
+                    com.purrsi.feature.pet.DexPetIdentity.tripStory(context).let {
+                        if (fa) "رفتم گردش، برگشتم: $it" else "I went out and came back: $it"
+                    }
+                }
+                else -> stageSpeech
+            }
+        }
+    }
+
     LaunchedEffect(launchDirective.nonce) {
         if (launchDirective.nonce <= 0) return@LaunchedEffect
         if (launchDirective.openTab in 0..2) {
