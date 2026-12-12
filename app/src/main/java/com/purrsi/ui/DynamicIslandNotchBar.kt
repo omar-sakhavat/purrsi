@@ -1281,8 +1281,14 @@ private fun ExpandedIsland(
                                 if (voiceOn) (if (isFa) "قطع" else "Stop") else (if (isFa) "صدا" else "Voice"),
                                 IslandGreen, onToggleVoice as () -> Unit
                             )
-                            IslandSlot.SHOT -> Triple(if (isFa) "فرمان" else "Ask", IslandPurple, onOpenFullHud as () -> Unit)
+                            // 1.9.2: «فرمان» used to call onOpenFullHud, which only opened the command
+                            // bar *window* under the island — from inside the island that looked like a
+                            // tap that did nothing. It now closes the island and enters voice, which is
+                            // how a command is actually given.
+                            IslandSlot.SHOT -> Triple(if (isFa) "فرمان" else "Ask", IslandPurple, onToggleVoice as () -> Unit)
                             IslandSlot.TORCH -> Triple(if (isFa) "چراغ" else "Torch", IslandAmber,
+                                // The toggle itself always worked; the tile never reflected it because
+                                // the state below was hard-coded false. It reads the real state now.
                                 { PurrsiActionExecutor.toggleTorchDirect(context); Unit })
                             IslandSlot.TIMER -> Triple(
                                 if (hasFocus) DexBidi.clock(focusRemainingSecs / 60, focusRemainingSecs % 60, isFa) else (if (isFa) "تمرکز" else "Focus"),
