@@ -92,7 +92,9 @@ internal fun CompanionVoiceStage(
     onPet: () -> Unit = {},
     onShowPanel: () -> Unit = { onToggleNotchDock() },
     onToggleMotion: () -> Unit = { onCycleStyle() },
-    onToggleDance: () -> Unit = { onPet() }
+    onToggleDance: () -> Unit = { onPet() },
+    // v1.8.0: the «روزِ پرسی» card is the door to the pet sheet (identity, care, shop, week).
+    onOpenPetCard: () -> Unit = {}
 ) {
     val stageSkin = com.purrsi.ui.skin.DexSkinState.skin
     if (stageSkin != com.purrsi.ui.skin.DexSkin.CLASSIC) {
@@ -431,6 +433,7 @@ internal fun SkinnedVoiceStage(
     LaunchedEffect(liveState) {
         if (liveState == LiveState.LISTENING) {
             runCatching { com.purrsi.feature.pet.DexPetDay.record(ctxForDay, com.purrsi.feature.pet.DayTick.Kind.VOICE) }
+            runCatching { com.purrsi.feature.pet.DexPetIdentity.record(ctxForDay, com.purrsi.feature.pet.CareAct.TALKED) }
         }
     }
     val pet = com.purrsi.feature.pet.DexPetMind.state.collectAsState().value
@@ -490,7 +493,7 @@ internal fun SkinnedVoiceStage(
         onStudio = onCycleStyle,
         onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
     )
-    com.purrsi.ui.skin.DexSkinHome(skin, state, actions) { spriteSize ->
+    com.purrsi.ui.skin.DexSkinHome(skin, state, actions, onOpenPetCard = onOpenPetCard) { spriteSize ->
         com.purrsi.ui.skin.DexLivingPet(
             act = pet.act,
             facingLeft = pet.facingLeft,
@@ -512,6 +515,9 @@ internal fun SkinnedVoiceStage(
                         com.purrsi.feature.pet.DexPetMind.onUserTouch()
                         // v1.7.0: every pet lands in «روزِ پرسی», the little diary of the day.
                         com.purrsi.feature.pet.DexPetDay.record(ctxForDay, com.purrsi.feature.pet.DayTick.Kind.PET)
+                        // v1.8.0: petting also feeds the identity model (care, coins, the gentle trait),
+                        // which is what the «روزِ پرسی» card and the shop read.
+                        com.purrsi.feature.pet.DexPetIdentity.record(ctxForDay, com.purrsi.feature.pet.CareAct.PETTED)
                         // one short first-person line, Talking-Tom style; it is cleared after 2.6 s so it
                         // never fights the real transcript bubble
                         petMumble = com.purrsi.feature.pet.DexPetMind.touchLine(isFa, com.purrsi.feature.pet.PetAct.HOP)

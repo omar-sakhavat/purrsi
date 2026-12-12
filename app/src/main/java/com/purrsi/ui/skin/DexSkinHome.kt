@@ -783,7 +783,9 @@ fun DexSkinHome(
     skin: DexSkin,
     s: DexHomeState,
     a: DexHomeActions,
-    sprite: @Composable (Dp) -> Unit
+    sprite: @Composable (Dp) -> Unit,
+    /** v1.8.0: tapping the day card opens the pet sheet (identity, shop, week, trips). */
+    onOpenPetCard: () -> Unit = {}
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // 1.5.0 "motion": the home spine settles in on switch instead of snapping. Springy but short
@@ -820,7 +822,15 @@ fun DexSkinHome(
             // v1.8.0: the strip used to sit at the very end of a scrollable column, so in six themes it
             // was below the fold and simply not there. It is the first thing under the header now, in all
             // thirteen themes, which is also where a "today" line belongs.
-            DexSkinDayStrip(skin, s.isFa, Modifier.padding(bottom = 2.dp))
+            // v1.8.0: the strip grew into the «روزِ پرسی» card — identity, care progress, coins and
+            // the real week. It stays the first block under the header in every theme, and it is now
+            // also the entry point to the new pet sheet.
+            DexSkinPetCard(
+                skin = skin,
+                isFa = s.isFa,
+                modifier = Modifier.padding(bottom = 2.dp),
+                onClick = onOpenPetCard
+            )
             when (skin) {
                 DexSkin.CYBER -> CyberHome(s, a, sprite)
                 DexSkin.GLASS -> GlassHome(s, a, sprite)

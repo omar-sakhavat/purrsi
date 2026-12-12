@@ -1,0 +1,232 @@
+package com.purrsi.ui.skin
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.purrsi.feature.focus.DexAppLimits
+import com.purrsi.feature.pet.DexPetDay
+import com.purrsi.feature.pet.DexPetIdentity
+import com.purrsi.feature.pet.PetIdentityVoice
+import com.purrsi.ui.skin.DexSkin
+import kotlinx.coroutines.delay
+import java.util.Calendar
+
+/**
+ * v1.8.0 — «روزِ پرسی» turned into something worth opening.
+ *
+ * The 1.7.x strip was a sparkline and one sentence. Two findings from the research changed it:
+ * Finch's weakest point was *thin analytics* (you could not see a week, a streak or a pattern), and
+ * the pet products that stick all answer the same question on the home screen — "how are we doing?".
+ * So the card now shows: who Purrsi is (stage + trait), what he is worth (care + coins), your real
+ * week (screen minutes from the OS with usage access), and one honest sentence.
+ *
+ * Everything is silent-fail: no usage permission → the week block simply is not drawn, never a
+ * "permission required" wall in the middle of the home screen.
+ */
+@Composable
+fun DexSkinPetCard(
+    skin: DexSkin,
+    isFa: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
+) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val reduced = com.purrsi.data.PurrsiPreferences.isReducedMotion(ctx)
+
+    val snap by produceState(initialValue = null as Triple<Any, Any, Any>?, ctx) {
+        while (true) {
+            val id = runCatching { DexPetIdentity.get(ctx) }.getOrNull()
+            val day = runCatching { DexPetDay.today(ctx) }.getOrNull()
+            val week = runCatching { DexAppLimits.history(ctx, 7) }.getOrDefault(emptyList())
+            value = Triple(id, day, week)
+            delay(60_000)
+        }
+    }
+    @Suppress("UNCHECKED_CAST")
+    val id = snap?.first as? com.purrsi.feature.pet.PetIdentity
+    @Suppress("UNCHECKED_CAST")
+    val day = snap?.second as? com.purrsi.feature.pet.PetDay
+    @Suppress("UNCHECKED_CAST")
+    val week = (snap?.third as? List<Pair<String, Int>>) ?: emptyList()
+
+    if (id == null || day == null) return
+
+    val p = skin.palette
+    val fg = skinContent(skin, SkinRole.CHIP)
+    val accent = p.accent
+    val accent2 = p.accent2
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val line = PetIdentityVoice.selfLine(id, isFa, hour)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (p.isLight) Color.White.copy(alpha = 0.78f) else fg.copy(alpha = 0.07f))
+            .border(dexStroke(), if (p.isLight) fg.copy(alpha = 0.14f) else fg.copy(alpha = 0.10f), RoundedCornerShape(20.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        // ── row 1: who he is + what he is worth ────────────────────────────────────────────────
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StageBadge(id.stage.label(isFa), id.trait.label(isFa), accent, fg)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (isFa) "روزِ پرسی" else "Purrsi's day",
+                    color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                )
+                Text(
+                    line, color = fg.copy(alpha = 0.72f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            CoinPill(id.coins, accent2, fg)
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        // ── row 2: care progress to the next stage ─────────────────────────────────────────────
+        val next = id.nextStage
+        val progress = id.progressToNext
+        val careLine = if (next == null) {
+            if (isFa) "بالغ شده — دیگه تنها هم می‌تونه سر کنه" else "Fully grown — he can look after himself now"
+        } else {
+            if (isFa) "$line‌ها تا ${next.label(true)}" else "Care ${id.care} · ${next.label(false)} next"
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    careLine, color = fg.copy(alpha = 0.85f), fontSize = 10.sp, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (isFa) "${(progress * 100).toInt()}٪" else "${(progress * 100).toInt()}%",
+                    color = accent, fontSize = 10.sp, fontWeight = FontWeight.Black
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            CareBar(progress, accent, fg, reduced)
+        }
+
+        // ── row 3: the week, only when the phone lets us read it ───────────────────────────────
+        if (week.any { it.second > 0 }) {
+            Spacer(Modifier.height(10.dp))
+            WeekBars(week.map { it.second }, accent, accent2, fg)
+        }
+    }
+}
+
+@Composable
+private fun StageBadge(stage: String, trait: String, accent: Color, fg: Color) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(accent.copy(alpha = 0.16f))
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    ) {
+        Text("$stage · $trait", color = fg, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** Coins are drawn as a small svg-free glyph so the card needs no image assets per theme. */
+@Composable
+private fun CoinPill(coins: Int, accent2: Color, fg: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(accent2.copy(alpha = 0.16f))
+            .padding(horizontal = 7.dp, vertical = 4.dp)
+    ) {
+        Canvas(Modifier.size(9.dp)) {
+            drawCircle(accent2.copy(alpha = 0.95f), radius = size.minDimension * 0.5f)
+            drawCircle(accent2.copy(alpha = 0.35f), radius = size.minDimension * 0.26f)
+        }
+        Spacer(Modifier.width(4.dp))
+        Text(
+            if (coins > 999) "999+" else coins.toString(),
+            color = fg, fontSize = 10.sp, fontWeight = FontWeight.Black
+        )
+    }
+}
+
+@Composable
+private fun CareBar(progress: Float, accent: Color, fg: Color, reduced: Boolean) {
+    val value = if (reduced) progress else progress
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+    ) {
+        val r = size.height / 2f
+        drawRoundRect(fg.copy(alpha = 0.12f), cornerRadius = CornerRadius(r, r))
+        if (value > 0f) {
+            drawRoundRect(
+                accent.copy(alpha = 0.9f),
+                size = Size(size.width * value.coerceIn(0f, 1f), size.height),
+                cornerRadius = CornerRadius(r, r)
+            )
+        }
+    }
+}
+
+/** Seven bars, the last one is today. Height is minutes of screen time. */
+@Composable
+private fun WeekBars(minutes: List<Int>, accent: Color, accent2: Color, fg: Color) {
+    val peak = (minutes.maxOrNull() ?: 0).coerceAtLeast(1)
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Canvas(Modifier.height(26.dp).weight(1f)) {
+            val n = minutes.size.coerceAtLeast(1)
+            val gap = 4.dp.toPx()
+            val w = (size.width - gap * (n - 1)) / n
+            minutes.forEachIndexed { i, m ->
+                val frac = (m.toFloat() / peak).coerceIn(0f, 1f)
+                val h = (size.height * (0.14f + 0.86f * frac))
+                drawRoundRect(
+                    color = if (i == n - 1) accent.copy(alpha = 0.95f) else accent2.copy(alpha = 0.55f),
+                    topLeft = Offset((w + gap) * i, size.height - h),
+                    size = Size(w, h),
+                    cornerRadius = CornerRadius(w / 2.5f, w / 2.5f)
+                )
+            }
+        }
+        val total = minutes.sum() / 60
+        Text(
+            if (total > 0) "${total}h" else "",
+            color = fg.copy(alpha = 0.6f), fontSize = 9.sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.End
+        )
+    }
+}
