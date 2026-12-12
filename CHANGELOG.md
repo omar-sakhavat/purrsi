@@ -3,6 +3,17 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.9.0 (`versionCode 26`)
+
+### The build reports to your phone
+- Every signed build now posts itself to Telegram: pass/fail, branch, commit, version, run link, and the
+  arm64 APK attached when the Bot API can carry it.
+- `tools/telegram_report.py` follows the API's own rules: multipart cap 50 MB (with an explicit message
+  instead of an opaque 400 when a file is bigger), 4 096-character text cap, `retry_after` honoured on
+  429, and the token never printed or echoed.
+- Credentials live in GitHub Secrets (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`), never in the repo.
+- The step runs with `always()`, so a failed build is the one that definitely reports.
+
 ## 1.8.2 (`versionCode 25`)
 
 ### The island stops wasting its own area

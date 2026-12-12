@@ -142,7 +142,7 @@ jobs:
       - name: Validate OTA worker and publisher
         run: |
           python3 -m py_compile tools/update-server/publish.py tools/update-server/deploy.py tools/audit_signed_apk.py
-          python3 -c 'import runpy; v=runpy.run_path("tools/update-server/publish.py")["gradle_versions"](); assert v == (25, "1.8.2"), v'
+          python3 -c 'import runpy; v=runpy.run_path("tools/update-server/publish.py")["gradle_versions"](); assert v == (26, "1.9.0"), v'
           node --input-type=module --check < tools/update-server/worker.js
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
         # Public repo: the private relay URL is NEVER baked into a build (anyone can download releases).
@@ -236,6 +236,40 @@ jobs:
             ${{ steps.meta.outputs.armv7_name }}
           generate_release_notes: true
           make_latest: true
+
+      # 1.9.0 — the phone-only report: every signed build announces itself in Telegram, with the APK
+      # attached when the Bot API can carry it (<= 50 MB) and a short, human summary either way.
+      # `always()` so a failed build also reports (that is exactly when the notice matters most).
+      - name: Report build to Telegram
+        if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 - <<'PYEOF' > /tmp/tg_body.md
+          from pathlib import Path
+          import os, re
+          branch = os.environ.get("GITHUB_REF_NAME", "")
+          sha = os.environ.get("GITHUB_SHA", "")[:7]
+          ver = ""
+          gradle = Path("app/build.gradle.kts").read_text()
+          vc = re.search(r"versionCode\s*=\s*(\d+)", gradle)
+          vn = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
+          if vc and vn:
+              ver = f"{vn.group(1)} ({vc.group(1)})"
+          print(f"شاخه: {branch} · کامیت: {sha}")
+          if ver:
+              print(f"نسخه: {ver}")
+          print(f"اجرا: {os.environ.get('GITHUB_RUN_NUMBER','')}")
+          print("\nhttps://github.com/" + os.environ.get("GITHUB_REPOSITORY","") + "/actions/runs/" + os.environ.get("GITHUB_RUN_ID",""))
+          PYEOF
+          APK=$(ls -1 app/build/outputs/apk/release/*arm64-v8a*.apk 2>/dev/null | head -1)
+          ARGS="--status ${{ job.status }} --title \"پرسی ‑ بیلد ${{ job.status }}\" --body-file /tmp/tg_body.md"
+          if [ -n "$APK" ]; then
+            python3 tools/telegram_report.py $ARGS --file "$APK" || true
+          else
+            python3 tools/telegram_report.py $ARGS || true
+          fi
 
       - name: Publish ABI-aware in-app OTA metadata
         if: startsWith(github.ref, 'refs/tags/v') && vars.PURRSI_ENABLE_OTA == 'true'
