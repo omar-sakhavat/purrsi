@@ -61,21 +61,23 @@ fun DexSkinPetCard(
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val reduced = com.purrsi.data.PurrsiPreferences.isReducedMotion(ctx)
 
-    val snap by produceState(initialValue = null as Triple<Any, Any, Any>?, ctx) {
+    data class PetSnap(
+        val id: com.purrsi.feature.pet.PetIdentity?,
+        val day: com.purrsi.feature.pet.PetDay?,
+        val week: List<Pair<String, Int>>
+    )
+    val snap by produceState(initialValue = null as PetSnap?, ctx) {
         while (true) {
             val id = runCatching { DexPetIdentity.get(ctx) }.getOrNull()
             val day = runCatching { DexPetDay.today(ctx) }.getOrNull()
             val week = runCatching { DexAppLimits.history(ctx, 7) }.getOrDefault(emptyList())
-            value = Triple(id, day, week)
+            value = PetSnap(id, day, week)
             delay(60_000)
         }
     }
-    @Suppress("UNCHECKED_CAST")
-    val id = snap?.first as? com.purrsi.feature.pet.PetIdentity
-    @Suppress("UNCHECKED_CAST")
-    val day = snap?.second as? com.purrsi.feature.pet.PetDay
-    @Suppress("UNCHECKED_CAST")
-    val week = (snap?.third as? List<Pair<String, Int>>) ?: emptyList()
+    val id = snap?.id
+    val day = snap?.day
+    val week = snap?.week ?: emptyList()
 
     if (id == null || day == null) return
 

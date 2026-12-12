@@ -493,7 +493,7 @@ internal fun SkinnedVoiceStage(
         onStudio = onCycleStyle,
         onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
     )
-    com.purrsi.ui.skin.DexSkinHome(skin, state, actions, onOpenPetCard = onOpenPetCard) { spriteSize ->
+    com.purrsi.ui.skin.DexSkinHome(skin, state, actions, { spriteSize ->
         com.purrsi.ui.skin.DexLivingPet(
             act = pet.act,
             facingLeft = pet.facingLeft,
@@ -535,7 +535,7 @@ internal fun SkinnedVoiceStage(
                 )
             }
         }
-    }
+    }, onOpenPetCard = onOpenPetCard)
 }
 
 @Composable
