@@ -24,6 +24,9 @@ enum class PetStage(val fa: String, val en: String, val minCare: Int) {
 
     fun label(isFa: Boolean) = if (isFa) fa else en
 
+    /** 1-based level, for a compact badge (LV.1 / LV.2 / LV.3). */
+    val level: Int get() = ordinal + 1
+
     companion object {
         fun forCare(care: Int): PetStage =
             entries.lastOrNull { care >= it.minCare } ?: KITTEN

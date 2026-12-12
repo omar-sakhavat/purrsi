@@ -98,8 +98,11 @@ fun DexSkinPetCard(
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         // ── row 1: who he is + what he is worth ────────────────────────────────────────────────
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StageBadge(id.stage.label(isFa), id.trait.label(isFa), accent, fg)
+        // 1.8.1: the badge used to be a Chip whose text was "$stage · $trait" — a transparent pill with
+        // Persian text that ran into the title next to it and read as "این چیه؟". The stage and the trait
+        // are separate facts and get separate, labelled lines; the badge is now just the stage number.
+        Row(verticalAlignment = Alignment.Top) {
+            StageBadge(id.stage, isFa, accent, fg)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -107,7 +110,11 @@ fun DexSkinPetCard(
                     color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1
                 )
                 Text(
-                    line, color = fg.copy(alpha = 0.72f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    id.trait.label(isFa),
+                    color = accent2, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                )
+                Text(
+                    line, color = fg.copy(alpha = 0.72f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
             CoinPill(id.coins, accent2, fg)
@@ -149,15 +156,37 @@ fun DexSkinPetCard(
     }
 }
 
+/**
+ * The stage as a number, not as a word in a pill.
+ *
+ * The old chip repeated the stage *and* the trait as one string inside a transparent box, which on a
+ * dark theme read as floating text over the card ("این چیه؟" in the shop screenshot). A stage is an
+ * ordinal, so it is drawn as roman-ish level badge (LV.2 / بچه‌گربه above it) which is legible at 9sp and
+ * does not compete with the sentence next to it.
+ */
 @Composable
-private fun StageBadge(stage: String, trait: String, accent: Color, fg: Color) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(accent.copy(alpha = 0.16f))
-            .padding(horizontal = 8.dp, vertical = 5.dp)
-    ) {
-        Text("$stage · $trait", color = fg, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+private fun StageBadge(stage: com.purrsi.feature.pet.PetStage, isFa: Boolean, accent: Color, fg: Color) {
+    // A level badge over the stage name: two short, centred lines that read at a glance and cannot
+    // collide with the sentence beside them.
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(46.dp)) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(accent.copy(alpha = 0.18f))
+                .border(dexStroke(), accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                if (isFa) "${faNum(stage.level)}" else "LV.${stage.level}",
+                color = fg, fontSize = 11.sp, fontWeight = FontWeight.Black
+            )
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            stage.label(isFa), color = fg.copy(alpha = 0.62f), fontSize = 8.sp,
+            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
