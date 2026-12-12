@@ -48,6 +48,7 @@ import com.purrsi.feature.pet.DexPetIdentity
 import com.purrsi.feature.pet.PetIdentity
 import com.purrsi.feature.pet.PetIdentityVoice
 import com.purrsi.feature.pet.PetStage
+import com.purrsi.ui.skin.dexStroke
 import java.util.Calendar
 
 /**
