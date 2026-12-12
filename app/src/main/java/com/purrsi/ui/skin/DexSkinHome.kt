@@ -839,7 +839,9 @@ fun DexSkinHome(
         //    cut their last card in half. Those two fall back to a scroll (see `tooTall`), which is
         //    honest: the screen is longer, not broken.
         var tooTall by remember(skin) { mutableStateOf(false) }
-        val themeContent: @Composable () -> Unit = {
+        // The lambda is annotated because Kotlin cannot infer the type of a composable lambda whose
+        // body is a composable call chain (CI: "Cannot infer type for this parameter").
+        val themeContent: @Composable () -> Unit = @Composable {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Top),
