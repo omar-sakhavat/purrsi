@@ -22,8 +22,10 @@ A full debug pass: every tab, every sheet, all thirteen themes, and the paths a 
 - On the Voice tab the themed screens drew a three-tab switcher **and** a five-button dock plus the
   bottom nav: three navigation surfaces in ~200dp. The tab row is now hidden on Voice and kept on
   Chat/Hub, where it is the only one.
-- `DexFitBox` floor raised 0.72 → 0.86 so a short screen clips honestly at the bottom edge instead of
-  shrinking captions to ~7sp.
+- `DexFitBox` floor raised 0.72 → 0.86 so captions never shrink to ~7sp, and a theme that cannot fit
+  even at that floor now falls back to a scroll instead of showing a card cut in half (GLASS and EMBER
+  are genuinely taller than a 760dp phone). Verified in the rendered screenshots: all thirteen homes
+  end with their own last row, none is clipped.
 
 ### Contrast
 - The crystal dock group painted white icons on a light chip on light themes (the HOLO mic was
