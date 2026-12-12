@@ -539,7 +539,7 @@ internal fun SkinnedVoiceStage(
                 )
             }
         }
-    }, onOpenPetCard = onOpenPetCard)
+    }, onOpenPetCard = onOpenPetCard, onOpenSee = onOpenSee)
 }
 
 @Composable
