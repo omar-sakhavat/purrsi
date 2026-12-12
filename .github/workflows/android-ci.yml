@@ -245,30 +245,23 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BUILD_STATUS: ${{ job.status }}
         run: |
-          python3 - <<'PYEOF' > /tmp/tg_body.md
-          from pathlib import Path
-          import os, re
-          branch = os.environ.get("GITHUB_REF_NAME", "")
-          sha = os.environ.get("GITHUB_SHA", "")[:7]
-          ver = ""
-          gradle = Path("app/build.gradle.kts").read_text()
-          vc = re.search(r"versionCode\s*=\s*(\d+)", gradle)
-          vn = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
-          if vc and vn:
-              ver = f"{vn.group(1)} ({vc.group(1)})"
-          print(f"شاخه: {branch} · کامیت: {sha}")
-          if ver:
-              print(f"نسخه: {ver}")
-          print(f"اجرا: {os.environ.get('GITHUB_RUN_NUMBER','')}")
-          print("\nhttps://github.com/" + os.environ.get("GITHUB_REPOSITORY","") + "/actions/runs/" + os.environ.get("GITHUB_RUN_ID",""))
-          PYEOF
-          APK=$(ls -1 app/build/outputs/apk/release/*arm64-v8a*.apk 2>/dev/null | head -1)
-          ARGS="--status ${{ job.status }} --title \"پرسی ‑ بیلد ${{ job.status }}\" --body-file /tmp/tg_body.md"
-          if [ -n "$APK" ]; then
-            python3 tools/telegram_report.py $ARGS --file "$APK" || true
+          # Keep the wording and quoting simple: the previous version escaped quotes inside the YAML
+          # block and the shell received the title as three arguments (CI log: "unrecognized arguments").
+          version=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
+          code=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -1)
+          {
+            echo "شاخه: $GITHUB_REF_NAME · کامیت: ${GITHUB_SHA:0:7}"
+            echo "نسخه: $version ($code)"
+            echo
+            echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > /tmp/tg_body.md
+          apk=$(ls -1 app/build/outputs/apk/release/*arm64-v8a*.apk 2>/dev/null | head -1)
+          if [ -n "$apk" ]; then
+            python3 tools/telegram_report.py --status "$BUILD_STATUS" --title "پرسی — بیلد" --body-file /tmp/tg_body.md --file "$apk" || true
           else
-            python3 tools/telegram_report.py $ARGS || true
+            python3 tools/telegram_report.py --status "$BUILD_STATUS" --title "پرسی — بیلد" --body-file /tmp/tg_body.md || true
           fi
 
       - name: Publish ABI-aware in-app OTA metadata
