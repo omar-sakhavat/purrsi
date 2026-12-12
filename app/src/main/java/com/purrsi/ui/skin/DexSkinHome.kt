@@ -154,7 +154,7 @@ class DexHomeActions(
     val onStyle: () -> Unit,
     val onClipboard: () -> Unit,
     /** v1.8.0: opens the see-and-ask sheet. Falls back to clipboard so no call site is ever dead. */
-    val onSee: () -> Unit = { onClipboard() },
+    val onSee: () -> Unit = {},
     val onIsland: () -> Unit,
     val onForceSend: () -> Unit,
     val onOverlayPerm: () -> Unit,
@@ -649,7 +649,7 @@ fun DexSkinTabs(
     onTab: (Int) -> Unit,
     onSearch: () -> Unit,
     onClipboard: () -> Unit,
-    onSee: () -> Unit = { onClipboard() },
+    onSee: () -> Unit = {},
     onIsland: () -> Unit
 ) {
     val labels = if (isFa) listOf("صدا", "گفتگو", "میز کار") else listOf("Voice", "Chat", "Hub")

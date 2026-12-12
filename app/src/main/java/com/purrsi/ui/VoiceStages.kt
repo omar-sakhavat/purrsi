@@ -502,7 +502,10 @@ internal fun SkinnedVoiceStage(
         onMic = onMic, onChat = onChat, onFocus = onToggleFocus, onStyle = onCycleStyle, onClipboard = onClipboardAnalyze,
         onIsland = onToggleNotchDock, onForceSend = onForceSendVoice, onOverlayPerm = onRequestOverlayPerm, onPet = onPet,
         onStudio = onCycleStyle,
-        onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
+        onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance,
+        // 1.9.2: the skinned stage already received `onOpenSee` but never forwarded it, so «ببین» on the
+        // themed home opened the clipboard panel instead of the see-and-ask sheet. Found by the audit.
+        onSee = onOpenSee
     )
     com.purrsi.ui.skin.DexSkinHome(skin, state, actions, { spriteSize ->
         com.purrsi.ui.skin.DexLivingPet(
