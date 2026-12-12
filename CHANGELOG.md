@@ -3,6 +3,23 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.8.2 (`versionCode 25`)
+
+### The island stops wasting its own area
+- The contextual card is hidden on short screens, but its 6dp spacer was not: the expanded island carried an
+  invisible band above the control row and measured taller than it drew. Two visible consequences in one
+  report: dead space under the tiles, and a tile row pushed to the very top.
+- The control row is centred in the height that is left, and the expanded content is measured and scaled
+  with `DexFitBox` (min 0.80) instead of being given an estimated height.
+
+### One design standard
+- `DexMetrics`: the only place a size may be written down. A 4dp space grid (2dp hairlines), a 48dp touch
+  minimum with a 40dp dense variant for the island only, a 4dp icon ladder, a seven-step type ladder
+  (10 → 28sp) with a Persian step (+6 %, because Vazirmatn's x-height is smaller than Latin's), card
+  padding/gaps, tile heights, and per-family radii (pixel themes are square, glass is 24dp).
+- The pet card, the tab actions and the island fit box all read from it now; the ad-hoc 46/48/74dp and
+  9/10/11.5sp values they used before are gone.
+
 ## 1.8.1 (`versionCode 24`)
 
 The layout round: the home screen fits, the buttons belong to their theme, and nothing on screen is a

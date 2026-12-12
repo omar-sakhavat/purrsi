@@ -142,7 +142,7 @@ jobs:
       - name: Validate OTA worker and publisher
         run: |
           python3 -m py_compile tools/update-server/publish.py tools/update-server/deploy.py tools/audit_signed_apk.py
-          python3 -c 'import runpy; v=runpy.run_path("tools/update-server/publish.py")["gradle_versions"](); assert v == (24, "1.8.1"), v'
+          python3 -c 'import runpy; v=runpy.run_path("tools/update-server/publish.py")["gradle_versions"](); assert v == (25, "1.8.2"), v'
           node --input-type=module --check < tools/update-server/worker.js
       - name: Build Signed Release APK & Run Robolectric Runtime Tests
         # Public repo: the private relay URL is NEVER baked into a build (anyone can download releases).
