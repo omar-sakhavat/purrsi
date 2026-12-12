@@ -43,7 +43,7 @@ object DexSmartRewrite {
     fun tidy(input: String): String {
         var s = input.replace("\r\n", "\n")
         s = s.replace('\u064A', '\u06CC').replace('\u0643', '\u06A9')
-        s = s.replace('\u0640', "")
+        s = s.replace("\u0640", "")
         for ((from, to) in ZWNJ_PAIRS) s = s.replace(from, to)
         // collapse accidental double ZWNJ and ZWNJ next to a real space
         s = s.replace("\u200C\u200C", "\u200C").replace(" \u200C", "\u200C").replace("\u200C ", "\u200C")
