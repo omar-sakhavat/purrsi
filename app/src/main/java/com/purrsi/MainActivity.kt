@@ -492,6 +492,8 @@ private fun PurrsiFlagshipApp(
     var showSkinPicker by remember { mutableStateOf(false) }
     // v1.8.0: the pet sheet — identity, care, shop, week. Opened from the «روزِ پرسی» card.
     var showPetSheet by remember { mutableStateOf(false) }
+    /** v1.8.0: «ببین و بپرس» sheet — what the screen shows, asked in plain language. */
+    var showSeeSheet by remember { mutableStateOf(false) }
     val skinPickerScroll = rememberScrollState()
     // v13.4.1 CRASH FIX (found by the on-device QA agent on the SM-A805F): these values are re-read from
     // PurrsiPreferences anyway, and putting them in the saved-instance Bundle crashed the app every time it went

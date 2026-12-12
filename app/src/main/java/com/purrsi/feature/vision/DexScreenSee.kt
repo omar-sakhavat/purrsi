@@ -239,7 +239,24 @@ object DexScreenSee {
             }
             runCatching { bmp.recycle() }
             if (a == null) fail(app, "CAPTURE")
-            else emit(_state.value.copy(phase = SeePhase.DONE, answer = a.text, route = a.route, error = null))
+            else {
+                emit(_state.value.copy(phase = SeePhase.DONE, answer = a.text, route = a.route, error = null))
+                // v1.8.0: every looked-at screen becomes searchable later ("where did I see that code?").
+                // Only the recognised text is stored; the image stays in app-private storage.
+                runCatching {
+                    if (a.text.length > 20) {
+                        com.purrsi.feature.clipboard.DexShotLibrary.add(
+                            c = app,
+                            app = runCatching {
+                                val pkg = com.purrsi.feature.control.DexScreenContext.screen(app)?.first.orEmpty()
+                                if (pkg.isBlank()) "screen" else com.purrsi.feature.control.DexScreenContext.appLabel(app, pkg)
+                            }.getOrDefault("screen"),
+                            text = a.text,
+                            imageRef = ""
+                        )
+                    }
+                }
+            }
         }
     }
 
