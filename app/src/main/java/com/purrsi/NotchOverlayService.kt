@@ -1246,8 +1246,7 @@ class NotchOverlayService : LifecycleService(), SensorEventListener {
         if (!isScreenInteractive) return
         // Hard stop on anything that still looks like stored ciphertext or a bare base64 blob: the
         // island must never display a secret, encrypted or not.
-        if (summary.startsWith("purrenc1:") || summary.startsWith("dexenc1:")) return
-        if (summary.length > 24 && summary.none { it == ' ' } && summary.count { it == '/' || it == '+' } > 2) return
+        if (com.purrsi.data.DexSecretBox.looksLikeSecret(summary)) return
         val fa = isFaState.value
         val alertLine = if (fa) "پیام جدید • $summary" else "New Alert • $summary"
         PurrsiSoundEngine.play(this, PurrsiSoundEngine.Cue.DONE, volume = 0.55f)

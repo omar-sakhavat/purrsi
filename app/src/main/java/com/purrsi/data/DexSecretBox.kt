@@ -93,6 +93,19 @@ object DexSecretBox {
         }.getOrDefault("")
     }
 
+    /**
+     * True when [text] must not be shown: it is a stored sealed value, or it looks like a bare
+     * base64 ciphertext blob (long, single token, many `+`/`/`). Used by the island and the pet's
+     * spoken line so a secret can never be rendered even if a caller forgets to decrypt.
+     */
+    fun looksLikeSecret(text: String?): Boolean {
+        if (text.isNullOrBlank()) return false
+        if (isSealed(text)) return true
+        if (text.length < 24 || text.any { it == ' ' || it == '\n' }) return false
+        val symbols = text.count { it == '/' || it == '+' || it == '=' }
+        return symbols > 2 && text.none { it in 'ا'..'ی' }
+    }
+
     private fun remember(sealed: String, plain: String) {
         // Keep a tiny cache for secrets repeatedly read on hot paths.
         memo2 = memo
