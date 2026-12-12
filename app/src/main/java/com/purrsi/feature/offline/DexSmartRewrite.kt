@@ -31,9 +31,15 @@ data class RewriteResult(val text: String, val changed: Boolean, val usedModel: 
 
 object DexSmartRewrite {
 
+    /**
+     * The half-space rules. Order matters: the plural/progressive prefixes are matched with the space
+     * on the correct side, which is the mistake a naive "ها " → "ها‌" pair makes ("کتاب ها" has the
+     * space before the suffix, not after it).
+     */
     private val ZWNJ_PAIRS = listOf(
-        "می " to "می\u200C", "نمی " to "نمی\u200C", "ها " to "ها\u200C",
-        " های" to "\u200Cهای", " هایی" to "\u200Cهایی", " تر" to "\u200Cتر", " ترین" to "\u200Cترین"
+        "می " to "می\u200C", "نمی " to "نمی\u200C",
+        " ها" to "\u200Cها", " های" to "\u200Cهای", " هایی" to "\u200Cهایی",
+        " تر" to "\u200Cتر", " ترین" to "\u200Cترین"
     )
 
     /**
@@ -51,6 +57,13 @@ object DexSmartRewrite {
         s = s.replace(Regex("\\s+([,.!?;:])"), "$1")
         s = s.replace(Regex("([,.!?;:])(?=[^\\s\\d])"), "$1 ")
         s = s.replace(Regex("[ \\t]{2,}"), " ")
+        // Persian typography: in a predominantly Persian sentence the ASCII punctuation marks are the
+        // wrong characters, and every Persian keyboard/user hits this. Only applied when the text is
+        // actually Arabic-script, so an English message is never touched.
+        val scriptChars = s.count { it in '\u0600'..'\u06FF' }
+        if (scriptChars > s.count { it.isLetter() } / 2 && scriptChars > 0) {
+            s = s.replace(',', '\u060C').replace(';', '\u061B').replace('?', '\u061F')
+        }
         return s.trim()
     }
 

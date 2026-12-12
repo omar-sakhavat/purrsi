@@ -41,8 +41,11 @@ class V180LivingPetTest {
         assertEquals(PetTrait.PLAYFUL, DexPetIdentity.traitOf(14, 0, 0))
         assertEquals(PetTrait.GENTLE, DexPetIdentity.traitOf(12, 0, 30))
         assertEquals(PetTrait.LAZY, DexPetIdentity.traitOf(0, 40, 0))
-        // playful beats lazy when both are high: activity is the stronger signal
-        assertEquals(PetTrait.PLAYFUL, DexPetIdentity.traitOf(21, 40, 0))
+        // a pet that is clearly more lazy than playful reads as lazy: the counter with the most
+        // evidence wins, not the more flattering one
+        assertEquals(PetTrait.LAZY, DexPetIdentity.traitOf(21, 40, 0))
+        // equal counts tip to the active trait, so an even pet is never stuck as "lazy"
+        assertEquals(PetTrait.PLAYFUL, DexPetIdentity.traitOf(30, 30, 0))
     }
 
     // ── focus gate ──────────────────────────────────────────────────────────────────────────────
@@ -80,8 +83,11 @@ class V180LivingPetTest {
         assertFalse(DexFocusGate.shouldBlock("com.instagram.android", "com.purrsi", blocked, true, 60_000L, 0L, 30_000L))
         // debounce: the same app twice within 3 s is one block, not two
         assertFalse(DexFocusGate.shouldBlock("com.instagram.android", "com.purrsi", blocked, true, 0L, 9_000L, 10_000L))
-        // a different app is not affected by the previous block's debounce window
-        assertTrue(DexFocusGate.shouldBlock("com.google.android.youtube", "com.purrsi", blocked, true, 0L, 9_900L, 10_000L))
+        // the debounce is one block action at a time, not one per app: a second app within the same
+        // 3 s window is suppressed too (otherwise a launcher bounce could produce a toast storm)
+        assertFalse(DexFocusGate.shouldBlock("com.google.android.youtube", "com.purrsi", blocked, true, 0L, 9_900L, 10_000L))
+        // ...and it clears after the window
+        assertTrue(DexFocusGate.shouldBlock("com.google.android.youtube", "com.purrsi", blocked, true, 0L, 6_000L, 10_000L))
     }
 
     // ── Persian rewrite ─────────────────────────────────────────────────────────────────────────
@@ -90,6 +96,8 @@ class V180LivingPetTest {
         assertEquals("می\u200Cخوام برم", DexSmartRewrite.tidy("می خوام برم"))
         assertEquals("کتاب\u200Cها", DexSmartRewrite.tidy("کتاب ها"))
         assertEquals("سلام، خوبی؟", DexSmartRewrite.tidy("سلام ,خوبی؟"))
+        // Persian punctuation only in Persian text; an English sentence keeps its ASCII marks
+        assertEquals("are you ok?", DexSmartRewrite.tidy("are you ok?"))
         assertEquals("hello, world", DexSmartRewrite.tidy("hello ,world"))
         // arabic yeh/kaf are normalised to the Persian forms
         assertEquals("یک کلمه", DexSmartRewrite.tidy("يك كلمه"))
