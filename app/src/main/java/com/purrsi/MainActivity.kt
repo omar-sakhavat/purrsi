@@ -890,10 +890,11 @@ private fun PurrsiFlagshipApp(
     val backNavState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(
         state = backNavState,
-        isBackEnabled = showSkinPicker || showStudioSheet || showSettingsSheet || showPetSheet || mainTab != 0,
+        isBackEnabled = showSkinPicker || showStudioSheet || showSettingsSheet || showPetSheet || showSeeSheet || mainTab != 0,
         onBackCompleted = {
             when {
                 showPetSheet -> showPetSheet = false
+                showSeeSheet -> showSeeSheet = false
                 showSkinPicker -> showSkinPicker = false
                 showStudioSheet -> showStudioSheet = false
                 showSettingsSheet -> showSettingsSheet = false
@@ -1176,6 +1177,7 @@ private fun PurrsiFlagshipApp(
                                 },
                                 onToggleFocus = { toggleFocus25m() },
                                 onOpenPetCard = { showPetSheet = true },
+                                onOpenSee = { showSeeSheet = true },
                                 onCycleStyle = { showStudioSheet = true },
                                 onClipboardAnalyze = {
                                     val clipTxt = clipboard.getText()?.trim().orEmpty()
@@ -1461,6 +1463,21 @@ private fun PurrsiFlagshipApp(
                         }
                     }
                 }
+            }
+
+            // ================= SEE & ASK SHEET (v1.8.0) =================
+            AnimatedVisibility(
+                visible = showSeeSheet,
+                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
+                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 })
+            ) {
+                com.purrsi.ui.DexSeeAskSheet(
+                    isFa = isFa,
+                    onAsk = { question ->
+                        com.purrsi.feature.vision.DexScreenSee.start(context, question)
+                    },
+                    onClose = { showSeeSheet = false }
+                )
             }
 
             // ================= PET SHEET (IDENTITY, CARE, SHOP, WEEK) =================

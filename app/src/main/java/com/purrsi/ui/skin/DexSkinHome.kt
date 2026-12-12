@@ -153,6 +153,8 @@ class DexHomeActions(
     val onFocus: () -> Unit,
     val onStyle: () -> Unit,
     val onClipboard: () -> Unit,
+    /** v1.8.0: opens the see-and-ask sheet. Falls back to clipboard so no call site is ever dead. */
+    val onSee: () -> Unit = { onClipboard() },
     val onIsland: () -> Unit,
     val onForceSend: () -> Unit,
     val onOverlayPerm: () -> Unit,
@@ -176,7 +178,9 @@ enum class HomeTile(val fa: String, val en: String) {
     // panel-only actions; they exist so the overlay and the home speak the same vocabulary
     HIDE("نشان بده", "Show"),
     MOTION("حرکت", "Motion"),
-    DANCE("رقص", "Dance")
+    DANCE("رقص", "Dance"),
+    /** v1.8.0 — «ببین و بپرس»: one tap to ask about what is on screen. */
+    SEE("ببین", "See")
 }
 
 internal class TileInfo(
@@ -207,6 +211,7 @@ internal fun tileInfo(t: HomeTile, s: DexHomeState, a: DexHomeActions): TileInfo
         HomeTile.HIDE -> TileInfo(t.label(fa), s.petActive, a.onHidePanel) { c, d -> DexIconEye(size = d, tint = c) }
         HomeTile.MOTION -> TileInfo(t.label(fa), DexSkinState.animatedEffects, a.onMotion) { c, d -> DexIconSparkle(size = d, tint = c) }
         HomeTile.DANCE -> TileInfo(t.label(fa), false, a.onDance) { c, d -> DexIconMusicNote(size = d, tint = c) }
+        HomeTile.SEE -> TileInfo(t.label(fa), false, a.onSee) { c, d -> DexIconEye(size = d, tint = c) }
     }
     return tagged(t, info)
 }
@@ -226,9 +231,11 @@ private fun tagged(t: HomeTile, info: TileInfo): TileInfo =
 fun panelTiles(skin: DexSkin): List<HomeTile> = listOf(HomeTile.ISLAND, HomeTile.HIDE, HomeTile.MOTION, HomeTile.DANCE)
 
 fun skinTiles(skin: DexSkin): List<HomeTile> = when (skin) {
-    DexSkin.GLASS -> listOf(HomeTile.VOICE, HomeTile.CHAT, HomeTile.STYLE, HomeTile.CLIPBOARD)
-    DexSkin.HOLO, DexSkin.SYNTHWAVE, DexSkin.MATRIX, DexSkin.SAKURA -> listOf(HomeTile.CHAT, HomeTile.FOCUS, HomeTile.STYLE, HomeTile.ISLAND)
-    else -> listOf(HomeTile.VOICE, HomeTile.CHAT, HomeTile.FOCUS, HomeTile.STYLE)
+    DexSkin.GLASS -> listOf(HomeTile.VOICE, HomeTile.CHAT, HomeTile.SEE, HomeTile.CLIPBOARD)
+    DexSkin.HOLO, DexSkin.SYNTHWAVE, DexSkin.MATRIX, DexSkin.SAKURA -> listOf(HomeTile.CHAT, HomeTile.FOCUS, HomeTile.SEE, HomeTile.ISLAND)
+    // v1.8.0: «ببین» replaces the clipboard tile in the generic row — it is the same intent ("look at
+    // what I am looking at") but covers pictures and questions, not only pasted text.
+    else -> listOf(HomeTile.VOICE, HomeTile.CHAT, HomeTile.FOCUS, HomeTile.SEE)
 }
 
 @Composable
@@ -640,6 +647,7 @@ fun DexSkinTabs(
     onTab: (Int) -> Unit,
     onSearch: () -> Unit,
     onClipboard: () -> Unit,
+    onSee: () -> Unit = { onClipboard() },
     onIsland: () -> Unit
 ) {
     val labels = if (isFa) listOf("صدا", "گفتگو", "میز کار") else listOf("Voice", "Chat", "Hub")

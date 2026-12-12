@@ -415,7 +415,9 @@ internal fun SkinnedVoiceStage(
     onToggleMotion: () -> Unit = { onCycleStyle() },
     onToggleDance: () -> Unit = { onPet() },
     // v1.8.0: the «روزِ پرسی» card is the door to the pet sheet (identity, care, shop, week).
-    onOpenPetCard: () -> Unit = {}
+    onOpenPetCard: () -> Unit = {},
+    /** v1.8.0: «ببین» tile → the see-and-ask sheet. */
+    onOpenSee: () -> Unit = {}
 ) {
     val statusLabel = when {
         liveState == LiveState.ERROR && !liveError.isNullOrBlank() -> liveError
@@ -492,7 +494,7 @@ internal fun SkinnedVoiceStage(
     val actions = com.purrsi.ui.skin.DexHomeActions(
         onMic = onMic, onChat = onChat, onFocus = onToggleFocus, onStyle = onCycleStyle, onClipboard = onClipboardAnalyze,
         onIsland = onToggleNotchDock, onForceSend = onForceSendVoice, onOverlayPerm = onRequestOverlayPerm, onPet = onPet,
-        onStudio = onCycleStyle,
+        onStudio = onCycleStyle, onSee = onOpenSee,
         onHidePanel = onShowPanel, onMotion = onToggleMotion, onDance = onToggleDance
     )
     com.purrsi.ui.skin.DexSkinHome(skin, state, actions, { spriteSize ->
