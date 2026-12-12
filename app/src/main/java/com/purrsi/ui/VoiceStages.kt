@@ -413,7 +413,9 @@ internal fun SkinnedVoiceStage(
     // v1.6.1: real handlers for the overlay panel toggles; each falls back to a control we already have.
     onShowPanel: () -> Unit = { onToggleNotchDock() },
     onToggleMotion: () -> Unit = { onCycleStyle() },
-    onToggleDance: () -> Unit = { onPet() }
+    onToggleDance: () -> Unit = { onPet() },
+    // v1.8.0: the «روزِ پرسی» card is the door to the pet sheet (identity, care, shop, week).
+    onOpenPetCard: () -> Unit = {}
 ) {
     val statusLabel = when {
         liveState == LiveState.ERROR && !liveError.isNullOrBlank() -> liveError
