@@ -44,16 +44,26 @@ object DexAppLimits {
         "com.reddit.frontpage"
     ).filter { true }.toSet()
 
-    /** Apps that are installed AND blockable — used by the settings sheet so it never shows ghosts. */
+    /**
+     * Apps that are installed AND blockable. It starts from the defaults but also offers every
+     * launchable app the user installed, sorted with the defaults first, so the list is never a
+     * ghost list of packages that are not on this phone, and never a dead end when the app the user
+     * actually loses time to is not one of ours.
+     */
     fun installedBlockable(c: Context): List<Pair<String, String>> = runCatching {
         val pm = c.packageManager
-        blockedApps(c) + defaultBlocked()
-    }.getOrDefault(emptyList()).mapNotNull { pkg ->
-        runCatching {
-            val label = c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(pkg, 0)).toString()
-            pkg to label
-        }.getOrNull()
-    }.sortedBy { it.second }
+        val launch = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val all = pm.queryIntentActivities(launch, 0).mapNotNull { it.activityInfo?.packageName }.toSet()
+        val interesting = (blockedApps(c) + defaultBlocked()).filter { it in all }
+        val rest = (all - interesting.toSet() - c.packageName)
+        (interesting + rest.sorted()).mapNotNull { pkg ->
+            runCatching {
+                val label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                pkg to label
+            }.getOrNull()
+        }
+    }.getOrDefault(emptyList())
 
     fun hasUsageAccess(c: Context): Boolean = runCatching {
         val appOps = c.getSystemService(Context.APP_OPS_SERVICE) as android.app.AppOpsManager

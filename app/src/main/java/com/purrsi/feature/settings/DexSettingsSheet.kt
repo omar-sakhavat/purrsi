@@ -990,6 +990,13 @@ fun PurrsiSettingsSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // ================= 2.5) تمرکز واقعی (v1.8.0) =================
+            SectionLabel(if (isFa) "تمرکز واقعی" else "REAL FOCUS")
+            Spacer(modifier = Modifier.height(6.dp))
+            DexFocusSettingsCard(isFa = isFa)
+
+            Spacer(modifier = Modifier.height(20.dp))
+
             // ================= 3) حافظه شخصی =================
             SectionLabel(if (isFa) "حافظه شخصی" else "PERSONAL MEMORY", Modifier.bringIntoViewRequester(memoryAnchor))
             Spacer(modifier = Modifier.height(8.dp))

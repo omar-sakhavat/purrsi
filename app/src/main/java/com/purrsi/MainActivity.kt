@@ -810,6 +810,10 @@ private fun PurrsiFlagshipApp(
             stageSpeech = DexStrings.focusStarted(isFa, 25)
             // v1.7.0: a finished focus block is part of Purrsi's day.
             runCatching { com.purrsi.feature.pet.DexPetDay.record(context, com.purrsi.feature.pet.DayTick.Kind.FOCUS) }
+            // v1.8.0: a focus block is the only currency source that matters — 25 minutes = 4 coins.
+            runCatching { com.purrsi.feature.pet.DexPetIdentity.record(context, com.purrsi.feature.pet.CareAct.FOCUSED) }
+            // ...and it is the trigger for the focus gate in DexAccessibilityService, which needs no
+            // extra wiring: it reads the remaining focus seconds from prefs on every foreground change.
         }
     }
 
