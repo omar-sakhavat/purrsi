@@ -118,10 +118,13 @@ fun DexSkinPetCard(
         // ── row 2: care progress to the next stage ─────────────────────────────────────────────
         val next = id.nextStage
         val progress = id.progressToNext
+        // The care line states two real numbers. (An earlier draft interpolated the pet's own line here,
+        // which produced the nonsense "این چیه‌ها تا نوجوان" — caught in the rendered screenshot.)
         val careLine = if (next == null) {
             if (isFa) "بالغ شده — دیگه تنها هم می‌تونه سر کنه" else "Fully grown — he can look after himself now"
         } else {
-            if (isFa) "$line‌ها تا ${next.label(true)}" else "Care ${id.care} · ${next.label(false)} next"
+            if (isFa) "${faNum(id.care)} از ${faNum(next.minCare)} مراقبت تا ${next.label(true)}"
+            else "${id.care} of ${next.minCare} care to ${next.label(false)}"
         }
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -159,6 +162,14 @@ private fun StageBadge(stage: String, trait: String, accent: Color, fg: Color) {
 }
 
 /** Coins are drawn as a small svg-free glyph so the card needs no image assets per theme. */
+/** Persian digits for the two numbers on this card, so it matches the rest of the UI. */
+private fun faNum(n: Int): String {
+    val s = n.toString()
+    val sb = StringBuilder(s.length)
+    for (ch in s) sb.append(if (ch in '0'..'9') '\u06F0' + (ch - '0') else ch)
+    return sb.toString()
+}
+
 @Composable
 private fun CoinPill(coins: Int, accent2: Color, fg: Color) {
     Row(
@@ -168,9 +179,14 @@ private fun CoinPill(coins: Int, accent2: Color, fg: Color) {
             .background(accent2.copy(alpha = 0.16f))
             .padding(horizontal = 7.dp, vertical = 4.dp)
     ) {
-        Canvas(Modifier.size(9.dp)) {
-            drawCircle(accent2.copy(alpha = 0.95f), radius = size.minDimension * 0.5f)
-            drawCircle(accent2.copy(alpha = 0.35f), radius = size.minDimension * 0.26f)
+        Canvas(Modifier.size(8.dp)) {
+            // a coin: filled disc with a lighter inner ring, drawn small so it reads as a unit, not a dot
+            drawCircle(accent2.copy(alpha = 0.9f), radius = size.minDimension * 0.46f)
+            drawCircle(
+                color = accent2.copy(alpha = 0.30f),
+                radius = size.minDimension * 0.24f,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.10f)
+            )
         }
         Spacer(Modifier.width(4.dp))
         Text(
