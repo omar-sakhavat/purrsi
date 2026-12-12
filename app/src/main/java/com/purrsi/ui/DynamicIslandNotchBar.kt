@@ -1070,7 +1070,7 @@ private fun ExpandedIsland(
                 .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = if (compact) 6.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 9.dp)
         ) {
-        DexFitBox(modifier = Modifier.fillMaxWidth().weight(1f), minScale = 0.80f) {
+        DexFitBox(modifier = Modifier.fillMaxWidth(), minScale = 0.80f) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 9.dp)
@@ -1244,10 +1244,13 @@ private fun ExpandedIsland(
             if (slots.isNotEmpty()) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(gap),
-                    // 1.8.2: the tile row used to sit at the very top of the island and everything below
-                    // it was empty. The control surface is now centred in whatever height is left.
+                    // 1.9.1 regression fix: this row had `Modifier.weight(1f, fill = false)`. Inside
+                    // DexFitBox the column is measured with an *unbounded* height, and a weighted child
+                    // in an unbounded column resolves to zero height — the control row was measured,
+                    // laid out, and invisible. That is the empty island in the report. It wraps its
+                    // content now; vertical placement is the fit box's job.
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     slots.forEach { slot ->
                         // Explicit types: a `when` that returns Triples of lambdas infers Function0<Any>

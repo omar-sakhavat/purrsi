@@ -233,10 +233,12 @@ object DexIslandModel {
         IslandMode.STATUS -> IslandSize(256f, 36f)
         IslandMode.EVENT -> IslandSize(336f, 68f)
         IslandMode.EXPANDED -> {
-            // v14.4: room for the two tile rows, their labels AND the quick-timer row.
-            var h = 268f
-            if (hasMedia) h += 68f
-            if (hasFocus) h += 18f
+            // 1.9.1: the expanded island is measured content, not an estimate. 268dp reserved space for
+            // rows that no longer exist, which is what produced a tall empty box on a real phone.
+            // header (46) + moment card (34) + control row (58) + padding/gaps ≈ 196.
+            var h = 196f
+            if (hasMedia) h += 58f
+            if (hasFocus) h += 14f
             IslandSize(352f, h)
         }
     }
