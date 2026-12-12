@@ -126,7 +126,7 @@ fun DexSheet(
                         },
                         onDragCancel = { drag = 0f },
                         onVerticalDrag = { _, dy -> drag += dy }
-                    )(this)
+                    )
                 }
                 .padding(horizontal = DexMetrics.Space.page, vertical = DexMetrics.Space.m)
         ) {

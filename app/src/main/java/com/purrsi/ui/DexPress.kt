@@ -86,14 +86,15 @@ fun Modifier.dexPress(
             }
         }
     }
-    return m.clickable(
-            enabled = enabled,
-            interactionSource = source,
-            indication = null, // the scale + glow is the indication; the system ripple read as noise
-            role = role,
-            onLongClick = onLongClick,
-            onClick = onClick
-        )
+    // No `return` inside composed {} — the final expression is the modifier.
+    m.clickable(
+        enabled = enabled,
+        interactionSource = source,
+        indication = null, // the scale + glow is the indication; the system ripple read as noise
+        role = role,
+        onLongClick = onLongClick,
+        onClick = onClick
+    )
 }
 
 /** Identity helper kept tiny on purpose: it makes the graphicsLayer body read the same everywhere. */
