@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -85,6 +87,7 @@ fun DexPetSheet(
     val hasUsage = remember(tick) { DexAppLimits.hasUsageAccess(ctx) }
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -115,10 +118,12 @@ fun DexPetSheet(
 
         // ── care + coins ──────────────────────────────────────────────────────────────────────
         PetSection {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Stat(if (isFa) "مراقبت" else "Care", id.care.toString(), DexPurpleBright)
-                Stat(if (isFa) "سکه" else "Coins", id.coins.toString(), DexTealDot)
-                Stat(if (isFa) "پیوند" else "Bond", id.bond.toString(), DexPurple)
+            // 1.8.1: three equal columns. Previously each stat carried its own end-padding, so at a
+            // larger font scale the third number was pushed off the card and the row read as "88%".
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Stat(if (isFa) "مراقبت" else "Care", id.care.toString(), DexPurpleBright, Modifier.weight(1f))
+                Stat(if (isFa) "سکه" else "Coins", id.coins.toString(), DexTealDot, Modifier.weight(1f))
+                Stat(if (isFa) "پیوند" else "Bond", id.bond.toString(), DexPurple, Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
             val next = id.nextStage
@@ -304,6 +309,20 @@ fun DexPetSheet(
         PetButton(if (isFa) "بستن" else "Close", Modifier.fillMaxWidth()) { onClose() }
         Spacer(Modifier.height(8.dp))
     }
+        // The sheet is taller than a phone screen (it is the whole animal: shop, week, switches).
+        // A close control that scrolls away with the top of the list is a real dead end, so one float
+        // stays in the corner regardless of scroll position.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(34.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Color.Black.copy(alpha = 0.38f))
+                .semantics { contentDescription = if (isFa) "بستن" else "Close" }
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClose() }
+        ) {
+            Text("×", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 // The sheet uses the app palette rather than a theme palette: it is a system surface, like settings.
@@ -333,10 +352,10 @@ private fun PetSection(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Stat(label: String, value: String, tint: Color) {
-    Column(Modifier.padding(end = 18.dp)) {
-        Text(value, color = tint, fontSize = 18.sp, fontWeight = FontWeight.Black)
-        Text(label, color = dexInk().copy(alpha = 0.6f), fontSize = 10.sp)
+private fun Stat(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(value, color = tint, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = dexInk().copy(alpha = 0.6f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -421,6 +440,10 @@ private fun PetButton(label: String, modifier: Modifier = Modifier, onClick: () 
             .clickable { onClick() }
             .padding(vertical = 9.dp, horizontal = 10.dp)
     ) {
-        Text(label, color = dexInk(), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(
+            label, color = dexInk(), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            // 1.8.1: a long Persian label ("هفته") wrapped to two lines instead of being cut.
+            maxLines = 2, softWrap = true, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 }
