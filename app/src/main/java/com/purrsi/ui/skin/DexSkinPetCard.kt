@@ -91,11 +91,16 @@ fun DexSkinPetCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            // 1.8.2: one card radius and one padding value from the design standard, not a local pair.
+            .clip(RoundedCornerShape(com.purrsi.ui.DexMetrics.radius(glass = skin == DexSkin.GLASS)))
             .background(if (p.isLight) Color.White.copy(alpha = 0.78f) else fg.copy(alpha = 0.07f))
-            .border(dexStroke(), if (p.isLight) fg.copy(alpha = 0.14f) else fg.copy(alpha = 0.10f), RoundedCornerShape(20.dp))
+            .border(
+                dexStroke(),
+                if (p.isLight) fg.copy(alpha = 0.14f) else fg.copy(alpha = 0.10f),
+                RoundedCornerShape(com.purrsi.ui.DexMetrics.radius(glass = skin == DexSkin.GLASS))
+            )
             .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = com.purrsi.ui.DexMetrics.Card.padding, vertical = com.purrsi.ui.DexMetrics.Space.m)
     ) {
         // ── row 1: who he is + what he is worth ────────────────────────────────────────────────
         // 1.8.1: the badge used to be a Chip whose text was "$stage · $trait" — a transparent pill with

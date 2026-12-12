@@ -82,5 +82,8 @@ fun DexFitBox(
 fun dexActionSize(widthDp: Int, count: Int, gapDp: Int, reservedDp: Int = 0): Dp {
     val usable = widthDp - reservedDp - gapDp * (count - 1).coerceAtLeast(0)
     val each = if (count > 0) usable / count else usable
-    return each.coerceIn(34, 48).dp
+    // Floors at the design standard: 40dp in dense rows, 48dp when there is room.
+    val floor = com.purrsi.ui.DexMetrics.Touch.islandAction.value.toInt()
+    val ceiling = com.purrsi.ui.DexMetrics.Touch.action.value.toInt()
+    return each.coerceIn(floor, ceiling).dp
 }
