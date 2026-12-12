@@ -3,6 +3,55 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.8.0 (`versionCode 23`)
+
+The release where the pet becomes a creature, focus becomes real, and the island starts thinking.
+
+### The pet has a life (not just an animation)
+- **Stages**: Kitten → Teen → Adult, derived from care points, each stage less needy than the last.
+  An adult Purrsi looks after himself, which is exactly the promise the CES-2026 pocket pets made.
+- **A trait that came from you**: playful / lazy / gentle / curious, scored from what you actually did
+  (petted, played, talked, focused). It changes the lines he says, not just his colours.
+- **An economy with no money in it**: petting and focus sessions earn coins; coins buy accessories.
+  Three new accessories ship with the shop (star scarf, mint bow, moon collar), drawn from primitives.
+- **No punishment for absence.** Coming back after hours earns a small gift and a "I missed you",
+  never a penalty. This is the single most successful mechanic in Finch and it is now here.
+- **«روزِ پرسی» became a card**: stage, trait, coins, care progress to the next stage, the last seven
+  days of real screen time, and one honest sentence. It is the first block on every one of the 13
+  themes, and tapping it opens the new pet sheet.
+
+### Focus is real
+- Blocking the apps you choose while a 25-minute session runs: the accessibility service sends them
+  home and offers a 5-minute break, with a 3-second debounce and hard-coded escape routes (launcher,
+  system UI, settings, Purrsi itself are never blocked).
+- Weekly screen-time report with an explicit usage-access switch, a block list built from the apps
+  that are actually installed, and a screenshot-library retention choice (30/90/365 days).
+- A finished focus session pays 4 coins, so the loop closes: focus → coins → the cat.
+
+### See & ask, and a searchable screenshot library
+- One tile ("ببین") opens three plain-language questions (what does this say / translate / summarise),
+  then shows the answer with a copy action.
+- Every looked-at screen is indexed for later search. The search is Persian-aware: Arabic yeh/kaf
+  are unified, ZWNJ is treated as a space, and Persian/Arabic digits are folded — so "ميخوام" finds
+  "می‌خوام". Nothing is read automatically and nothing leaves the phone.
+
+### Persian that is actually typed correctly
+- Instant local rewrite ("tidy"): half-spaces (می‌خوام، کتاب‌ها), Arabic letter forms, `،` and `؟`
+  in Persian text only, spacing around Latin punctuation. Idempotent by contract, and it never
+  touches digits, because a phone number in a message must survive.
+
+### Feel
+- One motion system (`DexMotion`): 110 ms tap, 180 ms flips, 220 ms enter, 160 ms exit, 350 ms commit,
+  critically-damped spring by default, and everything collapses to 0 with the system's reduced-motion
+  flag while the *state change* stays visible.
+- `DexHaptics`: tick / click / confirm / pet / reject / celebrate, built on the platform's
+  action-oriented constants with a waveform fallback, and a switch in the pet sheet.
+
+### Island
+- A **contextual moment card** in the expanded island, with tested precedence:
+  timer > prayer within 15 minutes > low battery > media > charging > focus. It shows the one number
+  that matters and, when relevant, a progress bar.
+
 ## 1.7.2 (`versionCode 22`)
 
 ### Fixed (found by reviewing all 13 rendered themes myself)
