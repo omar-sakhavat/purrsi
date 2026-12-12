@@ -23,6 +23,17 @@ class V180LivingPetTest {
 
     // ── stage ladder ────────────────────────────────────────────────────────────────────────────
     @Test
+    fun rewriteNeverBreaksNumbers() {
+        // 1.9.2: discovered by audit — the ASCII→Persian comma pass turned 1,000 into 1،000, and the
+        // spacing pass could pull a time apart. A message with a price or a time must survive untouched.
+        assertEquals("قیمت 1,000 تومان", DexSmartRewrite.tidy("قیمت 1,000 تومان"))
+        assertEquals("ساعت 12:30 بریم", DexSmartRewrite.tidy("ساعت 12:30 بریم"))
+        assertEquals("3.5 کیلو", DexSmartRewrite.tidy("3.5 کیلو"))
+        // …while Persian punctuation is still fixed
+        assertEquals("سلام، خوبی؟", DexSmartRewrite.tidy("سلام ,خوبی؟"))
+    }
+
+    @Test
     fun stageLadderIsMonotonicAndHasNoGaps() {
         assertEquals(PetStage.KITTEN, PetStage.forCare(0))
         assertEquals(PetStage.KITTEN, PetStage.forCare(119))

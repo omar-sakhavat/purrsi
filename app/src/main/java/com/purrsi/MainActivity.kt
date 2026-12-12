@@ -965,25 +965,32 @@ private fun PurrsiFlagshipApp(
                         onStudio = { showStudioSheet = true }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    com.purrsi.ui.skin.DexSkinTabs(
-                        skin = activeSkin,
-                        isFa = isFa,
-                        mainTab = mainTab,
-                        hubDot = focusRemainingSecs > 0 || quickNotes.any { !it.done },
-                        showIslandButton = com.purrsi.ui.skin.HomeTile.ISLAND !in com.purrsi.ui.skin.skinTiles(activeSkin),
-                        catInsideNotch = catInsideNotch,
-                        onTab = onTabSelect,
-                        onSearch = { showSpotlight = true },
-                        onClipboard = { showClipboardPanel = true },
-                        onIsland = {
-                            if (!isScreenPetActive) onToggleScreenPet()
-                            val nextInside = !catInsideNotch
-                            catInsideNotch = nextInside
-                            PurrsiPreferences.setCatInsideNotch(context, nextInside)
-                            stageSpeech = if (nextInside) DexStrings.dockIntoIsland(isFa) else DexStrings.dropFromIsland(isFa)
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    // 1.9.2: on the Voice tab the themed home already owns a dock (mic, pet, studio, chat)
+                    // and the bottom nav; a second three-tab switcher on top of it was duplicated
+                    // navigation — on a phone it ate a whole row and clipped the dock. Themed screens
+                    // keep the tab row on Chat/Hub, where there is no dock, and reachable from the dock's
+                    // own chat button.
+                    if (mainTab != 0) {
+                        com.purrsi.ui.skin.DexSkinTabs(
+                            skin = activeSkin,
+                            isFa = isFa,
+                            mainTab = mainTab,
+                            hubDot = focusRemainingSecs > 0 || quickNotes.any { !it.done },
+                            showIslandButton = com.purrsi.ui.skin.HomeTile.ISLAND !in com.purrsi.ui.skin.skinTiles(activeSkin),
+                            catInsideNotch = catInsideNotch,
+                            onTab = onTabSelect,
+                            onSearch = { showSpotlight = true },
+                            onClipboard = { showClipboardPanel = true },
+                            onIsland = {
+                                if (!isScreenPetActive) onToggleScreenPet()
+                                val nextInside = !catInsideNotch
+                                catInsideNotch = nextInside
+                                PurrsiPreferences.setCatInsideNotch(context, nextInside)
+                                stageSpeech = if (nextInside) DexStrings.dockIntoIsland(isFa) else DexStrings.dropFromIsland(isFa)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
                 } else {
                     // The single-row bar needs ~460dp for the mark, the three tabs and the three 48dp
                     // actions. Below that, split the controls across two rows so nothing is clipped

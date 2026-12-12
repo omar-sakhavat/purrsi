@@ -54,8 +54,10 @@ object DexSmartRewrite {
         // collapse accidental double ZWNJ and ZWNJ next to a real space
         s = s.replace("\u200C\u200C", "\u200C").replace(" \u200C", "\u200C").replace("\u200C ", "\u200C")
         // English punctuation spacing: "hello ,world" -> "hello, world"
+        // 1.9.2: the *space-inserting* rule must never touch a digit. "12:30", "1,000" and "3.5" are
+        // numbers, not punctuation followed by a word; the guard was there for one direction only.
         s = s.replace(Regex("\\s+([,.!?;:])"), "$1")
-        s = s.replace(Regex("([,.!?;:])(?=[^\\s\\d])"), "$1 ")
+        s = s.replace(Regex("([,.!?;:!])(?=[^\\s\\d])"), "$1 ")
         s = s.replace(Regex("[ \\t]{2,}"), " ")
         // Persian typography: in a predominantly Persian sentence the ASCII punctuation marks are the
         // wrong characters, and every Persian keyboard/user hits this. Only applied when the text is
@@ -63,6 +65,9 @@ object DexSmartRewrite {
         val scriptChars = s.count { it in '\u0600'..'\u06FF' }
         if (scriptChars > s.count { it.isLetter() } / 2 && scriptChars > 0) {
             s = s.replace(',', '\u060C').replace(';', '\u061B').replace('?', '\u061F')
+            // 1.9.2: never convert a thousands separator. "1,000 تومان" became "1،000" which is wrong
+            // in both languages; a comma between two digits is a number, not punctuation.
+            s = s.replace(Regex("(\\d)\\u060C(\\d)"), "$1,$2")
         }
         return s.trim()
     }

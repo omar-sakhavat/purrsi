@@ -3,6 +3,42 @@
 Notable changes to Purrsi. Versions follow `vX.Y.Z` tags on `main`; the numeric
 suffix in the project's internal notes (v13.x, v14.x) maps to these releases.
 
+## 1.9.2 (`versionCode 28`)
+
+A full debug pass: every tab, every sheet, all thirteen themes, and the paths a user actually walks.
+
+### Dead taps removed (all thirteen themes)
+- «ببین» on the themed home opened the **clipboard** panel: the skinned stage received `onOpenSee` and
+  never forwarded it into `DexHomeActions`. Wired, and the silent fallback was deleted so it can never
+  degrade again.
+- The glass dock's mark button was `onClick = {}` — an unlabelled button with no action.
+- Island «فرمان» called a window that opens *under* the island, so tapping it looked like nothing
+  happened. It enters voice now.
+- Island torch tile: the toggle worked, the tile never lit up because its state was hard-coded `false`.
+- The remaining `onClick = {}` hits are deliberate: taps inside a sheet that must not fall through to
+  the scrim. Each one is commented as such.
+
+### Duplicated navigation and clipped docks
+- On the Voice tab the themed screens drew a three-tab switcher **and** a five-button dock plus the
+  bottom nav: three navigation surfaces in ~200dp. The tab row is now hidden on Voice and kept on
+  Chat/Hub, where it is the only one.
+- `DexFitBox` floor raised 0.72 → 0.86 so a short screen clips honestly at the bottom edge instead of
+  shrinking captions to ~7sp.
+
+### Contrast
+- The crystal dock group painted white icons on a light chip on light themes (the HOLO mic was
+  almost invisible). On light palettes the dock now uses the theme's contrast-checked content colour,
+  and every dock button carries a content description.
+
+### Text that was quietly wrong
+- `DexSmartRewrite`: the ASCII→Persian comma pass turned `1,000` into `1،000`, and the spacing pass
+  could interact with times. Digits are now protected in both directions; regression tests added
+  (`rewriteNeverBreaksNumbers`).
+
+### Release channel
+- APKs are delivered **only to Telegram** from now on; Google Drive is no longer used for builds and
+  every file was removed from it.
+
 ## 1.9.1 (`versionCode 27`)
 
 ### The empty expanded island (regression from 1.8.2)
